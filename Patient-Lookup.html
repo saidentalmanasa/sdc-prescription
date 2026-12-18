@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shree Sai Dental Clinic — Patient &amp; Prescription Lookup</title>
+<style>
+  :root {
+    --teal: #00565a;
+    --teal-dark: #003d40;
+    --teal-mid: #007075;
+    --teal-light: #e6f2f2;
+    --bg: #eef4f4;
+    --card: #ffffff;
+    --text: #162426;
+    --muted: #586a6d;
+    --border: #d2e0e1;
+    --border-light: #e6efef;
+    --error: #c93b3b;
+    --error-bg: #fef3f2;
+    --success: #18864b;
+    --success-bg: #e7f6ee;
+    --warning: #8a5a00;
+    --warning-bg: #fff6df;
+    --shadow-sm: 0 2px 8px rgba(0, 48, 51, 0.05);
+    --shadow-md: 0 8px 28px rgba(0, 48, 51, 0.08);
+    --radius: 14px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* Sticky Top Navigation Bar (consistent across Clinic Portal) */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: linear-gradient(135deg, var(--teal) 0%, var(--teal-mid) 100%);
+    color: #fff;
+    box-shadow: 0 3px 14px rgba(0, 48, 51, 0.16);
+    padding: 12px 20px;
+  }
+
+  .topbar-inner {
+    max-width: 1260px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .brand-badge svg {
+    width: 22px;
+    height: 22px;
+    fill: #ffffff;
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    opacity: 0.88;
+  }
+
+  .nav-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .clinic-nav {
+    display: flex;
+    gap: 5px;
+    background: rgba(0, 0, 0, 0.16);
+    padding: 4px;
+    border-radius: 10px;
+  }
+
+  .clinic-nav a {
+    text-decoration: none;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 7px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .clinic-nav a:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+  }
+
+  .clinic-nav a.active {
+    background: #fff;
+    color: var(--teal);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  }
+
+  .btn-print-top {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    padding: 8px 13px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .btn-print-top:hover {
+    background: rgba(255, 255, 255, 0.26);
+  }
+
+  /* Workspace */
+  .main-wrap {
+    max-width: 1260px;
+    width: 100%;
+    margin: 22px auto 34px;
+    padding: 0 20px;
+    flex: 1;
+  }
+
+  /* KPI Strip */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    padding: 15px 18px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+  }
+
+  .stat-value {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--teal-dark);
+    margin-top: 3px;
+  }
+
+  .stat-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    background: var(--teal-light);
+    color: var(--teal);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(0, 86, 90, 0.08);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    margin-bottom: 18px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 15px 22px;
+    border-bottom: 1px solid var(--border-light);
+    background: linear-gradient(180deg, #fcfefe 0%, #f5f9f9 100%);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--teal);
+  }
+
+  .card-subtitle {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .card-body {
+    padding: 20px 22px;
+  }
+
+  /* Search Grid */
+  .filters-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .field-group label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: #26393c;
+  }
+
+  .field-group label .opt {
+    font-weight: 500;
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    font: inherit;
+    font-size: 14px;
+    background: #fbfdfd;
+    color: var(--text);
+    min-height: 43px;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--teal);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(0, 86, 90, 0.12);
+  }
+
+  input.uppercase-input {
+    text-transform: uppercase;
+  }
+
+  .pin-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .pin-wrap input {
+    padding-right: 42px;
+    letter-spacing: 2px;
+    font-weight: 700;
+  }
+
+  .pin-toggle {
+    position: absolute;
+    right: 6px;
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 8px;
+    border-radius: 6px;
+  }
+
+  .pin-toggle:hover {
+    color: var(--teal);
+    background: var(--teal-light);
+  }
+
+  input.invalid, select.invalid {
+    border-color: var(--error);
+    background: var(--error-bg);
+  }
+
+  .field-error {
+    display: none;
+    margin-top: 5px;
+    font-size: 11.5px;
+    color: var(--error);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .field-error.visible {
+    display: block;
+  }
+
+  .validation-banner {
+    display: none;
+    margin-top: 14px;
+    padding: 11px 14px;
+    border-radius: 9px;
+    border: 1px solid #fecdca;
+    background: var(--error-bg);
+    color: var(--error);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .validation-banner.visible {
+    display: block;
+  }
+
+  /* Action Bar */
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 15px;
+    border-top: 1px solid var(--border-light);
+  }
+
+  button.btn {
+    border: 0;
+    border-radius: 9px;
+    padding: 10px 18px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 13.5px;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: background 0.18s ease, transform 0.08s ease, box-shadow 0.18s ease;
+  }
+
+  button.btn:active {
+    transform: translateY(1px);
+  }
+
+  button.btn-primary {
+    background: var(--teal);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(0, 86, 90, 0.2);
+  }
+
+  button.btn-primary:hover {
+    background: var(--teal-dark);
+  }
+
+  button.btn-secondary {
+    background: #e9f0f0;
+    color: #243b3e;
+  }
+
+  button.btn-secondary:hover {
+    background: #dbe6e6;
+  }
+
+  button.btn-outline {
+    background: #fff;
+    color: var(--teal);
+    border: 1.5px solid var(--teal);
+  }
+
+  button.btn-outline:hover {
+    background: var(--teal-light);
+  }
+
+  button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  .status-msg {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  .status-msg.error { color: var(--error); }
+  .status-msg.success { color: var(--success); }
+
+  /* Collapsible Endpoint Settings */
+  .config-box {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .config-box summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--teal);
+    user-select: none;
+  }
+
+  .config-grid {
+    display: grid;
+    grid-template-columns: 1fr 200px;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  /* Table */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 840px;
+  }
+
+  th, td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  th {
+    background: #f4f9f9;
+    color: var(--teal-dark);
+    font-weight: 700;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+
+  tbody tr:hover td {
+    background: #f4f9f9;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.25px;
+    white-space: nowrap;
+  }
+
+  .badge-new { background: var(--success-bg); color: var(--success); }
+  .badge-old { background: var(--warning-bg); color: var(--warning); }
+  .badge-source { background: var(--teal-light); color: var(--teal); }
+
+  .rx-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 700;
+    color: var(--teal-dark);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 44px 20px;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .empty-icon {
+    font-size: 28px;
+    margin-bottom: 8px;
+    opacity: 0.7;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .app-footer {
+    text-align: center;
+    padding: 16px 20px;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border-light);
+    background: #ffffff;
+  }
+
+  /* Responsive */
+  @media (max-width: 1120px) {
+    .filters-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (max-width: 860px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .filters-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 640px) {
+    .topbar { padding: 10px 14px; }
+    .nav-group { width: 100%; }
+    .clinic-nav { width: 100%; flex: 1; }
+    .clinic-nav a { flex: 1; text-align: center; padding: 8px 8px; font-size: 12px; }
+    .main-wrap { padding: 0 12px; margin-top: 16px; }
+    .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .filters-grid { grid-template-columns: 1fr; }
+    .config-grid { grid-template-columns: 1fr; }
+    input, select { font-size: 16px; }
+    .status-msg { width: 100%; margin-left: 0; }
+  }
+
+  @media print {
+    .topbar, .btn-print-top, #searchCard, .app-footer, #exportCsvBtn {
+      display: none !important;
+    }
+    body { background: #fff; }
+    .card { box-shadow: none; border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2C9.2 2 6.5 3.6 5.6 6.2c-.8 2.4-.2 5.4.5 7.9.6 2.2 1.2 5.1 2.2 6.6.4.6 1.2 1.1 1.9.7.6-.4.8-1.4 1-2.5.2-1.2.4-2.4.8-2.4s.6 1.2.8 2.4c.2 1.1.4 2.1 1 2.5.7.4 1.5-.1 1.9-.7 1-1.5 1.6-4.4 2.2-6.6.7-2.5 1.3-5.5.5-7.9C17.5 3.6 14.8 2 12 2z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Shree Sai Dental Clinic</div>
+        <div class="brand-sub">Manasa &middot; Patient &amp; Prescription Lookup</div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <nav class="clinic-nav" aria-label="Clinic tools">
+        <a href="./index.html">Prescription Pad</a>
+        <a href="./receipt.html">Receipt Generator</a>
+        <a href="./Patient-Lookup.html" class="active">Patient Lookup</a>
+      </nav>
+      <button type="button" class="btn-print-top" onclick="window.print()">Print Report</button>
+    </div>
+  </div>
+</header>
+
+<main class="main-wrap">
+  <!-- KPI Summary Strip -->
+  <section class="stats-grid" aria-label="Search summary">
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Matching Records</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-icon">📋</div>
+    </div>
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">New Patients</div>
+        <div class="stat-value" id="statNew">0</div>
+      </div>
+      <div class="stat-icon">🟢</div>
+    </div>
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Old / Follow-Up</div>
+        <div class="stat-value" id="statOld">0</div>
+      </div>
+      <div class="stat-icon">🟡</div>
+    </div>
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">Archived Records</div>
+        <div class="stat-value" id="statArchive">0</div>
+      </div>
+      <div class="stat-icon">🗄️</div>
+    </div>
+  </section>
+
+  <!-- Search & PIN Card -->
+  <section class="card" id="searchCard">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Search Patient Records</div>
+        <div class="card-subtitle">Enter your 4-digit <strong>Staff PIN</strong> and at least one filter — <strong>Date</strong>, <strong>Patient Name</strong>, or <strong>RX ID</strong>.</div>
+      </div>
+      <button type="button" class="btn btn-outline" id="exportCsvBtn">Export Filtered CSV</button>
+    </div>
+
+    <div class="card-body">
+      <form id="searchForm" novalidate>
+        <div class="filters-grid">
+          <div class="field-group">
+            <label for="filterDate">Visit Date</label>
+            <input type="date" id="filterDate">
+            <div class="field-error" id="dateError"></div>
+          </div>
+
+          <div class="field-group">
+            <label for="filterName">Patient Name</label>
+            <input type="text" id="filterName" class="uppercase-input" maxlength="80" placeholder="e.g. SURAJ LOHAR">
+            <div class="field-error" id="nameError"></div>
+          </div>
+
+          <div class="field-group">
+            <label for="filterRxId">RX ID</label>
+            <input type="text" id="filterRxId" class="uppercase-input" maxlength="30" placeholder="e.g. RX-174555">
+            <div class="field-error" id="rxError"></div>
+          </div>
+
+          <div class="field-group">
+            <label for="filterSource">Tab Source <span class="opt">(optional)</span></label>
+            <select id="filterSource">
+              <option value="ALL">All (Patient Database + Archive)</option>
+              <option value="Patient Database">Patient Database (Active)</option>
+              <option value="Archive">Archive</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="lookupPin">Staff PIN <span class="opt">Required</span></label>
+            <div class="pin-wrap">
+              <input type="password" id="lookupPin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
+              <button type="button" class="pin-toggle" id="togglePinBtn" aria-label="Show or hide Staff PIN">Show</button>
+            </div>
+            <div class="field-error" id="pinError"></div>
+          </div>
+        </div>
+
+        <div class="validation-banner" id="validationBanner" role="alert"></div>
+
+        <div class="action-bar">
+          <button type="submit" class="btn btn-primary" id="searchBtn">Fetch / Search</button>
+          <button type="button" class="btn btn-secondary" id="clearFiltersBtn">Clear Filters</button>
+          <span class="status-msg" id="statusText">Enter Staff PIN &amp; search criteria</span>
+        </div>
+      </form>
+
+      <details class="config-box">
+        <summary>Apps Script Web App Endpoint Settings</summary>
+        <div class="config-grid">
+          <div class="field-group">
+            <label for="scriptUrlInput">Web App URL (<code>/exec</code>)</label>
+            <input type="text" id="scriptUrlInput" value="https://script.google.com/macros/s/AKfycbz1SOe9NK7jtiOaJPmIFYYrUIv-DhxElRB-Q8yX7WAgcoGl0JdhPJ-_xhZ6P-TF6f_AdA/exec">
+          </div>
+          <div class="field-group">
+            <label for="lookupActionInput">GET Action Name</label>
+            <input type="text" id="lookupActionInput" value="getPrescriptions">
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- Results Table Card -->
+  <section class="card">
+    <div class="card-header">
+      <div class="card-title">Prescription &amp; Patient Records</div>
+      <div class="card-subtitle" id="lastUpdatedText">No search executed yet</div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Timestamp</th>
+            <th>RX ID</th>
+            <th>Patient Name</th>
+            <th>Age / Gender</th>
+            <th>Doctor</th>
+            <th>Type</th>
+            <th>Archived At</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody">
+          <tr>
+            <td colspan="8" class="empty-state">
+              <div class="empty-icon">🔒</div>
+              Enter your 4-digit <strong>Staff PIN</strong> and a <strong>Date</strong>, <strong>Patient Name</strong>, or <strong>RX ID</strong> above, then click <strong>Fetch / Search</strong>.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="app-footer">
+  <strong>Shree Sai Dental Clinic, Manasa</strong> &middot; Internal Patient &amp; Prescription Lookup Portal
+</footer>
+
+<script>
+  const PIN_SESSION_KEY = 'sdc_verified_pin';
+
+  const filterDate = document.getElementById('filterDate');
+  const filterName = document.getElementById('filterName');
+  const filterRxId = document.getElementById('filterRxId');
+  const filterSource = document.getElementById('filterSource');
+  const lookupPin = document.getElementById('lookupPin');
+  const togglePinBtn = document.getElementById('togglePinBtn');
+
+  const dateError = document.getElementById('dateError');
+  const nameError = document.getElementById('nameError');
+  const rxError = document.getElementById('rxError');
+  const pinError = document.getElementById('pinError');
+  const validationBanner = document.getElementById('validationBanner');
+
+  const searchForm = document.getElementById('searchForm');
+  const searchBtn = document.getElementById('searchBtn');
+  const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+  const exportCsvBtn = document.getElementById('exportCsvBtn');
+  const scriptUrlInput = document.getElementById('scriptUrlInput');
+  const lookupActionInput = document.getElementById('lookupActionInput');
+  const statusText = document.getElementById('statusText');
+  const lastUpdatedText = document.getElementById('lastUpdatedText');
+  const resultsBody = document.getElementById('resultsBody');
+
+  const statTotal = document.getElementById('statTotal');
+  const statNew = document.getElementById('statNew');
+  const statOld = document.getElementById('statOld');
+  const statArchive = document.getElementById('statArchive');
+
+  const MONTHS_MAP = {
+    jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+    jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12'
+  };
+
+  const ALLOWED_SOURCES = new Set(['ALL', 'Patient Database', 'Archive']);
+
+  let allFetchedRecords = [];
+  let currentFilteredRecords = [];
+
+  function isPinFormatValid(pin) {
+    return /^\d{4}$/.test(pin);
+  }
+
+  function getSavedSessionPin() {
+    try {
+      return sessionStorage.getItem(PIN_SESSION_KEY) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function setSavedSessionPin(pin) {
+    try {
+      if (pin) sessionStorage.setItem(PIN_SESSION_KEY, pin);
+      else sessionStorage.removeItem(PIN_SESSION_KEY);
+    } catch (_) {}
+  }
+
+  function setStatus(msg, type = 'muted') {
+    statusText.textContent = msg;
+    statusText.classList.remove('error', 'success');
+    if (type === 'error') statusText.classList.add('error');
+    if (type === 'success') statusText.classList.add('success');
+  }
+
+  function setFieldError(inputEl, errorEl, message) {
+    const hasErr = Boolean(message);
+    inputEl.classList.toggle('invalid', hasErr);
+    errorEl.textContent = message || '';
+    errorEl.classList.toggle('visible', hasErr);
+  }
+
+  function clearAllValidation() {
+    setFieldError(filterDate, dateError, '');
+    setFieldError(filterName, nameError, '');
+    setFieldError(filterRxId, rxError, '');
+    setFieldError(lookupPin, pinError, '');
+    validationBanner.textContent = '';
+    validationBanner.classList.remove('visible');
+  }
+
+  function updateSummaryStats(records) {
+    let newCount = 0;
+    let oldCount = 0;
+    let archCount = 0;
+
+    records.forEach((r) => {
+      if (r.patientType === 'OLD') oldCount++;
+      else newCount++;
+      if (r.source === 'Archive') archCount++;
+    });
+
+    statTotal.textContent = String(records.length);
+    statNew.textContent = String(newCount);
+    statOld.textContent = String(oldCount);
+    statArchive.textContent = String(archCount);
+  }
+
+  function getTodayLocalIso() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  function isValidCalendarDate(isoStr) {
+    const match = isoStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!match) return false;
+    const y = parseInt(match[1], 10);
+    const m = parseInt(match[2], 10);
+    const d = parseInt(match[3], 10);
+    if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+    const dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+  }
+
+  function validateSearchForm() {
+    clearAllValidation();
+
+    const dateVal = filterDate.value.trim();
+    const nameVal = filterName.value.trim().replace(/\s+/g, ' ');
+    const rxVal = filterRxId.value.trim().toUpperCase();
+    const srcVal = filterSource.value;
+    const pinVal = lookupPin.value.trim();
+
+    const errors = [];
+
+    if (!isPinFormatValid(pinVal)) {
+      const msg = 'Enter a valid 4-digit Staff PIN.';
+      setFieldError(lookupPin, pinError, msg);
+      errors.push(msg);
+    }
+
+    if (!ALLOWED_SOURCES.has(srcVal)) {
+      errors.push('Invalid tab source selected.');
+    }
+
+    if (dateVal) {
+      if (!isValidCalendarDate(dateVal)) {
+        const msg = 'Enter a valid date.';
+        setFieldError(filterDate, dateError, msg);
+        errors.push(msg);
+      } else if (dateVal > getTodayLocalIso()) {
+        const msg = 'Future dates are not allowed.';
+        setFieldError(filterDate, dateError, msg);
+        errors.push(msg);
+      }
+    }
+
+    if (nameVal) {
+      if (nameVal.length < 2) {
+        const msg = 'Enter at least 2 characters.';
+        setFieldError(filterName, nameError, msg);
+        errors.push(`Patient Name: ${msg}`);
+      } else if (!/^[A-Za-z.\-'\s]+$/.test(nameVal)) {
+        const msg = "Use letters, spaces, ., -, or ' only.";
+        setFieldError(filterName, nameError, msg);
+        errors.push(`Patient Name: ${msg}`);
+      }
+    }
+
+    if (rxVal) {
+      if (rxVal.length < 2) {
+        const msg = 'Enter at least 2 characters.';
+        setFieldError(filterRxId, rxError, msg);
+        errors.push(`RX ID: ${msg}`);
+      } else if (!/^[A-Z0-9-]+$/.test(rxVal)) {
+        const msg = 'Use letters, numbers, or hyphens (-) only.';
+        setFieldError(filterRxId, rxError, msg);
+        errors.push(`RX ID: ${msg}`);
+      }
+    }
+
+    const hasAtLeastOneCriterion = Boolean(dateVal || nameVal || rxVal);
+    if (!hasAtLeastOneCriterion) {
+      const msg = 'Please enter at least one search filter (Date, Patient Name, or RX ID) before searching.';
+      validationBanner.textContent = msg;
+      validationBanner.classList.add('visible');
+      errors.push(msg);
+    } else if (errors.length) {
+      validationBanner.textContent = 'Please fix the highlighted field(s) before searching.';
+      validationBanner.classList.add('visible');
+    }
+
+    if (errors.length) {
+      setStatus(errors[0], 'error');
+      return false;
+    }
+
+    return true;
+  }
+
+  function resetResultsView(messageHtml = '<div class="empty-icon">🔍</div>Enter a <strong>Date</strong>, <strong>Patient Name</strong>, or <strong>RX ID</strong> above and click <strong>Fetch / Search</strong>.') {
+    allFetchedRecords = [];
+    currentFilteredRecords = [];
+    updateSummaryStats([]);
+    lastUpdatedText.textContent = 'No search executed yet';
+    resultsBody.innerHTML = `<tr><td colspan="8" class="empty-state">${messageHtml}</td></tr>`;
+  }
+
+  function setLoadingState(loading, msg = 'Fetching records...') {
+    searchBtn.disabled = loading;
+    clearFiltersBtn.disabled = loading;
+    searchBtn.innerHTML = loading ? `<span class="spinner"></span>${msg}` : 'Fetch / Search';
+    setStatus(msg, 'muted');
+  }
+
+  function extractIsoDate(rawVal) {
+    if (!rawVal) return '';
+    const str = String(rawVal).trim();
+
+    const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (isoMatch) return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+
+    const namedMonthMatch = str.match(/^(\d{1,2})\/([A-Za-z]{3})\/(\d{2,4})/);
+    if (namedMonthMatch) {
+      const dd = namedMonthMatch[1].padStart(2, '0');
+      const mm = MONTHS_MAP[namedMonthMatch[2].toLowerCase()];
+      let yy = namedMonthMatch[3];
+      if (yy.length === 2) yy = '20' + yy;
+      if (mm) return `${yy}-${mm}-${dd}`;
+    }
+
+    const slashMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+    if (slashMatch) {
+      const m1 = parseInt(slashMatch[1], 10);
+      const d1 = parseInt(slashMatch[2], 10);
+      let yr = slashMatch[3];
+      if (yr.length === 2) yr = '20' + yr;
+      const month = m1 <= 12 ? m1 : d1;
+      const day = m1 <= 12 ? d1 : m1;
+      return `${yr}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    return '';
+  }
+
+  function normalizeRecord(row, defaultSource = 'Patient Database') {
+    const timestamp = row.Timestamp ?? row.timestamp ?? row[0] ?? '';
+    const prescriptionId = row.Prescription_ID ?? row.prescriptionId ?? row.rxId ?? row[1] ?? '';
+    const patientName = row.Patient_Name ?? row.patientName ?? row[2] ?? '';
+    const ageGender = row.Age_Gender ?? row.ageGender ?? row[3] ?? '';
+    const doctorName = row.Doctor_Name ?? row.doctorName ?? row[4] ?? '';
+    const rawType = row.Patient_Type ?? row.patientType ?? row[5] ?? 'NEW';
+    const archivedAt = row.Archived_At ?? row.archivedAt ?? (defaultSource === 'Archive' ? (row[6] ?? '') : '');
+    const source = row._source ?? row.source ?? defaultSource;
+    const normalizedType = String(rawType).trim().toUpperCase() === 'OLD' ? 'OLD' : 'NEW';
+
+    return {
+      source,
+      timestamp: String(timestamp),
+      isoDate: extractIsoDate(timestamp),
+      prescriptionId: String(prescriptionId),
+      patientName: String(patientName),
+      ageGender: String(ageGender),
+      doctorName: String(doctorName),
+      patientType: normalizedType,
+      archivedAt: String(archivedAt)
+    };
+  }
+
+  function applyLocalFilters(records) {
+    const dateVal = filterDate.value.trim();
+    const nameVal = filterName.value.trim().replace(/\s+/g, ' ').toUpperCase();
+    const rxVal = filterRxId.value.trim().toUpperCase();
+    const srcVal = filterSource.value;
+
+    return records.filter((rec) => {
+      if (srcVal !== 'ALL' && rec.source !== srcVal) return false;
+      if (dateVal && rec.isoDate !== dateVal) return false;
+      if (nameVal && !rec.patientName.toUpperCase().includes(nameVal)) return false;
+      if (rxVal && !rec.prescriptionId.toUpperCase().includes(rxVal)) return false;
+      return true;
+    });
+  }
+
+  function escapeHtml(text) {
+    return String(text ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderTable(records) {
+    currentFilteredRecords = records;
+    updateSummaryStats(records);
+
+    if (!records.length) {
+      resultsBody.innerHTML = `
+        <tr>
+          <td colspan="8" class="empty-state">
+            <div class="empty-icon">📭</div>
+            No matching records found for the selected Date, Name, or RX ID.
+          </td>
+        </tr>`;
+      return;
+    }
+
+    resultsBody.innerHTML = records.map((r) => {
+      const typeBadgeClass = r.patientType === 'OLD' ? 'badge-old' : 'badge-new';
+      return `
+        <tr>
+          <td><span class="badge badge-source">${escapeHtml(r.source)}</span></td>
+          <td>${escapeHtml(r.timestamp)}</td>
+          <td><span class="rx-code">${escapeHtml(r.prescriptionId)}</span></td>
+          <td><strong>${escapeHtml(r.patientName)}</strong></td>
+          <td>${escapeHtml(r.ageGender)}</td>
+          <td>${escapeHtml(r.doctorName)}</td>
+          <td><span class="badge ${typeBadgeClass}">${escapeHtml(r.patientType)}</span></td>
+          <td>${escapeHtml(r.archivedAt || '—')}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  async function fetchRecordsFromSheet() {
+    const baseUrl = scriptUrlInput.value.trim();
+    const action = lookupActionInput.value.trim() || 'getPrescriptions';
+    const pinVal = lookupPin.value.trim();
+
+    if (!baseUrl || !/^https:\/\//i.test(baseUrl)) {
+      throw new Error('Please configure a valid HTTPS Google Apps Script Web App URL.');
+    }
+
+    const params = new URLSearchParams({
+      action,
+      date: filterDate.value.trim(),
+      name: filterName.value.trim().replace(/\s+/g, ' '),
+      rxId: filterRxId.value.trim().toUpperCase(),
+      source: filterSource.value,
+      pin: pinVal
+    });
+
+    const sep = baseUrl.includes('?') ? '&' : '?';
+    let response;
+    try {
+      response = await fetch(`${baseUrl}${sep}${params.toString()}`, {
+        method: 'GET',
+        redirect: 'follow'
+      });
+    } catch (netErr) {
+      const originHint = window.location.protocol === 'file:'
+        ? ' (Open via a local web server or hosted URL rather than file://.)'
+        : '';
+      throw new Error(`Network/CORS error reaching Apps Script: ${netErr.message}${originHint}`);
+    }
+
+    const rawText = await response.text();
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch (_) {
+      const snippet = rawText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+      throw new Error(`Invalid JSON from Apps Script. Check Web App deployment: ${snippet || 'empty'}`);
+    }
+
+    if (!response.ok || data.result === 'error' || data.status === 'error') {
+      const msg = data.message || `HTTP ${response.status}`;
+      if (/pin/i.test(msg)) {
+        setSavedSessionPin('');
+        setFieldError(lookupPin, pinError, 'Invalid Staff PIN.');
+      }
+      throw new Error(msg);
+    }
+
+    setSavedSessionPin(pinVal);
+
+    let rawRows = [];
+    if (Array.isArray(data.records)) {
+      rawRows = data.records;
+    } else if (Array.isArray(data.data)) {
+      rawRows = data.data;
+    } else {
+      const activeRows = (data.patientDatabase || data.active || []).map((r) => ({ ...r, _source: 'Patient Database' }));
+      const archiveRows = (data.archive || []).map((r) => ({ ...r, _source: 'Archive' }));
+      rawRows = activeRows.concat(archiveRows);
+    }
+
+    return rawRows.map((row) => normalizeRecord(row, row._source || 'Patient Database'));
+  }
+
+  async function handleSearch(e) {
+    if (e) e.preventDefault();
+    if (!validateSearchForm()) return;
+
+    setLoadingState(true, 'Verifying PIN & fetching...');
+
+    try {
+      allFetchedRecords = await fetchRecordsFromSheet();
+      const filtered = applyLocalFilters(allFetchedRecords);
+      renderTable(filtered);
+      lastUpdatedText.textContent = `Last fetched: ${new Date().toLocaleTimeString()}`;
+      setStatus(`Loaded ${filtered.length} matching record(s).`, 'success');
+    } catch (err) {
+      console.error(err);
+      setStatus(`Error: ${err.message}`, 'error');
+      updateSummaryStats([]);
+      resultsBody.innerHTML = `<tr><td colspan="8" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+    } finally {
+      searchBtn.disabled = false;
+      clearFiltersBtn.disabled = false;
+      searchBtn.textContent = 'Fetch / Search';
+    }
+  }
+
+  function exportToCsv() {
+    if (!currentFilteredRecords.length) {
+      alert('No filtered records to export.');
+      return;
+    }
+
+    const headers = ['Source', 'Timestamp', 'Prescription_ID', 'Patient_Name', 'Age_Gender', 'Doctor_Name', 'Patient_Type', 'Archived_At'];
+    const lines = [headers.join(',')];
+
+    currentFilteredRecords.forEach((r) => {
+      const row = [
+        r.source, r.timestamp, r.prescriptionId, r.patientName,
+        r.ageGender, r.doctorName, r.patientType, r.archivedAt
+      ].map((val) => `"${String(val ?? '').replace(/"/g, '""')}"`);
+      lines.push(row.join(','));
+    });
+
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Shree_Sai_Dental_Prescriptions_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  lookupPin.addEventListener('input', () => {
+    lookupPin.value = lookupPin.value.replace(/\D/g, '').slice(0, 4);
+    if (isPinFormatValid(lookupPin.value.trim())) {
+      setFieldError(lookupPin, pinError, '');
+    }
+  });
+
+  togglePinBtn.addEventListener('click', () => {
+    const isPassword = lookupPin.type === 'password';
+    lookupPin.type = isPassword ? 'text' : 'password';
+    togglePinBtn.textContent = isPassword ? 'Hide' : 'Show';
+  });
+
+  searchForm.addEventListener('submit', handleSearch);
+
+  [filterDate, filterName, filterRxId, filterSource].forEach((el) => {
+    const onChangeInput = () => {
+      clearAllValidation();
+      if (allFetchedRecords.length) {
+        const hasAny = Boolean(filterDate.value.trim() || filterName.value.trim() || filterRxId.value.trim());
+        if (!hasAny) resetResultsView();
+        else renderTable(applyLocalFilters(allFetchedRecords));
+      }
+    };
+    el.addEventListener('input', onChangeInput);
+    el.addEventListener('change', onChangeInput);
+  });
+
+  clearFiltersBtn.addEventListener('click', () => {
+    filterDate.value = '';
+    filterName.value = '';
+    filterRxId.value = '';
+    filterSource.value = 'ALL';
+    clearAllValidation();
+    resetResultsView();
+    setStatus('Filters & results cleared (PIN kept for session).', 'muted');
+  });
+
+  exportCsvBtn.addEventListener('click', exportToCsv);
+
+  // Prefill verified PIN from sessionStorage on load
+  const cachedPin = getSavedSessionPin();
+  if (cachedPin && !lookupPin.value) {
+    lookupPin.value = cachedPin;
+  }
+</script>
+</body>
+</html>

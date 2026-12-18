@@ -399,6 +399,10 @@
     </select>
     <div id="doctorError" class="error-text">Please select a doctor.</div>
 
+    <label for="inputPin">Staff PIN</label>
+    <input type="password" id="inputPin" placeholder="Enter clinic PIN" inputmode="numeric" autocomplete="off">
+    <div id="pinError" class="error-text">Please enter your Staff PIN.</div>
+
     <div class="actions">
       <button type="button" id="printBtn">Print A4 Page</button>
       <button type="button" id="saveBtn" class="save-btn">Save Entry</button>
@@ -426,6 +430,7 @@
   const inputGender = document.getElementById('inputGender');
   const inputMobile = document.getElementById('inputMobile');
   const inputDoctor = document.getElementById('doctorName');
+  const inputPin = document.getElementById('inputPin');
 
   const previewRxId = document.getElementById('previewRxId');
   const previewDate = document.getElementById('previewDate');
@@ -441,6 +446,7 @@
   const genderError = document.getElementById('genderError');
   const mobileError = document.getElementById('mobileError');
   const doctorError = document.getElementById('doctorError');
+  const pinError = document.getElementById('pinError');
   
   const loadingOverlay = document.getElementById('loadingOverlay');
   const loadingLabel = document.getElementById('loadingLabel');
@@ -520,6 +526,13 @@
   inputDoctor.addEventListener('change', () => {
     if (inputDoctor.value) {
       doctorError.style.display = 'none';
+    }
+  });
+
+  inputPin.addEventListener('input', () => {
+    inputPin.value = inputPin.value.replace(/\D/g, '').slice(0, 8);
+    if (inputPin.value.trim()) {
+      pinError.style.display = 'none';
     }
   });
 
@@ -613,11 +626,14 @@
     let finalMessage = '';
 
     try {
-      await savePrescriptionToDatabase();
+      const result = await savePrescriptionToDatabase();
+      if (!result || result.result !== 'success') {
+        throw new Error((result && result.message) || 'Unauthorized');
+      }
       finalMessage = 'Saved successfully.';
     } catch (err) {
       console.error(err);
-      finalMessage = 'Could not save record. Please try again.';
+      finalMessage = err && err.message ? err.message : 'Could not save record. Please try again.';
     } finally {
       setLoading(false);
       isSubmitting = false;
@@ -680,6 +696,7 @@
     genderError.style.display = 'none';
     mobileError.style.display = 'none';
     doctorError.style.display = 'none';
+    pinError.style.display = 'none';
     
     clearTimeout(statusTimer);
     statusText.textContent = '';
@@ -702,7 +719,8 @@
       ageGender: `${age} / ${gender}`,
       mobileNumber: inputMobile.value.trim(),
       doctorName: inputDoctor.value,
-      patientType: currentMode
+      patientType: currentMode,
+      pin: inputPin.value.trim()
     };
 
     const response = await fetch(url, {
@@ -768,6 +786,10 @@
       doctorError.style.display = 'block';
       isValid = false;
     }
+    if (!inputPin.value.trim()) {
+      pinError.style.display = 'block';
+      isValid = false;
+    }
 
     return isValid;
   }
@@ -780,7 +802,10 @@
     setLoading(true, 'Saving to Patient Database...');
 
     try {
-      await savePrescriptionToDatabase();
+      const result = await savePrescriptionToDatabase();
+      if (!result || result.result !== 'success') {
+        throw new Error((result && result.message) || 'Unauthorized');
+      }
       setLoading(false);
       alert('Saved successfully!');
       resetFormFields();
@@ -788,8 +813,9 @@
     } catch (err) {
       console.error(err);
       setLoading(false);
-      alert('Could not save record. Please try again.');
-      setStatusMessage('Could not save record. Please try again.');
+      const msg = err && err.message ? err.message : 'Could not save record. Please try again.';
+      alert(msg);
+      setStatusMessage(msg);
     } finally {
       isSubmitting = false;
     }

@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDC - Prescription</title>
+<style>
+  .clear-btn {
+    background: #6c757d;
+    margin-top: 8px;
+  }
+  .clear-btn:hover {
+    background: #5a6268;
+  }
+  
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: #f2f5f5;
+    font-family: Arial, sans-serif;
+    padding: 24px;
+    color: #172326;
+    overflow-x: hidden;
+  }
+
+  .app {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* Control Panel */
+  .panel {
+    background: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    position: relative;
+  }
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    color: #00565a;
+  }
+
+  .hint {
+    margin: 0 0 18px;
+    font-size: 13px;
+    color: #526164;
+    line-height: 1.4;
+  }
+
+  label {
+    display: block;
+    margin: 12px 0 5px;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #bac8c9;
+    border-radius: 5px;
+    font: inherit;
+    font-size: 14px;
+    background: white;
+    min-height: 42px;
+  }
+
+  input[type="text"] {
+    text-transform: uppercase;
+  }
+
+  .error-text {
+    color: #d9534f;
+    font-size: 11px;
+    margin-top: 3px;
+    display: none;
+  }
+
+  .actions {
+    margin-top: 18px;
+  }
+
+  button {
+    border: 0;
+    border-radius: 5px;
+    padding: 12px 14px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14px;
+    background: #00565a;
+    color: white;
+    width: 100%;
+    transition: background 0.2s;
+    min-height: 44px;
+  }
+
+  button:hover {
+    background: #003d40;
+  }
+
+  /* Responsive wrapper for the A4 sheet */
+  .preview-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+    padding-bottom: 12px;
+  }
+
+  /* Strict A4 Portrait Sheet Container */
+  .a4-page {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    min-width: 210mm;
+    min-height: 297mm;
+    background: #ffffff;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.15);
+    margin: 0 auto;
+    overflow: hidden;
+    transform-origin: top center;
+  }
+
+  /* Absolute Field Positioning without labels */
+  .field-item {
+    position: absolute;
+    font-size: 14px;
+    color: #000;
+    font-weight: 500;
+    white-space: pre;
+    font-family: monospace, Arial, sans-serif;
+  }
+
+  .rx-id-item {
+    top: 12mm;
+    left: 15mm;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: monospace, Arial, sans-serif;
+  }
+
+  .date-item {
+    top: 54mm;
+    right: 5.8mm;
+    font-size: 18px;
+  }
+
+  .name-item {
+    top: 68mm;
+    left: 114mm;
+    width: 160px;
+    white-space: normal;
+    overflow-wrap: break-word;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-weight: 300;
+  }
+
+  .age-gender-item {
+    top: 68mm;
+    right: 20mm;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-weight: 300;
+  }
+
+  /* Responsive layout for tablets & phones */
+  @media (max-width: 960px) {
+    .app {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    body {
+      padding: 12px;
+    }
+
+    .panel {
+      padding: 16px;
+    }
+
+    h1 {
+      font-size: 19px;
+    }
+
+    /* Prevents iOS Safari auto-zoom on focus */
+    input, select {
+      font-size: 16px;
+    }
+  }
+
+  /* Print Styles */
+  @media print {
+    html, body {
+      width: 210mm;
+      height: auto;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      overflow: visible;
+    }
+
+    .panel,
+    #loadingOverlay,
+    .status-text {
+      display: none !important;
+    }
+
+    .app {
+      display: block;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .preview-wrapper {
+      display: block;
+      width: auto;
+      height: auto !important;
+      padding: 0;
+      overflow: visible;
+    }
+
+    .a4-page {
+      box-shadow: none;
+      width: 210mm;
+      height: 295mm;
+      margin: 0;
+      transform: none !important;
+      overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+  }
+  
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+  
+  /* Spinner animation */
+  .spinner {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+
+  .spinner-dark {
+    width: 22px;
+    height: 22px;
+    border: 3px solid rgba(0, 86, 90, 0.2);
+    border-top-color: #00565a;
+    margin-right: 0;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .loading-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 10px;
+    z-index: 10;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #00565a;
+  }
+
+  .loading-overlay.active {
+    display: flex;
+  }
+
+  .status-text {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #526164;
+    min-height: 18px;
+    text-align: center;
+  }
+  
+  /* New & Old tab implementation */
+  .save-btn {
+    background: #198754;
+    display: none;
+  }
+  .save-btn:hover {
+    background: #146c43;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #e9eff0;
+    padding: 4px;
+    border-radius: 7px;
+    margin-bottom: 16px;
+    gap: 4px;
+  }
+
+  .tab-btn {
+    background: transparent;
+    color: #526164;
+    padding: 8px 10px;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    transition: all 0.2s;
+    min-height: 38px;
+  }
+
+  .tab-btn:hover {
+    background: rgba(0, 86, 90, 0.08);
+    color: #00565a;
+  }
+
+  .tab-btn.active {
+    background: #00565a;
+    color: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Left Control Panel Inputs -->
+  <section class="panel">
+    <div id="loadingOverlay" class="loading-overlay" aria-live="polite">
+      <div class="spinner spinner-dark"></div>
+      <span id="loadingLabel">Saving to Patient Database...</span>
+    </div>
+    
+    <div class="mode-tabs" role="tablist">
+      <button type="button" id="tabNew" class="tab-btn active" role="tab" aria-selected="true">NEW</button>
+      <button type="button" id="tabOld" class="tab-btn" role="tab" aria-selected="false">OLD</button>
+    </div>
+    
+    <input type="hidden" id="patientType" name="patientType" value="NEW" />
+    
+    <h1>Patient Details</h1>
+    <p class="hint" id="panelHint">Enter details below to position them precisely onto the A4 sheet.</p>
+    
+    <label for="inputDate">Date</label>
+    <input type="date" id="inputDate">
+    <div id="dateError" class="error-text">Please select a valid date.</div>
+
+    <label for="inputName">Name</label>
+    <input type="text" id="inputName" placeholder="ENTER PATIENT NAME">
+    <div id="nameError" class="error-text">Please enter the patient name.</div>
+
+    <label for="inputAge">Age (Years)</label>
+    <input type="number" id="inputAge" min="1" max="99" placeholder="e.g. 32">
+    <div id="ageError" class="error-text">Please enter a valid age (1-99).</div>
+
+    <label for="inputGender">Gender</label>
+    <select id="inputGender">
+      <option value="">Select Gender</option>
+      <option value="M">M</option>
+      <option value="F">F</option>
+      <option value="OTH">OTHER</option>
+    </select>
+    <div id="genderError" class="error-text">Please select a gender.</div>
+
+    <label for="inputMobile">Mobile Number (Optional)</label>
+    <input type="tel" id="inputMobile" placeholder="e.g. 9876543210" maxlength="10" inputmode="numeric">
+    <div id="mobileError" class="error-text">Please enter a valid 10-digit mobile number.</div>
+
+    <label for="doctorName">Doctor</label>
+    <select id="doctorName">
+      <option value="">Select Doctor</option>
+      <option value="Dr. Dipansh" selected>Dr. Dipansh</option>
+      <option value="Dr. Riya">Dr. Riya</option>
+      <option value="Dr. Mili">Dr. Mili</option>
+    </select>
+    <div id="doctorError" class="error-text">Please select a doctor.</div>
+
+    <div class="actions">
+      <button type="button" id="printBtn">Print A4 Page</button>
+      <button type="button" id="saveBtn" class="save-btn">Save Entry</button>
+      <button type="button" id="clearBtn" class="clear-btn">Reset</button>
+      <div id="statusText" class="status-text"></div>
+    </div>
+  </section>
+
+  <!-- A4 Blank Canvas Preview -->
+  <div class="preview-wrapper" id="previewWrapper">
+    <section class="a4-page" id="a4Page">
+      <div id="previewRxId" class="field-item rx-id-item"></div>
+      <div id="previewDate" class="field-item date-item"></div>
+      <div id="previewName" class="field-item name-item"></div>
+      <div id="previewAgeGender" class="field-item age-gender-item"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+  // Elements
+  const inputDate = document.getElementById('inputDate');
+  const inputName = document.getElementById('inputName');
+  const inputAge = document.getElementById('inputAge');
+  const inputGender = document.getElementById('inputGender');
+  const inputMobile = document.getElementById('inputMobile');
+  const inputDoctor = document.getElementById('doctorName');
+
+  const previewRxId = document.getElementById('previewRxId');
+  const previewDate = document.getElementById('previewDate');
+  const previewName = document.getElementById('previewName');
+  const previewAgeGender = document.getElementById('previewAgeGender');
+
+  const previewWrapper = document.getElementById('previewWrapper');
+  const a4Page = document.getElementById('a4Page');
+
+  const dateError = document.getElementById('dateError');
+  const nameError = document.getElementById('nameError');
+  const ageError = document.getElementById('ageError');
+  const genderError = document.getElementById('genderError');
+  const mobileError = document.getElementById('mobileError');
+  const doctorError = document.getElementById('doctorError');
+  
+  const loadingOverlay = document.getElementById('loadingOverlay');
+  const loadingLabel = document.getElementById('loadingLabel');
+  const statusText = document.getElementById('statusText');
+  const printBtn = document.getElementById('printBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const saveBtn = document.getElementById('saveBtn');
+  const tabNew = document.getElementById('tabNew');
+  const tabOld = document.getElementById('tabOld');
+  const panelHint = document.getElementById('panelHint');
+
+  let isSubmitting = false;
+  let currentRxId = '';
+  let currentMode = 'NEW';
+  let pendingReset = false;
+  let lastPrintMessage = '';
+  let statusTimer = null;
+
+  // Dynamically scale A4 sheet to fit mobile/tablet screens
+  function scaleA4Preview() {
+    if (!previewWrapper || !a4Page) return;
+    const a4Width = a4Page.offsetWidth;
+    const a4Height = a4Page.offsetHeight;
+    const availableWidth = previewWrapper.clientWidth;
+
+    if (availableWidth < a4Width) {
+      const scale = availableWidth / a4Width;
+      a4Page.style.transform = `scale(${scale})`;
+      previewWrapper.style.height = `${Math.ceil(a4Height * scale) + 12}px`;
+    } else {
+      a4Page.style.transform = 'none';
+      previewWrapper.style.height = 'auto';
+    }
+  }
+
+  window.addEventListener('resize', scaleA4Preview);
+
+  function generateRxId() {
+    return `RX-${Date.now().toString().slice(-6)}`;
+  }
+
+  function setRxIdDisplay(rxId = '') {
+    currentRxId = rxId;
+    if (previewRxId) {
+      previewRxId.textContent = rxId ? `${rxId}` : '';
+    }
+  }
+
+  function ensureRxId() {
+    const existingInputRx = document.getElementById('rxId')?.value?.trim();
+    if (existingInputRx) {
+      setRxIdDisplay(existingInputRx);
+      return existingInputRx;
+    }
+    if (!currentRxId) {
+      setRxIdDisplay(generateRxId());
+    }
+    return currentRxId;
+  }
+
+  function setLoading(isLoading, message = 'Saving to Patient Database...') {
+    loadingLabel.textContent = message;
+    loadingOverlay.classList.toggle('active', isLoading);
+
+    printBtn.disabled = isLoading;
+    saveBtn.disabled = isLoading;
+    clearBtn.disabled = isLoading;
+
+    if (isLoading) {
+      printBtn.innerHTML = `<span class="spinner"></span>${message}`;
+      statusText.textContent = message;
+    } else {
+      printBtn.textContent = 'Print A4 Page';
+    }
+  }
+
+  inputDoctor.addEventListener('change', () => {
+    if (inputDoctor.value) {
+      doctorError.style.display = 'none';
+    }
+  });
+
+  inputMobile.addEventListener('input', () => {
+    inputMobile.value = inputMobile.value.replace(/\D/g, '').slice(0, 10);
+    if (inputMobile.value === '' || /^[6-9]\d{9}$/.test(inputMobile.value)) {
+      mobileError.style.display = 'none';
+    }
+  });
+  
+  function formatDateWithSpaces(dateStr) {
+    if (!dateStr) return '';
+    const parts = dateStr.split('-'); // YYYY-MM-DD
+    const day = parts[2];
+    const month = parts[1];
+    const shortYear = parts[0].slice(-2);
+    return `${day} ${month}   ${shortYear}`;
+  }
+
+  function updateDatePreview() {
+    if (inputDate.value) {
+      previewDate.textContent = formatDateWithSpaces(inputDate.value);
+      dateError.style.display = 'none';
+    } else {
+      previewDate.textContent = '';
+    }
+  }
+
+  function updateNamePreview() {
+    inputName.value = inputName.value.toUpperCase();
+    previewName.textContent = inputName.value;
+    if (inputName.value.trim() !== '') {
+      nameError.style.display = 'none';
+      ensureRxId();
+    }
+  }
+
+  function updateAgeGenderPreview() {
+    const age = inputAge.value.trim();
+    const gender = inputGender.value;
+    const spaceAfterSlash = " /   ";
+
+    if (age && gender) {
+      previewAgeGender.textContent = age + spaceAfterSlash + gender;
+    } else if (age) {
+      previewAgeGender.textContent = age;
+    } else if (gender) {
+      previewAgeGender.textContent = gender;
+    } else {
+      previewAgeGender.textContent = '';
+    }
+
+    if (age >= 1 && age <= 99) {
+      ageError.style.display = 'none';
+    }
+    if (gender) {
+      genderError.style.display = 'none';
+    }
+  }
+
+  function init() {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    
+    const todayStr = `${yyyy}-${mm}-${dd}`;
+    inputDate.value = todayStr;
+    previewDate.textContent = formatDateWithSpaces(todayStr);
+      
+    updateDatePreview();
+    updateNamePreview();
+    updateAgeGenderPreview();
+    switchTab('NEW');
+    scaleA4Preview();
+  }
+
+  inputDate.addEventListener('input', updateDatePreview);
+  inputDate.addEventListener('change', updateDatePreview);
+  inputName.addEventListener('input', updateNamePreview);
+  inputAge.addEventListener('input', updateAgeGenderPreview);
+  inputAge.addEventListener('change', updateAgeGenderPreview);
+  inputGender.addEventListener('change', updateAgeGenderPreview);
+
+  printBtn.addEventListener('click', async () => {
+    if (isSubmitting || !validateForm()) return;
+
+    ensureRxId();
+    isSubmitting = true;
+    setLoading(true, 'Saving to Patient Database...');
+    let finalMessage = '';
+
+    try {
+      await savePrescriptionToDatabase();
+      finalMessage = 'Saved successfully.';
+    } catch (err) {
+      console.error(err);
+      finalMessage = 'Could not save record. Please try again.';
+    } finally {
+      setLoading(false);
+      isSubmitting = false;
+    }
+
+    pendingReset = true;
+    lastPrintMessage = finalMessage;
+    window.print();
+    setTimeout(() => {
+      if (pendingReset) {
+        pendingReset = false;
+        resetFormFields();
+        setStatusMessage(lastPrintMessage);
+      }
+    }, 1000);
+  });
+
+  window.addEventListener('afterprint', () => {
+    if (pendingReset) {
+      pendingReset = false;
+      resetFormFields();
+      setStatusMessage(lastPrintMessage);
+    }
+  });
+
+  function setStatusMessage(message, autoClearMs = 4000) {
+    clearTimeout(statusTimer);
+    statusText.textContent = message;
+    if (message && autoClearMs > 0) {
+      statusTimer = setTimeout(() => {
+        if (statusText.textContent === message) {
+          statusText.textContent = '';
+        }
+      }, autoClearMs);
+    }
+  }
+  
+  function resetFormFields() {
+    inputName.value = '';
+    inputAge.value = '';
+    inputGender.value = '';
+    inputMobile.value = '';
+    inputDoctor.value = 'Dr. Dipansh';
+    setRxIdDisplay('');
+    
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const todayStr = `${yyyy}-${mm}-${dd}`;
+    inputDate.value = todayStr;
+
+    updateDatePreview();
+    updateNamePreview();
+    updateAgeGenderPreview();
+
+    dateError.style.display = 'none';
+    nameError.style.display = 'none';
+    ageError.style.display = 'none';
+    genderError.style.display = 'none';
+    mobileError.style.display = 'none';
+    doctorError.style.display = 'none';
+    
+    clearTimeout(statusTimer);
+    statusText.textContent = '';
+  }
+
+  async function savePrescriptionToDatabase() {
+    const url =
+      typeof webAppUrl !== "undefined" ? webAppUrl :
+      typeof SCRIPT_URL !== "undefined" ? SCRIPT_URL :
+      typeof WEB_APP_URL !== "undefined" ? WEB_APP_URL :
+      "https://script.google.com/macros/s/AKfycbz1SOe9NK7jtiOaJPmIFYYrUIv-DhxElRB-Q8yX7WAgcoGl0JdhPJ-_xhZ6P-TF6f_AdA/exec";
+      
+    const age = document.getElementById("inputAge")?.value || "";
+    const gender = document.getElementById("inputGender")?.value || "";
+    const prescriptionId = ensureRxId();
+    const payload = {
+      target: "Patient Database",
+      prescriptionId: prescriptionId,
+      patientName: document.getElementById("inputName")?.value || "",
+      ageGender: `${age} / ${gender}`,
+      mobileNumber: inputMobile.value.trim(),
+      doctorName: inputDoctor.value,
+      patientType: currentMode
+    };
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+
+    return await response.json();
+  }
+
+  clearBtn.addEventListener('click', resetFormFields);
+
+  function switchTab(mode) {
+    currentMode = mode;
+    const isNew = mode === 'NEW';
+
+    tabNew.classList.toggle('active', isNew);
+    tabNew.setAttribute('aria-selected', String(isNew));
+
+    tabOld.classList.toggle('active', !isNew);
+    tabOld.setAttribute('aria-selected', String(!isNew));
+
+    printBtn.style.display = isNew ? 'block' : 'none';
+    saveBtn.style.display = isNew ? 'none' : 'block';
+
+    if (panelHint) {
+      panelHint.textContent = isNew
+        ? 'Enter details below to position them precisely onto the A4 sheet.'
+        : 'Enter existing patient details below to save the entry directly to the sheet.';
+    }
+  }
+
+  tabNew.addEventListener('click', () => switchTab('NEW'));
+  tabOld.addEventListener('click', () => switchTab('OLD'));
+
+  function validateForm() {
+    let isValid = true;
+
+    if (!inputDate.value) {
+      dateError.style.display = 'block';
+      isValid = false;
+    }
+    if (!inputName.value.trim()) {
+      nameError.style.display = 'block';
+      isValid = false;
+    }
+    const ageVal = parseInt(inputAge.value, 10);
+    if (!inputAge.value || isNaN(ageVal) || ageVal < 1 || ageVal > 99) {
+      ageError.style.display = 'block';
+      isValid = false;
+    }
+    if (!inputGender.value) {
+      genderError.style.display = 'block';
+      isValid = false;
+    }
+    const mobileVal = inputMobile.value.trim();
+    if (mobileVal !== '' && !/^[6-9]\d{9}$/.test(mobileVal)) {
+      mobileError.style.display = 'block';
+      isValid = false;
+    }
+    if (!inputDoctor.value) {
+      doctorError.style.display = 'block';
+      isValid = false;
+    }
+
+    return isValid;
+  }
+
+  saveBtn.addEventListener('click', async () => {
+    if (isSubmitting || !validateForm()) return;
+
+    ensureRxId();
+    isSubmitting = true;
+    setLoading(true, 'Saving to Patient Database...');
+
+    try {
+      await savePrescriptionToDatabase();
+      setLoading(false);
+      alert('Saved successfully!');
+      resetFormFields();
+      setStatusMessage('Saved successfully.');
+    } catch (err) {
+      console.error(err);
+      setLoading(false);
+      alert('Could not save record. Please try again.');
+      setStatusMessage('Could not save record. Please try again.');
+    } finally {
+      isSubmitting = false;
+    }
+  });
+  
+  window.onload = init;
+</script>
+
+</body>
+</html>

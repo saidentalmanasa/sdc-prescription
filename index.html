@@ -750,9 +750,32 @@
     if (inputDoctor.value) doctorError.style.display = 'none';
   });
 
+  const PIN_SESSION_KEY = 'sdc_verified_pin';
+
+  function isPinFormatValid(pin) {
+    return /^\d{4}$/.test(pin);
+  }
+
+  function getSavedSessionPin() {
+    try {
+      return sessionStorage.getItem(PIN_SESSION_KEY) || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function setSavedSessionPin(pin) {
+    try {
+      if (pin) sessionStorage.setItem(PIN_SESSION_KEY, pin);
+      else sessionStorage.removeItem(PIN_SESSION_KEY);
+    } catch (_) {}
+  }
+
   inputPin.addEventListener('input', () => {
-    inputPin.value = inputPin.value.replace(/\D/g, '').slice(0, 8);
-    if (inputPin.value.trim()) pinError.style.display = 'none';
+    inputPin.value = inputPin.value.replace(/\D/g, '').slice(0, 4);
+    if (isPinFormatValid(inputPin.value.trim())) {
+      pinError.style.display = 'none';
+    }
   });
 
   inputMobile.addEventListener('input', () => {
@@ -811,6 +834,11 @@
     inputDate.value = todayStr;
     previewDate.textContent = formatDateWithSpaces(todayStr);
 
+    const cachedPin = getSavedSessionPin();
+    if (cachedPin && !inputPin.value) {
+      inputPin.value = cachedPin;
+    }
+
     updateDatePreview();
     updateNamePreview();
     updateAgeGenderPreview();
@@ -831,27 +859,33 @@
     ensureRxId();
     isSubmitting = true;
     setLoading(true, 'Saving to Patient Database...');
-    let finalMessage = '';
-    let isErr = false;
 
+    const submittedPin = inputPin.value.trim();
     try {
       const result = await savePrescriptionToDatabase();
       if (!result || result.result !== 'success') {
-        throw new Error((result && result.message) || 'Unauthorized');
+        if (result && /pin/i.test(String(result.message || ''))) {
+          setSavedSessionPin('');
+        }
+        throw new Error((result && result.message) || 'Invalid Staff PIN or save failed.');
       }
-      finalMessage = 'Saved successfully.';
+      setSavedSessionPin(submittedPin);
     } catch (err) {
       console.error(err);
-      isErr = true;
-      finalMessage = err && err.message ? err.message : 'Could not save record. Please try again.';
-    } finally {
+      const msg = err && err.message ? err.message : 'Could not save record. Please try again.';
+      if (/pin/i.test(msg)) setSavedSessionPin('');
       setLoading(false);
       isSubmitting = false;
+      setStatusMessage(msg, 6000, true);
+      alert(msg);
+      return; // Stop here — do NOT print if PIN is invalid or save failed
     }
 
+    setLoading(false);
+    isSubmitting = false;
     pendingReset = true;
-    lastPrintMessage = finalMessage;
-    lastPrintIsError = isErr;
+    lastPrintMessage = 'Saved successfully.';
+    lastPrintIsError = false;
     window.print();
     setTimeout(() => {
       if (pendingReset) {
@@ -971,7 +1005,12 @@
       mobileError.style.display = 'block'; isValid = false;
     }
     if (!inputDoctor.value) { doctorError.style.display = 'block'; isValid = false; }
-    if (!inputPin.value.trim()) { pinError.style.display = 'block'; isValid = false; }
+    const pinVal = inputPin.value.trim();
+    if (!isPinFormatValid(pinVal)) {
+      pinError.textContent = 'Enter a valid 4-digit Staff PIN.';
+      pinError.style.display = 'block';
+      isValid = false;
+    }
     return isValid;
   }
 
@@ -982,19 +1021,25 @@
     isSubmitting = true;
     setLoading(true, 'Saving to Patient Database...');
 
+    const submittedPin = inputPin.value.trim();
     try {
       const result = await savePrescriptionToDatabase();
       if (!result || result.result !== 'success') {
-        throw new Error((result && result.message) || 'Unauthorized');
+        if (result && /pin/i.test(String(result.message || ''))) {
+          setSavedSessionPin('');
+        }
+        throw new Error((result && result.message) || 'Invalid Staff PIN or save failed.');
       }
+      setSavedSessionPin(submittedPin);
       setLoading(false);
       alert('Saved successfully!');
       resetFormFields();
       setStatusMessage('Saved successfully.');
     } catch (err) {
       console.error(err);
-      setLoading(false);
       const msg = err && err.message ? err.message : 'Could not save record. Please try again.';
+      if (/pin/i.test(msg)) setSavedSessionPin('');
+      setLoading(false);
       alert(msg);
       setStatusMessage(msg, 4500, true);
     } finally {

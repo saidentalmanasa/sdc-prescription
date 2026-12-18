@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shree Sai Dental Clinic — Payment Receipt</title>
+<style>
+  :root {
+    --teal: #00565a;
+    --teal-dark: #003d40;
+    --teal-light: #e6f2f2;
+    --bg: #eef4f4;
+    --surface: #ffffff;
+    --border: #d2e0e1;
+    --text: #162426;
+    --muted: #586a6d;
+    --danger: #d94343;
+    --shadow: 0 8px 28px rgba(0, 48, 51, 0.08);
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Sticky Top Navigation Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: linear-gradient(135deg, var(--teal) 0%, #007075 100%);
+    color: #fff;
+    box-shadow: 0 3px 14px rgba(0, 48, 51, 0.16);
+    padding: 12px 20px;
+  }
+
+  .topbar-inner {
+    max-width: 1260px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.18);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.5px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+  }
+
+  .brand-title { font-size: 16px; font-weight: 700; line-height: 1.2; }
+  .brand-sub { font-size: 11px; opacity: 0.85; }
+
+  .clinic-nav {
+    display: flex;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.16);
+    padding: 4px;
+    border-radius: 10px;
+  }
+
+  .clinic-nav a {
+    text-decoration: none;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 7px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .clinic-nav a:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+  .clinic-nav a.active {
+    background: #fff;
+    color: var(--teal);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  }
+
+  /* Main Workspace */
+  .app {
+    max-width: 1260px;
+    margin: 22px auto 36px;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: 390px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--surface);
+    padding: 22px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid rgba(0, 86, 90, 0.08);
+  }
+
+  h1 {
+    font-size: 20px;
+    color: var(--teal);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .hint {
+    margin-bottom: 16px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .field-group { margin-bottom: 13px; }
+
+  label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 700;
+    font-size: 12.5px;
+    color: #26393c;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 14px;
+    background: #fbfdfd;
+    color: var(--text);
+    min-height: 43px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--teal);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(0, 86, 90, 0.12);
+  }
+
+  .inline-group { display: flex; gap: 8px; }
+  .inline-group input { flex: 1; font-weight: 700; color: var(--teal); }
+
+  .modes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 2px 0;
+  }
+
+  .modes label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin: 0;
+    font-weight: 600;
+    font-size: 12.5px;
+    padding: 9px 6px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: #fbfdfd;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .modes label:has(input:checked) {
+    border-color: var(--teal);
+    background: var(--teal-light);
+    color: var(--teal);
+  }
+
+  .modes input { width: auto; min-height: auto; accent-color: var(--teal); }
+
+  .actions {
+    display: grid;
+    gap: 9px;
+    margin-top: 18px;
+  }
+
+  button {
+    border: 0;
+    border-radius: 9px;
+    padding: 12px 16px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14px;
+    min-height: 46px;
+    transition: background 0.2s ease, transform 0.08s ease;
+  }
+
+  button:active { transform: translateY(1px); }
+
+  .primary {
+    background: var(--teal);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(0, 86, 90, 0.2);
+  }
+
+  .primary:hover { background: var(--teal-dark); }
+
+  .secondary {
+    background: #e9f0f0;
+    color: #243b3e;
+  }
+
+  .secondary:hover { background: #dbe6e6; }
+
+  .inline-group .primary {
+    padding: 10px 14px;
+    min-height: 43px;
+    box-shadow: none;
+    white-space: nowrap;
+  }
+
+  .error-text {
+    color: var(--danger);
+    font-size: 11.5px;
+    margin-top: 4px;
+    display: none;
+    font-weight: 500;
+  }
+
+  /* Receipt Preview Panel */
+  .preview-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .preview-pill {
+    background: #fff;
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    color: var(--teal);
+  }
+
+  .receipt {
+    position: relative;
+    background: #fff;
+    border: 2px solid var(--teal);
+    border-radius: 6px;
+    padding: 26px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .receipt-watermark {
+    position: absolute;
+    top: 44%;
+    left: 55%;
+    transform: translate(-50%, -50%);
+    width: 55%;
+    max-width: 300px;
+    opacity: 0.08;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .receipt > div { position: relative; z-index: 1; }
+
+  .clinic {
+    text-align: center;
+    font-family: Georgia, serif;
+    color: var(--teal);
+    font-size: clamp(20px, 2.4vw, 29px);
+    font-weight: bold;
+    margin: 0;
+  }
+
+  .clinic-details {
+    text-align: center;
+    font-size: 12px;
+    color: #435255;
+    margin: 4px 0 10px;
+    line-height: 1.5;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--teal);
+    font-size: 15px;
+    font-weight: bold;
+    margin: 3px 0 14px;
+  }
+
+  .meta {
+    text-align: right;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+
+  .row {
+    font-size: 13px;
+    line-height: 1.65;
+    margin: 6px 0;
+    overflow-wrap: anywhere;
+  }
+
+  .row strong { font-weight: 700; }
+  .value { white-space: pre-wrap; }
+  .payment-mode { margin: 6px 0; font-size: 13px; }
+
+  .thanks-sign {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    align-items: end;
+    margin-top: 26px;
+  }
+
+  .thanks { color: var(--teal); font-style: italic; font-weight: bold; font-size: 12px; }
+  .signature { min-width: 170px; text-align: center; font-size: 12px; }
+  .signature .rule { border-top: 1px solid #333; margin-bottom: 4px; }
+
+  @media (max-width: 980px) {
+    .app { grid-template-columns: 1fr; margin-top: 16px; }
+  }
+
+  @media (max-width: 600px) {
+    .topbar { padding: 10px 14px; }
+    .clinic-nav { width: 100%; }
+    .clinic-nav a { flex: 1; text-align: center; padding: 8px 10px; font-size: 12.5px; }
+    .app { padding: 0 12px; gap: 16px; }
+    .panel { padding: 16px; }
+    .receipt { padding: 18px; }
+    input, select, textarea { font-size: 16px; }
+    .modes { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media print {
+    body { padding: 0; background: #fff; }
+    .topbar, .form-panel, .preview-label { display: none !important; }
+    .app { display: block; max-width: none; margin: 0; padding: 0; }
+    .panel { padding: 0; box-shadow: none; border: 0; }
+    .receipt {
+      border: 2px solid var(--teal);
+      border-radius: 0;
+      box-shadow: none;
+      height: auto;
+      page-break-inside: avoid;
+    }
+    .receipt-watermark {
+      opacity: 0.08 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    @page { size: A4; margin: 12mm; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-badge">SDC</div>
+      <div>
+        <div class="brand-title">Shree Sai Dental Clinic</div>
+        <div class="brand-sub">Clinic Entry &amp; Print Portal</div>
+      </div>
+    </div>
+    <nav class="clinic-nav" aria-label="Clinic tools">
+      <a href="./">Prescription Pad</a>
+      <a href="./receipt.html" class="active">Receipt Generator</a>
+    </nav>
+  </div>
+</header>
+
+<main class="app">
+  <section class="panel form-panel">
+    <h1>Receipt Details</h1>
+    <p class="hint">Enter details below. Printing will save the entry directly to your Google Sheet and print the receipt.</p>
+    <form id="receiptForm" novalidate>
+      <div class="field-group">
+        <label for="receiptNo">Receipt Number</label>
+        <div class="inline-group">
+          <input id="receiptNo" readonly placeholder="Click Generate">
+          <button class="primary" type="button" id="generateBtn">Generate</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="date">Date</label>
+        <input id="date" type="date">
+      </div>
+
+      <div class="field-group">
+        <label for="patient">Received with thanks from Mr./Ms.</label>
+        <input id="patient" placeholder="PATIENT NAME" style="text-transform: uppercase;">
+      </div>
+
+      <div class="field-group">
+        <label for="amount">Amount Paid (₹)</label>
+        <input id="amount" type="number" step="any" min="0" placeholder="e.g. 1500" inputmode="decimal">
+        <div id="amountError" class="error-text">Please enter a valid numeric amount greater than 0.</div>
+      </div>
+
+      <div id="myDiv" inert style="display: none;">
+        <label for="amountWords">Amount Paid in words (Rupees)</label>
+        <input id="amountWords" placeholder="Amount in words">
+      </div>
+
+      <div class="field-group">
+        <label for="balance">Balance Due (₹)</label>
+        <input id="balance" value="Nil" placeholder="Balance due">
+      </div>
+
+      <div class="field-group">
+        <label>Payment Mode</label>
+        <div class="modes">
+          <label><input type="radio" name="mode" value="Cash" checked> Cash</label>
+          <label><input type="radio" name="mode" value="UPI"> UPI</label>
+          <label><input type="radio" name="mode" value="Card"> Card</label>
+          <label><input type="radio" name="mode" value="Cheque"> Cheque</label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="transaction">Cheque / Transaction No. (if applicable)</label>
+        <input id="transaction" placeholder="Transaction ID or N/A">
+      </div>
+
+      <div class="field-group">
+        <label for="towards">Payment Towards</label>
+        <select id="towards">
+          <option value="COMPLETE DENTURE">COMPLETE DENTURE</option>
+          <option value="RCT">RCT</option>
+          <option value="RCT & CROWN">RCT &amp; CROWN</option>
+          <option value="RCT & CROWN (ZIRCONIA)">RCT &amp; CROWN (ZIRCONIA)</option>
+          <option value="FILLING - GIC">FILLING - GIC</option>
+          <option value="FILLING - COMPOSITE">FILLING - COMPOSITE</option>
+          <option value="FPD">FPD</option>
+          <option value="OPG">OPG</option>
+          <option value="ORAL PROPHYLAXIS">ORAL PROPHYLAXIS</option>
+          <option value="ORTHO">ORTHO</option>
+          <option value="RPD">RPD</option>
+          <option value="RVG">RVG</option>
+          <option value="TOOTH EXTRACTION">TOOTH EXTRACTION</option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <button class="primary" type="button" id="printBtn">Print &amp; Save Receipt</button>
+        <button class="secondary" type="reset">Clear Form</button>
+      </div>
+    </form>
+  </section>
+
+  <div>
+    <div class="preview-label">
+      <span>Receipt Preview</span>
+      <span class="preview-pill">A4 Printable Layout</span>
+    </div>
+    <div class="receipt" id="receipt">
+      <img src="logo.png" alt="Watermark Logo" class="receipt-watermark">
+      <div>
+        <h2 class="clinic">SHREE SAI DENTAL CLINIC</h2>
+        <div class="clinic-details">
+          <div>Clinic Address: Mandsaur Naka, Manasa (M.P)</div>
+          <div>Registration No.: A-09918</div>
+        </div>
+        <div class="subtitle">— &nbsp; PAYMENT RECEIPT &nbsp; —</div>
+        <div class="meta">
+          <div><strong>Receipt No.:</strong> <span class="value" id="pReceiptNo">[Enter Receipt Number]</span></div>
+          <div><strong>Date:</strong> <span class="value" id="pDate">[DD / MM / YYYY]</span></div>
+        </div>
+        <div class="row"><strong>Received with thanks from Mr./Ms.:</strong> <span class="value" id="pPatient">[Patient Name]</span></div>
+        <div class="row"><strong>Amount paid in words (Rupees):</strong> <span class="value" id="pAmountWords">[Amount in Words]</span></div>
+        <div class="row"><strong>Amount Paid ₹:</strong> <span class="value" id="pAmount">[Amount in Numbers]</span></div>
+        <div class="row"><strong>Balance due ₹:</strong> <span class="value" id="pBalance">Nil</span></div>
+        <div class="payment-mode"><strong>Payment mode:</strong> <span class="value" id="pMode">☒ Cash &nbsp; ☐ UPI &nbsp; ☐ Card &nbsp; ☐ Cheque</span></div>
+        <div class="row"><strong>Cheque / Transaction No. (if applicable):</strong> <span class="value" id="pTransaction">[Cheque / Transaction ID / N.A.]</span></div>
+        <div class="row"><strong>Payment towards:</strong> <span class="value" id="pTowards">[Treatment / Service Details]</span></div>
+      </div>
+      <div class="thanks-sign">
+        <div class="thanks">Thank you for choosing Shree Sai Dental Clinic.</div>
+        <div class="signature"><div style="height:20px"></div><div class="rule"></div>Authorized Signature</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz1SOe9NK7jtiOaJPmIFYYrUIv-DhxElRB-Q8yX7WAgcoGl0JdhPJ-_xhZ6P-TF6f_AdA/exec";
+  let usedReceiptNumbers = new Set();
+
+  function generateUniqueReceiptNo() {
+    let newNo;
+    do {
+      newNo = String(Math.floor(100000 + Math.random() * 900000));
+    } while (usedReceiptNumbers.has(newNo));
+    return newNo;
+  }
+
+  function convertNumberToWords(num) {
+    if (isNaN(num) || num === '') return '';
+    let n = parseFloat(num);
+    if (n === 0) return 'Zero Rupees Only';
+
+    const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+    function getWords(n) {
+      if (n < 20) return a[n];
+      if (n < 100) return b[Math.floor(n / 10)] + (n % 10 !== 0 ? ' ' + a[n % 10] : '');
+      if (n < 1000) return a[Math.floor(n / 100)] + ' Hundred' + (n % 100 !== 0 ? ' and ' + getWords(n % 100) : '');
+      if (n < 100000) return getWords(Math.floor(n / 1000)) + ' Thousand' + (n % 1000 !== 0 ? ' ' + getWords(n % 1000) : '');
+      if (n < 10000000) return getWords(Math.floor(n / 100000)) + ' Lakh' + (n % 100000 !== 0 ? ' ' + getWords(n % 100000) : '');
+      return getWords(Math.floor(n / 10000000)) + ' Crore' + (n % 10000000 !== 0 ? ' ' + getWords(n % 10000000) : '');
+    }
+
+    let parts = n.toFixed(2).split('.');
+    let rupees = parseInt(parts[0], 10);
+    let paise = parseInt(parts[1], 10);
+
+    let res = getWords(rupees) + ' Rupees';
+    if (paise > 0) res += ' and ' + getWords(paise) + ' Paise';
+    return res + ' Only';
+  }
+
+  const fields = {
+    receiptNo: 'pReceiptNo', patient: 'pPatient', amountWords: 'pAmountWords',
+    amount: 'pAmount', transaction: 'pTransaction', towards: 'pTowards', balance: 'pBalance'
+  };
+
+  function safeText(id, fallback) {
+    const el = document.getElementById(id);
+    if (!el) return fallback;
+    const value = el.value.trim();
+    return value || fallback;
+  }
+
+  function updateReceipt() {
+    Object.entries(fields).forEach(([inputId, previewId]) => {
+      const fallbacks = {
+        receiptNo: '[Enter Receipt Number]', patient: '[Patient Name]',
+        amountWords: '[Amount in Words]', amount: '[Amount in Numbers]',
+        transaction: '[Cheque / Transaction ID / N.A.]',
+        towards: 'RCT', balance: 'Nil'
+      };
+      const previewEl = document.getElementById(previewId);
+      if (previewEl) previewEl.textContent = safeText(inputId, fallbacks[inputId]);
+    });
+
+    const dateValue = document.getElementById('date').value;
+    const pDateEl = document.getElementById('pDate');
+    if (pDateEl) {
+      pDateEl.textContent = dateValue
+        ? new Date(dateValue + 'T00:00:00').toLocaleDateString('en-GB')
+        : '[DD / MM / YYYY]';
+    }
+
+    const selected = document.querySelector('input[name="mode"]:checked')?.value || 'Cash';
+    const pModeEl = document.getElementById('pMode');
+    if (pModeEl) {
+      pModeEl.textContent = ['Cash', 'UPI', 'Card', 'Cheque']
+        .map(mode => (mode === selected ? '☒ ' : '☐ ') + mode).join('   ');
+    }
+  }
+
+  const now = new Date();
+  document.getElementById('date').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  document.getElementById('receiptNo').value = generateUniqueReceiptNo();
+  updateReceipt();
+
+  document.getElementById('patient').addEventListener('input', (e) => {
+    e.target.value = e.target.value.toUpperCase();
+    updateReceipt();
+  });
+
+  document.getElementById('amount').addEventListener('keydown', (e) => {
+    if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
+  });
+
+  document.getElementById('amount').addEventListener('input', (e) => {
+    const val = e.target.value.trim();
+    const errorEl = document.getElementById('amountError');
+    const wordsField = document.getElementById('amountWords');
+
+    if (val !== '' && (isNaN(val) || Number(val) < 0)) {
+      errorEl.style.display = 'block';
+      wordsField.value = '';
+    } else {
+      errorEl.style.display = 'none';
+      wordsField.value = convertNumberToWords(val);
+    }
+    updateReceipt();
+  });
+
+  document.getElementById('generateBtn').addEventListener('click', () => {
+    document.getElementById('receiptNo').value = generateUniqueReceiptNo();
+    updateReceipt();
+  });
+
+  document.querySelectorAll('#receiptForm input, #receiptForm select, #receiptForm textarea').forEach(el => {
+    if (el.id !== 'amount' && el.id !== 'patient') {
+      el.addEventListener('input', updateReceipt);
+      el.addEventListener('change', updateReceipt);
+    }
+  });
+
+  document.getElementById('printBtn').addEventListener('click', () => {
+    const amountVal = document.getElementById('amount').value.trim();
+    if (amountVal === '' || isNaN(amountVal) || Number(amountVal) <= 0) {
+      document.getElementById('amountError').style.display = 'block';
+      document.getElementById('amount').focus();
+      return;
+    }
+
+    const currentReceipt = document.getElementById('receiptNo').value.trim();
+    if (currentReceipt) usedReceiptNumbers.add(currentReceipt);
+
+    const payload = {
+      receiptNo: currentReceipt,
+      date: document.getElementById('date').value,
+      patient: document.getElementById('patient').value || 'N/A',
+      towards: document.getElementById('towards').value,
+      paid: parseFloat(document.getElementById('amount').value) || 0,
+      mode: document.querySelector('input[name="mode"]:checked')?.value || 'Cash',
+      transaction: document.getElementById('transaction').value || 'N/A',
+      balance: document.getElementById('balance').value || 'Nil'
+    };
+
+    if (WEB_APP_URL) {
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(err => console.error('Error logging to Google Sheet:', err));
+    }
+
+    updateReceipt();
+    window.print();
+  });
+
+  window.addEventListener('afterprint', () => {
+    document.getElementById('receiptNo').value = generateUniqueReceiptNo();
+    updateReceipt();
+  });
+
+  document.getElementById('receiptForm').addEventListener('reset', () => {
+    setTimeout(() => {
+      document.getElementById('balance').value = 'Nil';
+      document.getElementById('amountError').style.display = 'none';
+      const d = new Date();
+      document.getElementById('date').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      document.getElementById('receiptNo').value = generateUniqueReceiptNo();
+      updateReceipt();
+    }, 0);
+  });
+</script>
+</body>
+</html>

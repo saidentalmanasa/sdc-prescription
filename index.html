@@ -169,7 +169,73 @@
   .spinner { width: 26px; height: 26px; border: 3px solid var(--teal-soft); border-top-color: var(--teal); border-radius: 50%; animation: spin 0.75s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (max-width: 1040px) { .app { grid-template-columns: 1fr; } }
-  @media print { .topbar, .panel, .preview-label, #loadingOverlay, .status-text, .flag-popover { display: none !important; } .app { display: block; margin: 0; padding: 0; } .a4-page { box-shadow: none; border: 0; transform: none !important; } @page { size: A4 portrait; margin: 0; } }
+  .enroll-msg-bar {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #eef7f7;
+    border: 1px solid #b8d8da;
+    font-size: 12px;
+    color: #003d40;
+  }
+  .enroll-msg-bar.active { display: block; }
+  .enroll-msg-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .enroll-wa-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #15803d; color: #fff; text-decoration: none;
+    padding: 7px 12px; border-radius: 8px; font-weight: 700; font-size: 12px;
+  }
+  .enroll-wa-btn:hover { background: #166534; }
+  .enroll-consent-row {
+    display: flex; align-items: center; gap: 7px;
+    margin-top: 8px; font-size: 11.5px; color: #334155; font-weight: 600;
+  }
+  .enroll-consent-row input { width: auto; min-height: auto; accent-color: #00565a; }
+
+  @media print {
+    .topbar, .panel, .preview-label, #loadingOverlay, .status-text, .flag-popover, .enroll-msg-bar {
+      display: none !important;
+    }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #fff !important;
+      height: auto !important;
+      overflow: hidden !important;
+    }
+    .preview-card {
+      border: 0 !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    .preview-wrapper {
+      display: block !important;
+      height: auto !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+    }
+    .app {
+      display: block !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .a4-page {
+      width: 210mm !important;
+      height: 295mm !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
+      box-shadow: none !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      transform: none !important;
+      page-break-after: avoid;
+      break-after: page;
+    }
+    @page { size: A4 portrait; margin: 0; }
+  }
 
   /* Hide Patient Flags block on index.html */
   .flag-editor, .flag-wrap, .flag-popover, [id*="FlagEditor"], [id*="flagEditor"], [id*="FlagList"] { display: none !important; }
@@ -249,6 +315,16 @@
         <button type="button" id="saveBtn" class="btn btn-save">Save Entry</button>
         <div id="statusText" class="status-text"></div>
       </div>
+      <label class="enroll-consent-row" for="sendWelcomeWa">
+        <input type="checkbox" id="sendWelcomeWa" checked>
+        <span>Trigger WhatsApp welcome message on NEW enrollment</span>
+      </label>
+      <div id="enrollMsgBar" class="enroll-msg-bar" aria-live="polite">
+        <div class="enroll-msg-top">
+          <span id="enrollMsgText">Enrollment saved. Ready to send WhatsApp welcome message.</span>
+          <a id="enrollWaLink" class="enroll-wa-btn" href="#" target="_blank" rel="noopener">Send WhatsApp</a>
+        </div>
+      </div>
     </div>
   </section>
   <div class="preview-card">
@@ -264,7 +340,6 @@
   </div>
 </main>
 <script>
-  
   const SDC_FLAG_DEFS = [
     { code: 'PAYMENT_DUE',    label: 'Payment Due',     color: '#d97706', placeholder: 'e.g. ₹1,500 balance pending' },
     { code: 'BEHAVIOR_ISSUE', label: 'Behavior Issue',  color: '#7e22ce', placeholder: 'e.g. High anxiety / missed 2 visits' },
@@ -331,9 +406,10 @@
       return `<button type="button" class="flag-dot" data-code="${escFlagHtml(f.code)}" data-label="${escFlagHtml(def.label)}" data-note="${escFlagHtml(f.note || '')}" data-updated="${escFlagHtml(f.updatedAt || '')}" aria-label="${escFlagHtml(def.label)}"></button>`;
     }).join('') + '</span>';
   }
-  function renderFlagEditorHtml(containerId, existingFlags = []) { const __c = document.getElementById(arguments[0]); if (!__c) return; if (__c.closest(".field-group")) __c.closest(".field-group").style.display = "none";
+  function renderFlagEditorHtml(containerId, existingFlags = []) {
     const el = document.getElementById(containerId);
     if (!el) return;
+    if (el.closest('.field-group')) el.closest('.field-group').style.display = 'none';
     const map = new Map((existingFlags || []).map(f => [f.code, f]));
     el.innerHTML = SDC_FLAG_DEFS.map(d => {
       const cur = map.get(d.code);
@@ -502,6 +578,51 @@
   inputName.addEventListener('input', () => inputName.classList.remove('input-error'));
   inputPin.addEventListener('input', () => inputPin.classList.remove('input-error'));
 
+  function normalizeIndianPhone_(rawPhone) {
+    const digits = String(rawPhone || '').replace(/\D/g, '');
+    if (digits.length === 10) return '91' + digits;
+    if (digits.length === 12 && digits.startsWith('91')) return digits;
+    return '';
+  }
+  function buildEnrollmentWaUrl_(phoneRaw, patientName, rxId) {
+    const intl = normalizeIndianPhone_(phoneRaw);
+    if (!intl) return '';
+    const name = String(patientName || 'Patient').trim().toUpperCase();
+    const id = String(rxId || '').trim();
+    const text =
+      `Namaste ${name}, welcome to Shree Sai Dental Clinic (Manasa). ` +
+      `Your registration is confirmed${id ? ` (ID: ${id})` : ''}. ` +
+      `Please keep this message for future visits.`;
+    return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+  }
+  function formatClinicTimestamp_(d = new Date()) {
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mmm = months[d.getMonth()];
+    const yy = String(d.getFullYear()).slice(-2);
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    const ss = String(d.getSeconds()).padStart(2, '0');
+    return `${dd}/${mmm}/${yy} ${hh}:${mm}:${ss}`;
+  }
+  function dispatchEnrollmentBackground_(payload) {
+    try {
+      const body = JSON.stringify(payload);
+      if (typeof fetch === 'function') {
+        fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body,
+          keepalive: true
+        }).catch(() => {});
+        return;
+      }
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(SCRIPT_URL, new Blob([body], { type: 'text/plain;charset=utf-8' }));
+      }
+    } catch (_) {}
+  }
+
   async function saveEntry(shouldPrint) {
     if (isSubmitting || !patientSelected) return;
     inputName.classList.remove('input-error');
@@ -527,14 +648,67 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 20000);
     try {
-      const payload = { target: 'Patient Database', prescriptionId: rx, patientName: inputName.value.trim(), ageGender: `${inputAge.value} / ${inputGender.value}`, mobileNumber: inputMobile.value.trim(), doctorName: inputDoctor.value, patientType: currentMode, visitType: currentVisitType, flags, pin: inputPin.value.trim() };
+      const ageVal = inputAge.value.trim();
+      const genVal = inputGender.value.trim();
+      const ageGender = ageVal && genVal ? `${ageVal} / ${genVal}` : (ageVal || genVal || '');
+      const payload = { target: 'Patient Database', prescriptionId: rx, patientName: inputName.value.trim(), ageGender, mobileNumber: inputMobile.value.trim(), doctorName: inputDoctor.value, patientType: currentMode, visitType: currentVisitType, flags, pin: inputPin.value.trim() };
       const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl.signal });
       const data = await parseJsonResponseSafe_(res);
       if (!data || data.result !== 'success') throw new Error(data.message || 'Save failed');
       try { sessionStorage.setItem(PIN_SESSION_KEY, inputPin.value.trim()); } catch (_) {}
       statusText.style.color = 'var(--success)';
       statusText.textContent = 'Saved successfully.';
+      const msgBar = document.getElementById('enrollMsgBar');
+      const waLink = document.getElementById('enrollWaLink');
+      const msgText = document.getElementById('enrollMsgText');
+      const shouldSend = currentMode === 'NEW' && document.getElementById('sendWelcomeWa')?.checked;
+      const waUrl = shouldSend ? buildEnrollmentWaUrl_(inputMobile.value, inputName.value, rx) : '';
+      if (msgBar && waLink && msgText) {
+        if (waUrl) {
+          waLink.href = waUrl;
+          waLink.style.display = 'inline-flex';
+          msgText.textContent = `Enrollment saved (${rx}). Tap to send WhatsApp welcome message.`;
+          msgBar.classList.add('active');
+          waLink.onclick = () => {
+            msgText.textContent = `WhatsApp opened in background log for ${inputName.value.trim().toUpperCase()} (${rx}).`;
+            dispatchEnrollmentBackground_({
+              action: 'markWelcomeSent',
+              tab: 'Enrollment_Messages',
+              rxId: rx,
+              patientName: inputName.value.trim().toUpperCase(),
+              phone10: String(inputMobile.value || '').replace(/\D/g, '').slice(-10),
+              status: 'Opened',
+              sentAt: formatClinicTimestamp_(),
+              pin: inputPin.value.trim()
+            });
+          };
+        } else if (shouldSend) {
+          waLink.style.display = 'none';
+          msgText.textContent = 'Saved. Enter a valid 10-digit mobile number to send WhatsApp welcome message.';
+          msgBar.classList.add('active');
+        } else {
+          msgBar.classList.remove('active');
+        }
+      }
       if (shouldPrint) window.print();
+      if (currentMode === 'NEW' && document.getElementById('sendWelcomeWa')?.checked) {
+        const intlPhone = normalizeIndianPhone_(inputMobile.value);
+        if (intlPhone) {
+          dispatchEnrollmentBackground_({
+            action: 'queueEnrollmentMessage',
+            tab: 'Enrollment_Messages',
+            channel: 'WhatsApp',
+            templateKey: 'WELCOME_V1',
+            rxId: rx,
+            patientName: inputName.value.trim().toUpperCase(),
+            phone10: intlPhone.slice(-10),
+            waUrl: buildEnrollmentWaUrl_(inputMobile.value, inputName.value, rx),
+            status: 'Queued_Background',
+            createdAt: formatClinicTimestamp_(),
+            pin: inputPin.value.trim()
+          });
+        }
+      }
     } catch (e) {
       const msg = e && e.name === 'AbortError' ? 'Save timed out. Flags kept locally; retry.' : (e.message || 'Save failed.');
       statusText.style.color = 'var(--danger)';
@@ -548,7 +722,13 @@
   }
   printBtn.addEventListener('click', () => saveEntry(true));
   saveBtn.addEventListener('click', () => saveEntry(false));
-  clearBtn.addEventListener('click', () => { inputName.value = ''; inputAge.value = ''; inputGender.value = ''; inputMobile.value = ''; setRxIdDisplay(''); modeBanner.style.display = 'none'; patientFormFields.classList.add('is-locked'); patientSelected = false; renderFlagEditorHtml('rxFlagEditor', []); });
+  clearBtn.addEventListener('click', () => {
+    inputName.value = ''; inputAge.value = ''; inputGender.value = ''; inputMobile.value = '';
+    setRxIdDisplay(''); modeBanner.style.display = 'none';
+    patientFormFields.classList.add('is-locked'); patientSelected = false;
+    document.getElementById('enrollMsgBar')?.classList.remove('active');
+    renderFlagEditorHtml('rxFlagEditor', []);
+  });
 
   window.onload = () => {
     const now = new Date();

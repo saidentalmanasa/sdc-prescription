@@ -1,0 +1,168 @@
+const PS_SHEET_RX_ACTIVE  = 'Patient Database';
+const PS_SHEET_RX_ARCHIVE = 'Archive';
+
+function PS_normalizePhone_(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+function PS_json_(obj, callbackName) {
+  const safeCb = String(callbackName || '').replace(/[^\w$.]/g, '');
+  const body = JSON.stringify(obj);
+  if (safeCb) {
+    return ContentService
+      .createTextOutput(safeCb + '(' + body + ')')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService
+    .createTextOutput(body)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function PS_ensureVisitCountHeader_(sheet) {
+  const lastCol = Math.max(sheet.getLastColumn(), 8);
+  const current = String(sheet.getRange(1, 8).getValue() || '').trim();
+  if (!current && lastCol >= 8) {
+    sheet.getRange(1, 8).setValue('Visit_Count');
+  }
+}
+
+function PS_handleSearchPatients_(e) {
+  const params = (e && e.parameter) || {};
+  const q = String(params.q || '').trim().toLowerCase();
+  const callback = params.callback || '';
+  if (!q) {
+    return PS_json_({ result: 'success', matches: [] }, callback);
+  }
+
+  const qDigits = PS_normalizePhone_(q);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const seenRx = new Set();
+  const matches = [];
+
+  [PS_SHEET_RX_ACTIVE, PS_SHEET_RX_ARCHIVE].forEach((tabName) => {
+    const sh = ss.getSheetByName(tabName);
+    if (!sh || sh.getLastRow() < 2) return;
+    const lastCol = Math.max(sh.getLastColumn(), 8);
+    const rows = sh.getRange(1, 1, sh.getLastRow(), lastCol).getValues();
+    for (let i = rows.length - 1; i >= 1; i--) {
+      const [ts, rxId, name, ageGender, , patientType, mobile, visitCount] = rows[i];
+      const rxStr = String(rxId || '').trim();
+      const rxKey = rxStr.toUpperCase();
+      const nameStr = String(name || '').trim();
+      const phoneStr = PS_normalizePhone_(mobile);
+
+      const hit =
+        (rxStr && rxKey.includes(q)) ||
+        (qDigits.length >= 4 && phoneStr.includes(qDigits)) ||
+        (q.length >= 2 && nameStr.toLowerCase().includes(q));
+
+      if (hit && rxStr && !seenRx.has(rxKey)) {
+        seenRx.add(rxKey);
+        const parts = String(ageGender || '').split('/');
+        matches.push({
+          rxId: rxStr,
+          fullName: nameStr,
+          phoneNorm: phoneStr,
+          ageGender: String(ageGender || '').trim(),
+          age: (parts[0] || '').trim(),
+          gender: (parts[1] || '').trim(),
+          patientType: String(patientType || ''),
+          lastVisitAt: String(ts || ''),
+          visitCount: Number(visitCount) || 1
+        });
+      }
+    }
+  });
+
+  const sliced = matches.slice(0, 20);
+  const flagged = (typeof attachFlagsToRecords_ === 'function')
+    ? PS_attachMatchFlags_(ss, sliced)
+    : sliced;
+  return PS_json_({ result: 'success', matches: flagged }, callback);
+}
+
+function PS_syncPatientMasterSafe_(payload, rxId, timestampStr) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const cleanRx = String(rxId || '').trim().toUpperCase();
+    if (!cleanRx) return;
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const dbSheet = ss.getSheetByName(PS_SHEET_RX_ACTIVE);
+    if (!dbSheet || dbSheet.getLastRow() < 2) return;
+
+    PS_ensureVisitCountHeader_(dbSheet);
+
+    const lastRow = dbSheet.getLastRow();
+    const lastCol = Math.max(dbSheet.getLastColumn(), 8);
+    const rows = dbSheet.getRange(1, 1, lastRow, lastCol).getValues();
+    const visitType = String((payload && payload.visitType) || '').trim().toUpperCase();
+    const isFollowUp = visitType === 'FOLLOW_UP';
+    const nameStr = String((payload && payload.patientName) || '').trim().toUpperCase();
+
+    const matchingRowIndices = [];
+    let activeMaxCount = 0;
+
+    for (let i = 1; i < rows.length; i++) {
+      const rowRx = String(rows[i][1] || '').trim().toUpperCase();
+      if (rowRx === cleanRx) {
+        matchingRowIndices.push(i + 1);
+        const c = Number(rows[i][7]) || 0;
+        if (c > activeMaxCount) activeMaxCount = c;
+      }
+    }
+
+    if (!matchingRowIndices.length) return;
+
+    // Preserve any higher visit count already recorded in Archive before midnight archiving
+    let archiveMaxCount = 0;
+    const archSheet = ss.getSheetByName(PS_SHEET_RX_ARCHIVE);
+    if (archSheet && archSheet.getLastRow() >= 2) {
+      const archLastCol = Math.max(archSheet.getLastColumn(), 8);
+      const archRows = archSheet.getRange(2, 1, archSheet.getLastRow() - 1, archLastCol).getValues();
+      for (let j = 0; j < archRows.length; j++) {
+        if (String(archRows[j][1] || '').trim().toUpperCase() === cleanRx) {
+          const ac = Number(archRows[j][7]) || 0;
+          if (ac > archiveMaxCount) archiveMaxCount = ac;
+        }
+      }
+    }
+
+    const newVisitCount = Math.max(matchingRowIndices.length, activeMaxCount, archiveMaxCount);
+
+    matchingRowIndices.forEach((rowNum) => {
+      if (nameStr && !isFollowUp) {
+        dbSheet.getRange(rowNum, 3).setValue(nameStr);
+      }
+      dbSheet.getRange(rowNum, 8).setValue(newVisitCount);
+    });
+  } catch (err) {
+    console.error('PS_syncPatientMasterSafe_ failed:', err);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function PS_attachMatchFlags_(ss, matches) {
+  if (!Array.isArray(matches) || !matches.length) return [];
+  if (typeof attachFlagsToRecords_ !== 'function') {
+    return matches.map(function (m) {
+      return Object.assign({}, m, { flags: Array.isArray(m.flags) ? m.flags : [] });
+    });
+  }
+
+  var activeSheet = ss ? ss.getSheetByName(PS_SHEET_RX_ACTIVE) : null;
+  var enriched = attachFlagsToRecords_(
+    activeSheet,
+    matches.map(function (m) {
+      return Object.assign({}, m, { Prescription_ID: m.rxId });
+    })
+  );
+
+  return matches.map(function (m, idx) {
+    var row = enriched[idx] || {};
+    return Object.assign({}, m, { flags: Array.isArray(row.flags) ? row.flags : [] });
+  });
+}

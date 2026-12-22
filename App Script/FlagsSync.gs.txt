@@ -1,0 +1,142 @@
+const SDC_FLAG_HEADER_ = 'Flags_JSON';
+const SDC_RX_HEADER_ = 'Prescription_ID';
+
+function parseFlagsCell_(raw) {
+  if (!raw) return [];
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(f => f && typeof f.code === 'string' && f.code.trim())
+      .slice(0, 10)
+      .map(f => ({
+        code: String(f.code).trim(),
+        note: String(f.note || '').trim(),
+        updatedAt: String(f.updatedAt || '').trim()
+      }));
+  } catch (_) {
+    return [];
+  }
+}
+
+function serializeFlagsCell_(flags) {
+  const clean = parseFlagsCell_(flags);
+  return clean.length ? JSON.stringify(clean) : '';
+}
+
+function getHeaderIndexMap_(sheet) {
+  const lastCol = sheet.getLastColumn();
+  if (lastCol < 1) return {};
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  const map = {};
+  headers.forEach((h, idx) => {
+    const key = String(h || '').trim();
+    if (key) map[key] = idx + 1; // 1-based column index
+  });
+  return map;
+}
+
+function ensureFlagsColumn_(sheet) {
+  const map = getHeaderIndexMap_(sheet);
+  if (map[SDC_FLAG_HEADER_]) return map[SDC_FLAG_HEADER_];
+  const nextCol = Math.max(1, sheet.getLastColumn() + 1);
+  sheet.getRange(1, nextCol).setValue(SDC_FLAG_HEADER_);
+  return nextCol;
+}
+
+function syncFlagsAcrossSheets_(ss, rxId, flags) {
+  const cleanRx = String(rxId || '').trim().toUpperCase();
+  if (!ss || !cleanRx) return;
+
+  const serialized = serializeFlagsCell_(flags);
+  const targets = ['Patient Database', 'Archive'];
+
+  targets.forEach(name => {
+    const sheet = ss.getSheetByName(name);
+    if (!sheet) return;
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) return;
+
+    const map = getHeaderIndexMap_(sheet);
+    const rxCol = map[SDC_RX_HEADER_];
+    if (!rxCol) return;
+    const flagCol = ensureFlagsColumn_(sheet);
+
+    const rxValues = sheet.getRange(2, rxCol, lastRow - 1, 1).getValues();
+    for (let i = 0; i < rxValues.length; i++) {
+      if (String(rxValues[i][0] || '').trim().toUpperCase() === cleanRx) {
+        sheet.getRange(i + 2, flagCol).setValue(serialized);
+      }
+    }
+  });
+}
+
+function attachFlagsToRecords_(sheetOrRecords, maybeRecords) {
+  var hasSheetArg = Array.isArray(maybeRecords);
+  var sheet = hasSheetArg ? sheetOrRecords : null;
+  var records = hasSheetArg ? maybeRecords : sheetOrRecords;
+  if (!Array.isArray(records) || !records.length) return [];
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var flagMapByRx = buildFlagsMapFromSheet_(sheet) ;
+
+  // If searching ALL (or missing from primary sheet), also index Archive & Patient Database
+  if (hasSheetArg && (!sheet || sheet.getName() === "Patient Database")) {
+    mergeFlagsMap_(flagMapByRx, buildFlagsMapFromSheet_(ss.getSheetByName("Archive")));
+  } else if (hasSheetArg && sheet.getName() === "Archive") {
+    mergeFlagsMap_(flagMapByRx, buildFlagsMapFromSheet_(ss.getSheetByName("Patient Database")));
+  }
+
+  return records.map(function (rec) {
+    var copy = Object.assign({}, rec);
+    var rxId = String(
+      copy.prescriptionId || copy.Prescription_ID || copy.rxId || ""
+    ).trim().toUpperCase();
+
+    var flags = parseFlagsArray_(copy.flags);
+    if (!flags.length) flags = parseFlagsArray_(copy.Flags_JSON);
+    if (!flags.length && rxId && flagMapByRx[rxId]) flags = flagMapByRx[rxId];
+
+    copy.flags = flags;
+    return copy;
+  });
+}
+
+function buildFlagsMapFromSheet_(sheet) {
+  var map = {};
+  if (!sheet) return map;
+  var values = sheet.getDataRange().getValues();
+  if (values.length < 2) return map;
+
+  var headers = values[0].map(function (h) { return String(h || "").trim(); });
+  var rxIdx = headers.indexOf("Prescription_ID");
+  var flagsIdx = headers.indexOf("Flags_JSON");
+  if (rxIdx === -1 || flagsIdx === -1) return map;
+
+  for (var r = 1; r < values.length; r++) {
+    var rx = String(values[r][rxIdx] || "").trim().toUpperCase();
+    if (!rx) continue;
+    var parsed = parseFlagsArray_(values[r][flagsIdx]);
+    if (parsed.length) map[rx] = parsed;
+  }
+  return map;
+}
+
+function mergeFlagsMap_(target, source) {
+  Object.keys(source || {}).forEach(function (k) {
+    if (!target[k]) target[k] = source[k];
+  });
+}
+
+function parseFlagsArray_(val) {
+  if (Array.isArray(val)) return val;
+  if (typeof val === "string" && val.trim()) {
+    try {
+      var parsed = JSON.parse(val);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+  return [];
+}

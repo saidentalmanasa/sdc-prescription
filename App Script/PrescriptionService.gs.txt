@@ -1,0 +1,42 @@
+function parseReceiptDate_(dateInput) {
+  if (!dateInput) return null;
+  if (dateInput instanceof Date && !isNaN(dateInput.getTime())) return dateInput;
+  var str = String(dateInput).trim();
+  var ymd = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (ymd) {
+    return new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+  }
+  var d = new Date(str);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function saveReceiptRecord_(ss, data) {
+  var sheet = ss.getSheetByName(CLINIC_CONFIG.RECEIPT_TAB) || ss.getSheets()[0];
+
+  if (data.receiptNo && sheet.getLastRow() > 1) {
+    var existingReceipts = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues().flat().map(String);
+    if (existingReceipts.indexOf(String(data.receiptNo)) !== -1) {
+      return { result: "duplicate" };
+    }
+  }
+
+  var parsedDate = parseReceiptDate_(data.date);
+  sheet.appendRow([
+    data.receiptNo,
+    parsedDate || data.date || "",
+    data.patient,
+    data.towards,
+    data.paid,
+    data.mode,
+    data.transaction,
+    data.balance
+  ]);
+
+  var newRow = sheet.getLastRow();
+  if (parsedDate instanceof Date && !isNaN(parsedDate.getTime())) {
+    var hasTime = (parsedDate.getHours() || parsedDate.getMinutes() || parsedDate.getSeconds());
+    sheet.getRange(newRow, 2).setNumberFormat(hasTime ? CLINIC_CONFIG.TIMESTAMP_FORMAT : "dd/MMM/yy");
+  }
+
+  return { result: "success" };
+}

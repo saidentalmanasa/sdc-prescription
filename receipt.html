@@ -6,140 +6,341 @@
 <title>Shree Sai Dental Clinic — Payment Receipt</title>
 <style>
   :root {
-    --teal: #00565a; --teal-dark: #003d40; --teal-light: #e6f2f2; --bg: #eef4f4;
-    --surface: #ffffff; --border: #d2e0e1; --text: #162426; --muted: #586a6d;
-    --danger: #d94343; --shadow: 0 8px 28px rgba(0, 48, 51, 0.08); --radius: 14px;
+    --teal: #00565a;
+    --teal-dark: #003d40;
+    --teal-mid: #007075;
+    --teal-light: #e6f2f2;
+    --bg: #eef4f4;
+    --surface: #ffffff;
+    --border: #d2e0e1;
+    --border-light: #e6efef;
+    --text: #162426;
+    --muted: #586a6d;
+    --danger: #c93b3b;
+    --success: #157a46;
+    --shadow-sm: 0 2px 8px rgba(0,48,51,0.05);
+    --shadow-md: 0 8px 28px rgba(0,48,51,0.08);
+    --radius: 14px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; min-height: 100vh; overflow-x: hidden; }
-  .topbar { position: sticky; top: 0; z-index: 50; background: linear-gradient(135deg, var(--teal) 0%, #007075 100%); color: #fff; box-shadow: 0 3px 14px rgba(0, 48, 51, 0.16); padding: 12px 20px; }
-  .topbar-inner { max-width: 1260px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-badge { width: 38px; height: 38px; border-radius: 10px; background: rgba(255, 255, 255, 0.18); display: grid; place-items: center; font-weight: 800; font-size: 16px; letter-spacing: 0.5px; border: 1px solid rgba(255, 255, 255, 0.28); }
-  .brand-title { font-size: 16px; font-weight: 700; line-height: 1.2; }
-  .brand-sub { font-size: 11px; opacity: 0.85; }
-  .clinic-nav { display: flex; gap: 6px; background: rgba(0, 0, 0, 0.16); padding: 4px; border-radius: 10px; }
-  .clinic-nav a { text-decoration: none; color: rgba(255, 255, 255, 0.9); font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 7px; transition: all 0.2s ease; white-space: nowrap; }
-  .clinic-nav a:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
-  .clinic-nav a.active { background: #fff; color: var(--teal); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
-  .app { max-width: 1260px; margin: 22px auto 36px; padding: 0 20px; display: grid; grid-template-columns: 390px 1fr; gap: 24px; align-items: start; }
-  .panel { background: var(--surface); padding: 22px; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid rgba(0, 86, 90, 0.08); }
-  h1 { font-size: 20px; color: var(--teal); font-weight: 700; margin-bottom: 4px; }
-  .hint { margin-bottom: 16px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
-  .field-group { margin-bottom: 13px; }
-  label { display: block; margin-bottom: 5px; font-weight: 700; font-size: 12.5px; color: #26393c; }
-  input, select, textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; font: inherit; font-size: 14px; background: #fbfdfd; color: var(--text); min-height: 43px; transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease; }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--teal); background: #fff; box-shadow: 0 0 0 3px rgba(0, 86, 90, 0.12); }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Shared Topbar & Patient Flags */
+  .topbar {
+    position: sticky; top: 0; z-index: 60;
+    background: linear-gradient(135deg, #00565a 0%, #007075 100%);
+    color: #fff; box-shadow: 0 3px 14px rgba(0, 48, 51, 0.16);
+    padding: 12px 20px;
+  }
+  .topbar-inner {
+    max-width: 1320px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .brand-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .brand-badge svg { width: 20px; height: 20px; fill: #fff; }
+  .brand-title { font-size: 16px; font-weight: 700; line-height: 1.2; color: #fff; }
+  .brand-sub { font-size: 11.5px; opacity: 0.88; color: #fff; }
+  .nav-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .clinic-nav {
+    display: flex; gap: 4px;
+    background: rgba(0, 0, 0, 0.16);
+    padding: 4px; border-radius: 10px;
+  }
+  .clinic-nav a {
+    text-decoration: none; color: rgba(255, 255, 255, 0.92);
+    font-size: 12.5px; font-weight: 600; padding: 7px 14px;
+    border-radius: 7px; white-space: nowrap; transition: all 0.15s ease;
+  }
+  .clinic-nav a:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+  .clinic-nav a.active { background: #fff; color: #00565a; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
+  .btn-print-top {
+    background: rgba(255, 255, 255, 0.16); color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    padding: 8px 13px; border-radius: 8px; font-size: 12.5px;
+    font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .btn-print-top:hover { background: rgba(255, 255, 255, 0.26); }
+
+  .flag-wrap { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .flag-dot {
+    position: relative;
+    width: 12px; height: 12px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: help; border: 1.5px solid #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+    outline: none;
+  }
+  .flag-dot[data-code="PAYMENT_DUE"]   { background: #d97706; }
+  .flag-dot[data-code="BEHAVIOR_ISSUE"]{ background: #7e22ce; }
+  .flag-dot[data-code="MEDICAL_ALERT"] { background: #b91c1c; }
+  .flag-dot[data-code="FOLLOW_UP"]     { background: #0284c7; }
+  .flag-dot[data-code="VIP"]           { background: #059669; }
+  .flag-popover {
+    position: fixed; z-index: 9999; max-width: 280px;
+    background: #102022; color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.16); border-radius: 9px;
+    padding: 8px 11px; font-size: 11.5px; line-height: 1.4;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.28); pointer-events: none; display: none;
+  }
+  .flag-popover strong { display: block; font-size: 12px; margin-bottom: 2px; color: #fff; }
+  .flag-popover .fp-meta { font-size: 10.5px; color: #cbd5e1; margin-top: 3px; }
+  .flag-editor {
+    border: 1px solid #d2e0e1; border-radius: 10px;
+    padding: 10px 12px; background: #f7fbfb; margin-top: 6px;
+  }
+  .flag-editor-row {
+    display: grid; grid-template-columns: 22px 135px 1fr;
+    gap: 8px; align-items: center; padding: 5px 0;
+    border-bottom: 1px dashed #dfecec;
+  }
+  .flag-editor-row:last-child { border-bottom: 0; }
+  .flag-editor-row input[type="checkbox"] { width: 16px; height: 16px; min-height: auto; accent-color: #00565a; cursor: pointer; }
+  .flag-editor-row input[type="text"] { min-height: 32px; padding: 5px 8px; font-size: 12px; text-transform: none; }
+  .flag-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: #eef4f4; color: #162426; border: 1px solid #d2e0e1;
+  }
+  .flag-chip i { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+  .flag-chip[data-code="PAYMENT_DUE"] i    { background: #d97706; }
+  .flag-chip[data-code="BEHAVIOR_ISSUE"] i { background: #7e22ce; }
+  .flag-chip[data-code="MEDICAL_ALERT"] i  { background: #b91c1c; }
+  .flag-chip[data-code="FOLLOW_UP"] i      { background: #0284c7; }
+  .flag-chip[data-code="VIP"] i            { background: #059669; }
+
+  /* Layout */
+  .app {
+    max-width: 1380px; width: 100%;
+    margin: 14px auto 24px; padding: 0 18px;
+    display: grid; grid-template-columns: minmax(480px, 540px) 1fr; gap: 18px; align-items: start;
+    flex: 1;
+  }
+  .panel {
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    border: 1px solid rgba(0,86,90,0.09);
+    overflow: hidden;
+  }
+  .panel-head {
+    padding: 11px 16px;
+    background: linear-gradient(180deg, #fcfefe 0%, #f4f9f9 100%);
+    border-bottom: 1px solid var(--border-light);
+  }
+  h1 { font-size: 16px; color: var(--teal-dark); font-weight: 700; margin-bottom: 1px; }
+  .hint { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  .panel-body { padding: 13px 16px; }
+
+  .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .field-group { margin-bottom: 8px; }
+  label {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 3px; font-weight: 700; font-size: 11.5px; color: #26393c;
+  }
+  input, select, textarea {
+    width: 100%; padding: 6px 9px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    font: inherit; font-size: 13px; background: #fbfdfd; color: var(--text);
+    min-height: 35px; transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--teal-mid);
+    box-shadow: 0 0 0 3px rgba(0,112,117,0.11); background: #fff;
+  }
+  input[readonly] { background: #eef4f4; color: var(--teal-dark); font-family: monospace; font-weight: 700; }
+  input.input-error, select.input-error, textarea.input-error {
+    border-color: var(--danger) !important; background: #fef3f2 !important;
+    box-shadow: 0 0 0 3px rgba(201,59,59,0.14);
+  }
   .inline-group { display: flex; gap: 8px; }
-  .inline-group input { flex: 1; font-weight: 700; color: var(--teal); }
-  .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 2px 0; }
-  .modes label { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0; font-weight: 600; font-size: 12.5px; padding: 9px 6px; border: 1.5px solid var(--border); border-radius: 8px; background: #fbfdfd; cursor: pointer; transition: all 0.15s ease; }
-  .modes label:has(input:checked) { border-color: var(--teal); background: var(--teal-light); color: var(--teal); }
+  .inline-group input { flex: 1; }
+  .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .modes label {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    font-weight: 600; font-size: 11.5px; padding: 6px 5px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    background: #fbfdfd; cursor: pointer; margin-bottom: 0; min-height: 35px;
+  }
   .modes input { width: auto; min-height: auto; accent-color: var(--teal); }
-  .actions { display: grid; gap: 9px; margin-top: 18px; }
-  button { border: 0; border-radius: 9px; padding: 12px 16px; cursor: pointer; font-weight: 700; font-size: 14px; min-height: 46px; transition: background 0.2s ease, transform 0.08s ease; }
-  button:active { transform: translateY(1px); }
-  .primary { background: var(--teal); color: #fff; box-shadow: 0 4px 12px rgba(0, 86, 90, 0.2); }
-  .primary:hover { background: var(--teal-dark); }
+  .actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-light); }
+  .actions #statusText { grid-column: 1 / -1; }
+  button {
+    border: 0; border-radius: 8px; padding: 8px 14px;
+    cursor: pointer; font-weight: 700; font-size: 13px; min-height: 38px;
+    transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+  }
+  button:active { transform: scale(0.99); }
+  button:disabled { opacity: 0.65; cursor: not-allowed; }
+  .primary { background: var(--teal); color: #fff; }
+  .primary:hover:not(:disabled) { background: var(--teal-dark); }
   .secondary { background: #e9f0f0; color: #243b3e; }
-  .secondary:hover { background: #dbe6e6; }
-  button:disabled { opacity: 0.7; cursor: not-allowed; }
-  .inline-group .primary { padding: 10px 14px; min-height: 43px; box-shadow: none; white-space: nowrap; }
-  .error-text { color: var(--danger); font-size: 11.5px; margin-top: 4px; display: none; font-weight: 500; }
-  .preview-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
-  .preview-pill { background: #fff; border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; font-size: 11px; color: var(--teal); }
-  .receipt { position: relative; background: #fff; border: 2px solid var(--teal); border-radius: 6px; padding: 26px 28px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; box-shadow: var(--shadow); }
-  .receipt-watermark { position: absolute; top: 44%; left: 55%; transform: translate(-50%, -50%); width: 55%; max-width: 300px; opacity: 0.08; pointer-events: none; z-index: 0; }
+  .secondary:hover:not(:disabled) { background: #dce7e7; }
+  .inline-group .primary { padding: 9px 13px; min-height: 41px; font-size: 12.5px; }
+  .error-text { color: var(--danger); font-size: 11px; margin-top: 4px; display: none; font-weight: 600; }
+
+  /* Preview Card & Receipt */
+  .preview-card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid rgba(0,86,90,0.09); box-shadow: var(--shadow-md);
+    padding: 16px 20px 22px;
+  }
+  .preview-label {
+    font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.55px; color: var(--muted); margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .preview-pill {
+    background: var(--teal-light); border: 1px solid #c5dbdc;
+    padding: 4px 10px; border-radius: 999px; font-size: 11px; color: var(--teal-dark);
+  }
+  .receipt {
+    position: relative; background: #fff;
+    border: 2px solid var(--teal); border-radius: 10px;
+    padding: 28px 32px; display: flex; flex-direction: column;
+    justify-content: space-between; min-height: 540px;
+    overflow: hidden; box-shadow: var(--shadow-sm);
+  }
+  .receipt-watermark {
+    position: absolute; top: 48%; left: 50%; transform: translate(-50%, -50%);
+    width: 52%; max-width: 280px; opacity: 0.06; pointer-events: none; z-index: 0;
+  }
   .receipt > div { position: relative; z-index: 1; }
-  .clinic { text-align: center; font-family: Georgia, serif; color: var(--teal); font-size: clamp(20px, 2.4vw, 29px); font-weight: bold; margin: 0; }
-  .clinic-details { text-align: center; font-size: 12px; color: #435255; margin: 4px 0 10px; line-height: 1.5; }
-  .subtitle { text-align: center; color: var(--teal); font-size: 15px; font-weight: bold; margin: 3px 0 14px; }
-  .meta { text-align: right; font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
-  .row { font-size: 13px; line-height: 1.65; margin: 6px 0; overflow-wrap: anywhere; }
-  .row strong { font-weight: 700; }
-  .value { white-space: pre-wrap; }
-  .payment-mode { margin: 6px 0; font-size: 13px; }
-  .thanks-sign { display: flex; justify-content: space-between; gap: 18px; align-items: end; margin-top: 26px; }
-  .thanks { color: var(--teal); font-style: italic; font-weight: bold; font-size: 12px; }
-  .signature { min-width: 170px; text-align: center; font-size: 12px; }
-  .signature .rule { border-top: 1px solid #333; margin-bottom: 4px; }
-  @media (max-width: 980px) { .app { grid-template-columns: 1fr; margin-top: 16px; } }
-  @media (max-width: 600px) { .topbar { padding: 10px 14px; } .clinic-nav { width: 100%; } .clinic-nav a { flex: 1; text-align: center; padding: 8px 8px; font-size: 12px; } .app { padding: 0 12px; gap: 16px; } .panel { padding: 16px; } .receipt { padding: 18px; } input, select, textarea { font-size: 16px; } .modes { grid-template-columns: repeat(2, 1fr); } }
-  @media print { body { padding: 0; background: #fff; } .topbar, .form-panel, .preview-label { display: none !important; } .app { display: block; max-width: none; margin: 0; padding: 0; } .panel { padding: 0; box-shadow: none; border: 0; } .receipt { border: 2px solid var(--teal); border-radius: 0; box-shadow: none; height: auto; page-break-inside: avoid; } .receipt-watermark { opacity: 0.08 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } @page { size: A4; margin: 12mm; } }
+  .clinic {
+    text-align: center; font-family: Georgia, "Times New Roman", serif;
+    color: var(--teal-dark); font-size: clamp(21px, 2.5vw, 30px);
+    font-weight: 700; letter-spacing: 0.4px;
+  }
+  .clinic-details {
+    text-align: center; font-size: 12px; color: var(--muted);
+    margin: 4px 0 12px; line-height: 1.55;
+  }
+  .subtitle {
+    text-align: center; color: var(--teal); font-size: 13px;
+    font-weight: 800; letter-spacing: 1.6px;
+    padding: 6px 0; margin: 4px 0 16px;
+    border-top: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-light);
+    background: #f7fbfb; border-radius: 6px;
+  }
+  .meta-grid {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 16px; font-size: 13px; margin-bottom: 16px;
+  }
+  .meta-badge {
+    background: var(--teal-light); color: var(--teal-dark);
+    border: 1px solid #c5dbdc; border-radius: 8px;
+    padding: 7px 12px; font-size: 12.5px; font-weight: 700;
+  }
+  .meta { text-align: right; font-size: 13px; line-height: 1.65; }
+  .ledger-box {
+    border: 1px solid var(--border); border-radius: 9px;
+    padding: 4px 14px; background: #fcfefe;
+  }
+  .row {
+    font-size: 13.5px; line-height: 1.6; padding: 8px 0;
+    border-bottom: 1px dashed var(--border-light);
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .row:last-child { border-bottom: 0; }
+  .payment-mode {
+    padding: 8px 0; font-size: 13.5px;
+    border-bottom: 1px dashed var(--border-light);
+  }
+  .thanks-sign {
+    display: flex; justify-content: space-between; gap: 20px;
+    align-items: flex-end; margin-top: 28px;
+  }
+  .thanks { color: var(--teal); font-style: italic; font-weight: 700; font-size: 12.5px; }
+  .signature { min-width: 185px; text-align: center; font-size: 12px; color: var(--muted); }
+  .signature .rule { border-top: 1.5px solid #26393c; margin-bottom: 5px; }
+
+  .app-footer {
+    text-align: center; padding: 14px 18px; font-size: 12px;
+    color: var(--muted); border-top: 1px solid var(--border-light); background: #fff;
+  }
+
+  @media (max-width: 1020px) { .app { grid-template-columns: 1fr; } }
+  @media print {
+    .topbar, .form-panel, .preview-label, .flag-popover, .app-footer { display: none !important; }
+    .app { display: block; margin: 0; padding: 0; }
+    .preview-card { border: 0; box-shadow: none; padding: 0; }
+    .receipt { border: 1.5px solid var(--teal); box-shadow: none; min-height: auto; }
+    @page { size: A4; margin: 12mm; }
+  }
 </style>
 </head>
 <body>
-
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
-      <div class="brand-badge">SDC</div>
+      <div class="brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2C9.2 2 6.5 3.6 5.6 6.2c-.8 2.4-.2 5.4.5 7.9.6 2.2 1.2 5.1 2.2 6.6.4.6 1.2 1.1 1.9.7.6-.4.8-1.4 1-2.5.2-1.2.4-2.4.8-2.4s.6 1.2.8 2.4c.2 1.1.4 2.1 1 2.5.7.4 1.5-.1 1.9-.7 1-1.5 1.6-4.4 2.2-6.6.7-2.5 1.3-5.5.5-7.9C17.5 3.6 14.8 2 12 2z"/></svg>
+      </div>
       <div>
         <div class="brand-title">Shree Sai Dental Clinic</div>
-        <div class="brand-sub">Clinic Entry &amp; Print Portal</div>
+        <div class="brand-sub">Manasa &middot; Clinic Suite</div>
       </div>
     </div>
-    <nav class="clinic-nav" aria-label="Clinic tools">
+    <div class="nav-group">
+      <nav class="clinic-nav" aria-label="Clinic tools">
       <a href="./index.html">Prescription Pad</a>
       <a href="./receipt.html" class="active">Receipt Generator</a>
       <a href="./Patient-Lookup.html">Patient Lookup</a>
-    </nav>
+      </nav>
+    </div>
   </div>
 </header>
-
 <main class="app">
   <section class="panel form-panel">
-    <h1>Receipt Details</h1>
-    <p class="hint">Enter details below. Printing will save the entry directly to your Google Sheet and print the receipt.</p>
+    <div class="panel-head">
+      <h1>Receipt Details</h1>
+      <p class="hint">Enter details below. Printing saves the entry to Google Sheet and prints the receipt.</p>
+    </div>
+    <div class="panel-body">
     <form id="receiptForm" novalidate>
-      <div class="field-group">
-        <label for="receiptNo">Receipt Number</label>
-        <div class="inline-group">
-          <input id="receiptNo" readonly placeholder="Click Generate">
-          <button class="primary" type="button" id="generateBtn">Generate</button>
-        </div>
-      </div>
-      <div class="field-group"><label for="date">Date</label><input id="date" type="date"></div>
-      <div class="field-group"><label for="patient">Received with thanks from Mr./Ms.</label><input id="patient" placeholder="PATIENT NAME" style="text-transform: uppercase;"></div>
-      <div class="field-group">
-        <label for="amount">Amount Paid (₹)</label>
-        <input id="amount" type="number" step="any" min="0" placeholder="e.g. 1500" inputmode="decimal">
-        <div id="amountError" class="error-text">Please enter a valid numeric amount greater than 0.</div>
-      </div>
-      <div id="myDiv" inert style="display: none;"><label for="amountWords">Amount Paid in words (Rupees)</label><input id="amountWords" placeholder="Amount in words"></div>
-      <div class="field-group"><label for="balance">Balance Due (₹)</label><input id="balance" value="Nil" placeholder="Balance due"></div>
-      <div class="field-group">
-        <label>Payment Mode</label>
-        <div class="modes">
-          <label><input type="radio" name="mode" value="Cash" checked> Cash</label>
-          <label><input type="radio" name="mode" value="UPI"> UPI</label>
-          <label><input type="radio" name="mode" value="Card"> Card</label>
-          <label><input type="radio" name="mode" value="Cheque"> Cheque</label>
-        </div>
-      </div>
-      <div class="field-group"><label for="transaction">Cheque / Transaction No. (if applicable)</label><input id="transaction" placeholder="Transaction ID or N/A"></div>
-      <div class="field-group">
-        <label for="towards">Payment Towards</label>
-        <select id="towards">
-          <option value="COMPLETE DENTURE">COMPLETE DENTURE</option><option value="RCT">RCT</option><option value="RCT & CROWN">RCT &amp; CROWN</option>
-          <option value="RCT & CROWN (ZIRCONIA)">RCT &amp; CROWN (ZIRCONIA)</option><option value="FILLING - GIC">FILLING - GIC</option><option value="FILLING - COMPOSITE">FILLING - COMPOSITE</option>
-          <option value="FPD">FPD</option><option value="OPG">OPG</option><option value="ORAL PROPHYLAXIS">ORAL PROPHYLAXIS</option>
-          <option value="ORTHO">ORTHO</option><option value="RPD">RPD</option><option value="RVG">RVG</option><option value="TOOTH EXTRACTION">TOOTH EXTRACTION</option>
-        </select>
+      <div class="form-grid-2">
+        <div class="field-group"><label for="receiptNo">Receipt Number</label><div class="inline-group"><input id="receiptNo" readonly><button class="primary" type="button" id="generateBtn">Gen</button></div><div id="receiptNoError" class="error-text">Generate a receipt number.</div></div>
+        <div class="field-group"><label for="date">Date</label><input id="date" type="date"><div id="dateError" class="error-text">Select a valid date.</div></div>
       </div>
       <div class="field-group">
-        <label for="pin">Staff PIN <span style="font-weight:500;color:var(--muted);font-size:11px;">Required to save</span></label>
-        <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Enter 4-digit clinic PIN">
-        <div id="pinError" class="error-text">Please enter a valid 4-digit Staff PIN.</div>
+        <label for="patient">Received with thanks from Mr./Ms. <span id="receiptPatientFlags"></span></label>
+        <input id="patient" placeholder="PATIENT NAME" style="text-transform: uppercase;"><div id="patientError" class="error-text">Enter patient name (min 2 characters).</div>
       </div>
+      <div class="form-grid-2">
+        <div class="field-group"><label for="amount">Amount Paid (₹)</label><input id="amount" type="number" step="any" min="0" max="100000"><div id="amountError" class="error-text">₹1–₹1,00,000 only.</div></div>
+        <div class="field-group"><label for="balance">Balance Due (₹)</label><input id="balance" value="Nil"><div id="balanceError" class="error-text">Nil or ≥ 0.</div></div>
+      </div>
+      <div id="myDiv" style="display:none;"><input id="amountWords"></div>
+      <div class="field-group"><label>Payment Mode</label><div class="modes"><label><input type="radio" name="mode" value="Cash" checked> Cash</label><label><input type="radio" name="mode" value="UPI"> UPI</label><label><input type="radio" name="mode" value="Card"> Card</label><label><input type="radio" name="mode" value="Cheque"> Cheque</label></div></div>
+      <div class="form-grid-2">
+        <div class="field-group"><label for="transaction">Cheque / Txn No.</label><input id="transaction" value="NA" placeholder="Txn ID or NA"><div id="transactionError" class="error-text">Enter Txn no. or NA.</div></div>
+        <div class="field-group"><label for="pin">Staff PIN</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div id="pinError" class="error-text">4-digit PIN required.</div></div>
+      </div>
+      <div class="field-group"><label for="towards">Payment Towards</label><select id="towards"><option value="">Select treatment</option><option value="COMPLETE DENTURE">COMPLETE DENTURE</option><option value="RCT">RCT</option><option value="RCT & CROWN">RCT &amp; CROWN</option><option value="RCT & CROWN (ZIRCONIA)">RCT &amp; CROWN (ZIRCONIA)</option><option value="FILLING - GIC">FILLING - GIC</option><option value="FILLING - COMPOSITE">FILLING - COMPOSITE</option><option value="FPD">FPD</option><option value="OPG">OPG</option><option value="ORAL PROPHYLAXIS">ORAL PROPHYLAXIS</option><option value="ORTHO">ORTHO</option><option value="RPD">RPD</option><option value="RVG">RVG</option><option value="TOOTH EXTRACTION">TOOTH EXTRACTION</option></select><div id="towardsError" class="error-text">Select payment towards.</div></div>
       <div class="actions">
         <button class="primary" type="button" id="printBtn">Print &amp; Save Receipt</button>
         <button class="secondary" type="reset">Clear Form</button>
-        <div id="statusText" style="font-size:12.5px;font-weight:600;color:var(--teal);text-align:center;min-height:18px;"></div>
+        <div id="statusText" style="font-size:12.5px;font-weight:600;color:var(--teal);text-align:center;"></div>
       </div>
     </form>
+    </div>
   </section>
-  <div>
+  <div class="preview-card">
     <div class="preview-label"><span>Receipt Preview</span><span class="preview-pill">A4 Printable Layout</span></div>
     <div class="receipt" id="receipt">
       <img src="logo.png" alt="Watermark Logo" class="receipt-watermark">
@@ -147,143 +348,379 @@
         <h2 class="clinic">SHREE SAI DENTAL CLINIC</h2>
         <div class="clinic-details"><div>Clinic Address: Mandsaur Naka, Manasa (M.P)</div><div>Registration No.: A-09918</div></div>
         <div class="subtitle">— &nbsp; PAYMENT RECEIPT &nbsp; —</div>
-        <div class="meta">
-          <div><strong>Receipt No.:</strong> <span class="value" id="pReceiptNo">[Enter Receipt Number]</span></div>
-          <div><strong>Date:</strong> <span class="value" id="pDate">[DD / MM / YYYY]</span></div>
+        <div class="meta-grid">
+          <div class="meta-badge">Official Clinic Receipt</div>
+          <div class="meta"><div><strong>Receipt No.:</strong> <span id="pReceiptNo"></span></div><div><strong>Date:</strong> <span id="pDate"></span></div></div>
         </div>
-        <div class="row"><strong>Received with thanks from Mr./Ms.:</strong> <span class="value" id="pPatient">[Patient Name]</span></div>
-        <div class="row"><strong>Amount paid in words (Rupees):</strong> <span class="value" id="pAmountWords">[Amount in Words]</span></div>
-        <div class="row"><strong>Amount Paid ₹:</strong> <span class="value" id="pAmount">[Amount in Numbers]</span></div>
-        <div class="row"><strong>Balance due ₹:</strong> <span class="value" id="pBalance">Nil</span></div>
-        <div class="payment-mode"><strong>Payment mode:</strong> <span class="value" id="pMode">☒ Cash &nbsp; ☐ UPI &nbsp; ☐ Card &nbsp; ☐ Cheque</span></div>
-        <div class="row"><strong>Cheque / Transaction No. (if applicable):</strong> <span class="value" id="pTransaction">[Cheque / Transaction ID / N.A.]</span></div>
-        <div class="row"><strong>Payment towards:</strong> <span class="value" id="pTowards">[Treatment / Service Details]</span></div>
+        <div class="ledger-box">
+          <div class="row"><strong>Received with thanks from Mr./Ms.:</strong> <span id="pPatient"></span> <span id="pPatientFlags"></span></div>
+          <div class="row"><strong>Amount paid in words (Rupees):</strong> <span id="pAmountWords"></span></div>
+          <div class="row"><strong>Amount Paid ₹:</strong> <span id="pAmount"></span></div>
+          <div class="row"><strong>Balance due ₹:</strong> <span id="pBalance">Nil</span></div>
+          <div class="payment-mode"><strong>Payment mode:</strong> <span id="pMode"></span></div>
+          <div class="row"><strong>Cheque / Transaction No.:</strong> <span id="pTransaction"></span></div>
+          <div class="row"><strong>Payment towards:</strong> <span id="pTowards"></span></div>
+        </div>
       </div>
-      <div class="thanks-sign">
-        <div class="thanks">Thank you for choosing Shree Sai Dental Clinic.</div>
-        <div class="signature"><div style="height:20px"></div><div class="rule"></div>Authorized Signature</div>
-      </div>
+      <div class="thanks-sign"><div class="thanks">Thank you for choosing Shree Sai Dental Clinic.</div><div class="signature"><div style="height:20px"></div><div class="rule"></div>Authorized Signature</div></div>
     </div>
   </div>
 </main>
-
+<footer class="app-footer"><strong>Shree Sai Dental Clinic, Manasa</strong> &middot; Lookup PIN &amp; Staff PIN Separated</footer>
 <script>
+  
+  const SDC_FLAG_DEFS = [
+    { code: 'PAYMENT_DUE',    label: 'Payment Due',     color: '#d97706', placeholder: 'e.g. ₹1,500 balance pending' },
+    { code: 'BEHAVIOR_ISSUE', label: 'Behavior Issue',  color: '#7e22ce', placeholder: 'e.g. High anxiety / missed 2 visits' },
+    { code: 'MEDICAL_ALERT',  label: 'Medical Alert',   color: '#b91c1c', placeholder: 'e.g. Penicillin allergy / blood thinner' },
+    { code: 'FOLLOW_UP',      label: 'Follow-up',       color: '#0284c7', placeholder: 'e.g. Pending CBCT / OPG review' },
+    { code: 'VIP',            label: 'VIP / Priority',  color: '#059669', placeholder: 'e.g. Regular family / priority slot' }
+  ];
+  const SDC_FLAGS_STORAGE_KEY = 'sdc_patient_flags_v1';
+
+  function loadPatientFlagsStore() {
+    try { return JSON.parse(localStorage.getItem(SDC_FLAGS_STORAGE_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+  function savePatientFlagsStore(store) {
+    try { localStorage.setItem(SDC_FLAGS_STORAGE_KEY, JSON.stringify(store)); } catch (_) {}
+  }
+  function getPatientFlagKey(rxId, patientName) {
+    const rx = String(rxId || '').trim().toUpperCase();
+    const name = String(patientName || '').trim().toUpperCase();
+    return rx ? `${rx}::${name}` : name;
+  }
+  function getPatientFlags(rxId, patientName) {
+    const store = loadPatientFlagsStore();
+    const key = getPatientFlagKey(rxId, patientName);
+    if (key && Array.isArray(store[key])) return store[key];
+    const rx = String(rxId || '').trim().toUpperCase();
+    if (rx) {
+      const found = Object.entries(store).find(([k]) => k.startsWith(rx + '::'));
+      if (found && Array.isArray(found[1])) return found[1];
+    }
+    return [];
+  }
+  function setPatientFlags(rxId, patientName, flagsArr) {
+    const store = loadPatientFlagsStore();
+    const key = getPatientFlagKey(rxId, patientName);
+    if (!key) return;
+    if (flagsArr && flagsArr.length) store[key] = flagsArr;
+    else delete store[key];
+    savePatientFlagsStore(store);
+  }
+  function hydrateFlagsFromServer(rxId, patientName, serverFlags, serverFlagsJson) {
+    let parsed = [];
+    if (Array.isArray(serverFlags)) {
+      parsed = serverFlags;
+    } else if (typeof serverFlagsJson === 'string' && serverFlagsJson.trim()) {
+      try {
+        const tmp = JSON.parse(serverFlagsJson);
+        if (Array.isArray(tmp)) parsed = tmp;
+      } catch (_) {}
+    }
+    if (parsed.length) {
+      setPatientFlags(rxId, patientName, parsed);
+      return parsed;
+    }
+    return getPatientFlags(rxId, patientName);
+  }
+  function escFlagHtml(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function renderFlagDotsHtml(flags) {
+    if (!Array.isArray(flags) || !flags.length) return '<span style="color:#94a3b8;font-size:11px;">—</span>';
+    return '<span class="flag-wrap">' + flags.map(f => {
+      const def = SDC_FLAG_DEFS.find(d => d.code === f.code) || { label: f.code };
+      return `<button type="button" class="flag-dot" data-code="${escFlagHtml(f.code)}" data-label="${escFlagHtml(def.label)}" data-note="${escFlagHtml(f.note || '')}" data-updated="${escFlagHtml(f.updatedAt || '')}" aria-label="${escFlagHtml(def.label)}"></button>`;
+    }).join('') + '</span>';
+  }
+  function renderFlagEditorHtml(containerId, existingFlags = []) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const map = new Map((existingFlags || []).map(f => [f.code, f]));
+    el.innerHTML = SDC_FLAG_DEFS.map(d => {
+      const cur = map.get(d.code);
+      return `
+        <div class="flag-editor-row" data-code="${d.code}">
+          <input type="checkbox" class="fe-check" ${cur ? 'checked' : ''}>
+          <span class="flag-chip" data-code="${d.code}"><i></i>${d.label}</span>
+          <input type="text" class="fe-note" placeholder="${d.placeholder}" value="${escFlagHtml(cur ? cur.note : '')}">
+        </div>`;
+    }).join('');
+  }
+  function readFlagEditor(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el) return [];
+    const now = new Date().toLocaleDateString('en-GB');
+    const out = [];
+    el.querySelectorAll('.flag-editor-row').forEach(row => {
+      const checked = row.querySelector('.fe-check')?.checked;
+      const note = (row.querySelector('.fe-note')?.value || '').trim();
+      if (checked) out.push({ code: row.dataset.code, note, updatedAt: now });
+    });
+    return out;
+  }
+
+  (function initFlagPopover() {
+    const pop = document.createElement('div');
+    pop.className = 'flag-popover';
+    pop.id = 'sdcFlagPopover';
+    document.body.appendChild(pop);
+
+    function showPop(target) {
+      const label = target.dataset.label || target.dataset.code || 'Flag';
+      const note = target.dataset.note || 'No additional note.';
+      const updated = target.dataset.updated ? `Updated: ${target.dataset.updated}` : '';
+      pop.innerHTML = `<strong>${escFlagHtml(label)}</strong><div>${escFlagHtml(note)}</div>${updated ? `<div class="fp-meta">${escFlagHtml(updated)}</div>` : ''}`;
+      pop.style.display = 'block';
+      const rect = target.getBoundingClientRect();
+      const popRect = pop.getBoundingClientRect();
+      let left = rect.left + rect.width / 2 - popRect.width / 2;
+      left = Math.max(8, Math.min(left, window.innerWidth - popRect.width - 8));
+      let top = rect.top - popRect.height - 8;
+      if (top < 8) top = rect.bottom + 8;
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+    }
+    function hidePop() { pop.style.display = 'none'; }
+
+    document.addEventListener('mouseover', (e) => {
+      const dot = e.target.closest('.flag-dot');
+      if (dot) showPop(dot);
+    });
+    document.addEventListener('mouseout', (e) => {
+      const dot = e.target.closest('.flag-dot');
+      if (dot && !dot.contains(e.relatedTarget)) hidePop();
+    });
+    document.addEventListener('focusin', (e) => {
+      const dot = e.target.closest('.flag-dot');
+      if (dot) showPop(dot);
+    });
+    document.addEventListener('focusout', () => hidePop());
+    window.addEventListener('scroll', hidePop, true);
+  })();
+
   const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz1SOe9NK7jtiOaJPmIFYYrUIv-DhxElRB-Q8yX7WAgcoGl0JdhPJ-_xhZ6P-TF6f_AdA/exec";
   const PIN_SESSION_KEY = 'sdc_verified_pin';
-  let usedReceiptNumbers = new Set();
-  let isSavingReceipt = false;
+  let usedReceiptNumbers = new Set(), isSavingReceipt = false;
 
-  function generateUniqueReceiptNo() {
-    let newNo;
-    do { newNo = String(Math.floor(100000 + Math.random() * 900000)); } while (usedReceiptNumbers.has(newNo));
-    return newNo;
-  }
-
-  function convertNumberToWords(num) {
-    if (isNaN(num) || num === '') return '';
-    let n = parseFloat(num);
-    if (n === 0) return 'Zero Rupees Only';
-    const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
-    const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
-    function getWords(n) {
-      if (n < 20) return a[n];
-      if (n < 100) return b[Math.floor(n / 10)] + (n % 10 !== 0 ? ' ' + a[n % 10] : '');
-      if (n < 1000) return a[Math.floor(n / 100)] + ' Hundred' + (n % 100 !== 0 ? ' and ' + getWords(n % 100) : '');
-      if (n < 100000) return getWords(Math.floor(n / 1000)) + ' Thousand' + (n % 1000 !== 0 ? ' ' + getWords(n % 1000) : '');
-      if (n < 10000000) return getWords(Math.floor(n / 100000)) + ' Lakh' + (n % 100000 !== 0 ? ' ' + getWords(n % 100000) : '');
-      return getWords(Math.floor(n / 10000000)) + ' Crore' + (n % 10000000 !== 0 ? ' ' + getWords(n % 10000000) : '');
+  async function parseJsonResponseSafe_(res) {
+    const text = await res.text();
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${text.slice(0, 140) || res.statusText}`);
     }
-    let parts = n.toFixed(2).split('.');
-    let rupees = parseInt(parts[0], 10); let paise = parseInt(parts[1], 10);
-    let res = getWords(rupees) + ' Rupees';
-    if (paise > 0) res += ' and ' + getWords(paise) + ' Paise';
-    return res + ' Only';
-  }
-
-  const fields = { receiptNo: 'pReceiptNo', patient: 'pPatient', amountWords: 'pAmountWords', amount: 'pAmount', transaction: 'pTransaction', towards: 'pTowards', balance: 'pBalance' };
-  function safeText(id, fallback) { const el = document.getElementById(id); if (!el) return fallback; const value = el.value.trim(); return value || fallback; }
-
-  function updateReceipt() {
-    Object.entries(fields).forEach(([inputId, previewId]) => {
-      const fallbacks = { receiptNo: '[Enter Receipt Number]', patient: '[Patient Name]', amountWords: '[Amount in Words]', amount: '[Amount in Numbers]', transaction: '[Cheque / Transaction ID / N.A.]', towards: 'RCT', balance: 'Nil' };
-      const previewEl = document.getElementById(previewId);
-      if (previewEl) previewEl.textContent = safeText(inputId, fallbacks[inputId]);
-    });
-    const dateValue = document.getElementById('date').value;
-    const pDateEl = document.getElementById('pDate');
-    if (pDateEl) pDateEl.textContent = dateValue ? new Date(dateValue + 'T00:00:00').toLocaleDateString('en-GB') : '[DD / MM / YYYY]';
-    const selected = document.querySelector('input[name="mode"]:checked')?.value || 'Cash';
-    const pModeEl = document.getElementById('pMode');
-    if (pModeEl) pModeEl.textContent = ['Cash', 'UPI', 'Card', 'Cheque'].map(mode => (mode === selected ? '☒ ' : '☐ ') + mode).join('   ');
-  }
-
-  const pinInput = document.getElementById('pin'); const pinError = document.getElementById('pinError');
-  const statusText = document.getElementById('statusText'); const printBtn = document.getElementById('printBtn');
-  function setReceiptStatus(msg, isError = false) { statusText.textContent = msg; statusText.style.color = isError ? 'var(--danger)' : 'var(--teal)'; }
-
-  const now = new Date();
-  document.getElementById('date').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  document.getElementById('receiptNo').value = generateUniqueReceiptNo();
-  try { const cachedPin = sessionStorage.getItem(PIN_SESSION_KEY); if (cachedPin && !pinInput.value) pinInput.value = cachedPin; } catch (_) {}
-  updateReceipt();
-
-  document.getElementById('patient').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase(); updateReceipt(); });
-  document.getElementById('amount').addEventListener('keydown', (e) => { if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault(); });
-  document.getElementById('amount').addEventListener('input', (e) => {
-    const val = e.target.value.trim(); const errorEl = document.getElementById('amountError'); const wordsField = document.getElementById('amountWords');
-    if (val !== '' && (isNaN(val) || Number(val) < 0)) { errorEl.style.display = 'block'; wordsField.value = ''; }
-    else { errorEl.style.display = 'none'; wordsField.value = convertNumberToWords(val); }
-    updateReceipt();
-  });
-  pinInput.addEventListener('input', () => { pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 4); if (/^\d{4}$/.test(pinInput.value.trim())) pinError.style.display = 'none'; });
-  document.getElementById('generateBtn').addEventListener('click', () => { document.getElementById('receiptNo').value = generateUniqueReceiptNo(); updateReceipt(); });
-  document.querySelectorAll('#receiptForm input, #receiptForm select, #receiptForm textarea').forEach(el => {
-    if (el.id !== 'amount' && el.id !== 'patient' && el.id !== 'pin') { el.addEventListener('input', updateReceipt); el.addEventListener('change', updateReceipt); }
-  });
-
-  printBtn.addEventListener('click', async () => {
-    if (isSavingReceipt) return;
-    const amountVal = document.getElementById('amount').value.trim();
-    if (amountVal === '' || isNaN(amountVal) || Number(amountVal) <= 0) { document.getElementById('amountError').style.display = 'block'; document.getElementById('amount').focus(); return; }
-    const pinVal = pinInput.value.trim();
-    if (!/^\d{4}$/.test(pinVal)) { pinError.style.display = 'block'; pinInput.focus(); return; }
-    const currentReceipt = document.getElementById('receiptNo').value.trim();
-    const payload = {
-      receiptNo: currentReceipt, date: document.getElementById('date').value, patient: document.getElementById('patient').value || 'N/A',
-      towards: document.getElementById('towards').value, paid: parseFloat(document.getElementById('amount').value) || 0,
-      mode: document.querySelector('input[name="mode"]:checked')?.value || 'Cash', transaction: document.getElementById('transaction').value || 'N/A',
-      balance: document.getElementById('balance').value || 'Nil', pin: pinVal
-    };
-    isSavingReceipt = true; printBtn.disabled = true; setReceiptStatus('Saving receipt to Google Sheet...');
     try {
-      if (!WEB_APP_URL) throw new Error('Web App URL is missing.');
-      const response = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-      const result = await response.json();
-      if (!result || (result.result !== 'success' && result.result !== 'duplicate')) {
-        if (result && /pin/i.test(String(result.message || ''))) { try { sessionStorage.removeItem(PIN_SESSION_KEY); } catch (_) {} }
-        throw new Error((result && result.message) || 'Failed to save receipt.');
-      }
-      try { sessionStorage.setItem(PIN_SESSION_KEY, pinVal); } catch (_) {}
-      if (currentReceipt) usedReceiptNumbers.add(currentReceipt);
-      setReceiptStatus(result.result === 'duplicate' ? 'Duplicate receipt skipped; printing.' : 'Saved to Receipt tab.');
-      updateReceipt(); window.print();
-    } catch (err) {
-      console.error('Error logging to Google Sheet:', err);
-      const msg = err && err.message ? err.message : 'Could not save receipt. Please try again.';
-      setReceiptStatus(msg, true); alert(msg);
-    } finally { isSavingReceipt = false; printBtn.disabled = false; }
-  });
+      return JSON.parse(text);
+    } catch (_) {
+      throw new Error('Server returned an invalid response. Check Apps Script deployment.');
+    }
+  }
+  function findFlagsByName(name) {
+    const target = String(name || '').trim().toUpperCase();
+    if (!target) return [];
+    const store = loadPatientFlagsStore();
+    for (const [k, v] of Object.entries(store)) {
+      const partName = k.includes('::') ? k.split('::')[1] : k;
+      if (partName === target || partName.includes(target)) return v;
+    }
+    return [];
+  }
 
-  window.addEventListener('afterprint', () => { document.getElementById('receiptNo').value = generateUniqueReceiptNo(); updateReceipt(); });
+  function numberToIndianWords_(num) {
+    const n = Math.floor(Number(num));
+    if (!Number.isFinite(n) || n < 0) return '';
+    if (n === 0) return 'Zero';
+    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+      'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    function twoDigits(x) {
+      if (x < 20) return ones[x];
+      return tens[Math.floor(x / 10)] + (x % 10 ? ' ' + ones[x % 10] : '');
+    }
+    function threeDigits(x) {
+      const h = Math.floor(x / 100);
+      const r = x % 100;
+      return (h ? ones[h] + ' Hundred' + (r ? ' ' : '') : '') + (r ? twoDigits(r) : '');
+    }
+    let rem = n;
+    const parts = [];
+    const crore = Math.floor(rem / 10000000);
+    if (crore) { parts.push(twoDigits(crore) + ' Crore'); rem %= 10000000; }
+    const lakh = Math.floor(rem / 100000);
+    if (lakh) { parts.push(twoDigits(lakh) + ' Lakh'); rem %= 100000; }
+    const thousand = Math.floor(rem / 1000);
+    if (thousand) { parts.push(twoDigits(thousand) + ' Thousand'); rem %= 1000; }
+    if (rem) parts.push(threeDigits(rem));
+    return parts.join(' ').trim();
+  }
+  function updateReceipt() {
+    const patientVal = document.getElementById('patient').value.trim().toUpperCase();
+    const rawAmt = document.getElementById('amount').value.trim();
+    const numAmt = parseFloat(rawAmt);
+    const isValidAmt = rawAmt !== '' && Number.isFinite(numAmt) && numAmt > 0 && numAmt <= 100000;
+    const wordsVal = isValidAmt
+      ? (numberToIndianWords_(numAmt) + ' Rupees Only')
+      : '';
+    document.getElementById('amountWords').value = wordsVal;
+    document.getElementById('pReceiptNo').textContent = document.getElementById('receiptNo').value || '[Receipt No]';
+    const d = document.getElementById('date').value;
+    document.getElementById('pDate').textContent = d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB') : '[DD/MM/YYYY]';
+    document.getElementById('pPatient').textContent = patientVal || '[Patient Name]';
+    document.getElementById('pAmount').textContent = rawAmt ? Number(rawAmt).toLocaleString('en-IN') : '[Amount]';
+    document.getElementById('pAmountWords').textContent = wordsVal || '[Words]';
+    document.getElementById('pBalance').textContent = document.getElementById('balance').value || 'Nil';
+    document.getElementById('pTransaction').textContent = document.getElementById('transaction').value || 'N/A';
+    document.getElementById('pTowards').textContent = document.getElementById('towards').value || 'RCT';
+    const sel = document.querySelector('input[name="mode"]:checked')?.value || 'Cash';
+    document.getElementById('pMode').textContent = ['Cash','UPI','Card','Cheque'].map(m => (m===sel?'☒ ':'☐ ')+m).join('   ');
+    const flags = findFlagsByName(patientVal);
+    const dotsHtml = flags.length ? renderFlagDotsHtml(flags) : '';
+    document.getElementById('receiptPatientFlags').innerHTML = dotsHtml;
+    document.getElementById('pPatientFlags').innerHTML = dotsHtml;
+  }
+
+  document.getElementById('generateBtn').addEventListener('click', () => {
+    let n; do { n = String(Math.floor(100000 + Math.random()*900000)); } while (usedReceiptNumbers.has(n));
+    document.getElementById('receiptNo').value = n; updateReceipt();
+  });
+  document.querySelectorAll('#receiptForm input, #receiptForm select').forEach(el => { el.addEventListener('input', updateReceipt); el.addEventListener('change', updateReceipt); });
   document.getElementById('receiptForm').addEventListener('reset', () => {
     setTimeout(() => {
-      document.getElementById('balance').value = 'Nil'; document.getElementById('amountError').style.display = 'none'; pinError.style.display = 'none';
-      const d = new Date(); document.getElementById('date').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      document.getElementById('receiptNo').value = generateUniqueReceiptNo();
-      try { const cachedPin = sessionStorage.getItem(PIN_SESSION_KEY); if (cachedPin) pinInput.value = cachedPin; } catch (_) {}
-      setReceiptStatus(''); updateReceipt();
+      document.getElementById('transaction').value = 'NA';
+      document.getElementById('balance').value = 'Nil';
+      const now = new Date();
+      document.getElementById('date').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      document.getElementById('generateBtn').click();
+      RECEIPT_FIELD_IDS.forEach(clearReceiptFieldError);
+      document.getElementById('statusText').textContent = '';
+      updateReceipt();
     }, 0);
   });
+  const RECEIPT_FIELD_IDS = ['receiptNo', 'date', 'patient', 'amount', 'balance', 'transaction', 'towards', 'pin'];
+  function clearReceiptFieldError(id) {
+    const el = document.getElementById(id);
+    const err = document.getElementById(id + 'Error');
+    if (el) el.classList.remove('input-error');
+    if (err) err.style.display = 'none';
+  }
+  RECEIPT_FIELD_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => clearReceiptFieldError(id));
+    el.addEventListener('change', () => clearReceiptFieldError(id));
+  });
+  document.getElementById('generateBtn').addEventListener('click', () => clearReceiptFieldError('receiptNo'));
+
+  function validateReceiptForm_() {
+    let valid = true;
+    let firstInvalid = null;
+    function fail(id) {
+      const el = document.getElementById(id);
+      const err = document.getElementById(id + 'Error');
+      if (el) el.classList.add('input-error');
+      if (err) err.style.display = 'block';
+      if (!firstInvalid && el) firstInvalid = el;
+      valid = false;
+    }
+    RECEIPT_FIELD_IDS.forEach(clearReceiptFieldError);
+
+    const receiptNo = document.getElementById('receiptNo').value.trim();
+    const dateVal = document.getElementById('date').value.trim();
+    const patientVal = document.getElementById('patient').value.trim();
+    const amtRaw = document.getElementById('amount').value.trim();
+    const paid = parseFloat(amtRaw);
+    const balanceRaw = document.getElementById('balance').value.trim();
+    const mode = document.querySelector('input[name="mode"]:checked')?.value || '';
+    const txnRaw = document.getElementById('transaction').value.trim();
+    const towardsVal = document.getElementById('towards').value.trim();
+    const pin = document.getElementById('pin').value.trim();
+
+    if (!/^\d{6}$/.test(receiptNo)) fail('receiptNo');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) fail('date');
+    if (patientVal.length < 2) fail('patient');
+    if (!amtRaw || !Number.isFinite(paid) || paid <= 0 || paid > 100000) fail('amount');
+
+    if (!balanceRaw) {
+      fail('balance');
+    } else if (!/^(nil|na|n\/a|none|0)$/i.test(balanceRaw)) {
+      const balNum = parseFloat(balanceRaw.replace(/[^0-9.-]/g, ''));
+      if (!Number.isFinite(balNum) || balNum < 0 || balNum > 100000) fail('balance');
+    }
+
+    if (!mode) valid = false;
+
+    if (!txnRaw) {
+      fail('transaction');
+    } else if (mode === 'Cash') {
+      if (!/^(n\/a|na|cash|-)$/i.test(txnRaw) && !/^[A-Za-z0-9\-_/]{3,40}$/.test(txnRaw)) fail('transaction');
+    } else {
+      if (/^(n\/a|na|-)$/i.test(txnRaw) || !/^[A-Za-z0-9\-_/]{3,40}$/.test(txnRaw)) fail('transaction');
+    }
+
+    if (!towardsVal) fail('towards');
+    if (!/^\d{4}$/.test(pin)) fail('pin');
+
+    if (firstInvalid) firstInvalid.focus();
+    return { valid, pin, paid, receiptNo, dateVal, patientVal, balanceRaw, mode, txnRaw, towardsVal };
+  }
+
+  document.getElementById('printBtn').addEventListener('click', async () => {
+    if (isSavingReceipt) return;
+    const statusEl = document.getElementById('statusText');
+    const printButton = document.getElementById('printBtn');
+    const check = validateReceiptForm_();
+    if (!check.valid) {
+      statusEl.style.color = 'var(--danger)';
+      statusEl.textContent = 'Fix highlighted fields before saving.';
+      return;
+    }
+    const { pin, paid } = check;
+
+    if (!document.getElementById('receiptNo').value.trim()) { document.getElementById('generateBtn').click(); }
+
+    isSavingReceipt = true;
+    printButton.disabled = true;
+    statusEl.style.color = 'var(--teal)';
+    statusEl.textContent = 'Saving receipt...';
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 20000);
+    try {
+      const payload = {
+        receiptNo: document.getElementById('receiptNo').value.trim(),
+        date: document.getElementById('date').value,
+        patient: (document.getElementById('patient').value || 'N/A').trim().toUpperCase(),
+        towards: document.getElementById('towards').value,
+        paid,
+        mode: document.querySelector('input[name="mode"]:checked')?.value || 'Cash',
+        transaction: (document.getElementById('transaction').value || 'N/A').trim(),
+        balance: (document.getElementById('balance').value || 'Nil').trim(),
+        pin
+      };
+      const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl.signal });
+      const data = await parseJsonResponseSafe_(res);
+      if (!data || (data.result !== 'success' && data.result !== 'duplicate')) throw new Error(data.message || 'Receipt save failed.');
+      usedReceiptNumbers.add(payload.receiptNo);
+      try { sessionStorage.setItem(PIN_SESSION_KEY, pin); } catch (_) {}
+      statusEl.style.color = '#157a46';
+      statusEl.textContent = data.result === 'duplicate' ? 'Duplicate receipt noted; printing.' : 'Saved receipt; printing.';
+      window.print();
+    } catch (e) {
+      const msg = e && e.name === 'AbortError' ? 'Request timed out. Please retry.' : (e.message || 'Failed to save receipt.');
+      statusEl.style.color = 'var(--danger)';
+      statusEl.textContent = msg;
+      alert(msg);
+    } finally {
+      clearTimeout(timer);
+      printButton.disabled = false;
+      isSavingReceipt = false;
+    }
+  });
+  const now = new Date();
+  document.getElementById('date').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  document.getElementById('generateBtn').click();
+  try { const p = sessionStorage.getItem(PIN_SESSION_KEY); if (p) document.getElementById('pin').value = p; } catch (_) {}
+  updateReceipt();
 </script>
 </body>
 </html>

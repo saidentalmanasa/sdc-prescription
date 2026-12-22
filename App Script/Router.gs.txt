@@ -1,0 +1,70 @@
+function doGet(e) {
+  try {
+    var params = (e && e.parameter) || {};
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (params.action === "getPrescriptions") {
+      var lookupPin = params.lookupPin || params.pin || "";
+      if (!isValidLookupPin_(lookupPin)) {
+        return jsonResponse_({ result: "error", message: "Invalid Lookup PIN" });
+      }
+      var res = getPrescriptionRecords_(params);
+      if (res && Array.isArray(res.records)) {
+        var srcName = params.source || "Patient Database";
+        var sheet = srcName === "ALL" ? ss.getSheetByName("Patient Database") : ss.getSheetByName(srcName);
+        res.records = attachFlagsToRecords_(sheet, res.records);
+      }
+      return jsonResponse_(res);
+    }
+
+    if (params.action === "searchPatients") {
+      var out = PS_handleSearchPatients_(e);
+      // If PS_handleSearchPatients_ returns a TextOutput, keep it as-is;
+      // if you refactor it to return a plain object, enrich matches there (see Step 2).
+      return out;
+    }
+
+    return jsonResponse_({
+      status: "success",
+      message: "Receipt Web App is active and running!"
+    });
+  } catch (err) {
+    return jsonResponse_({ result: "error", message: err.toString() });
+  }
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(CLINIC_CONFIG.LOCK_TIMEOUT_MS);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var data = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+
+    if (!isValidClinicPin_(data.pin)) {
+      return jsonResponse_({ result: "error", message: "Invalid Staff PIN" });
+    }
+
+    if (data.action === "updateTreatmentCost") {
+      var upd = updateTreatmentCostRecord_(ss, data);
+      if (upd && upd.result === "success" && Array.isArray(data.flags) && data.prescriptionId) {
+        syncFlagsAcrossSheets_(ss, data.prescriptionId, data.flags);
+      }
+      return jsonResponse_(upd);
+    }
+
+    if (data.target === "Patient Database") {
+      var saved = savePatientDatabaseRecord(ss, data);
+      if (saved && saved.result === "success" && Array.isArray(data.flags) && data.prescriptionId) {
+        syncFlagsAcrossSheets_(ss, data.prescriptionId, data.flags);
+      }
+      return jsonResponse_(saved);
+    }
+
+    return jsonResponse_(saveReceiptRecord_(ss, data));
+  } catch (err) {
+    return jsonResponse_({ result: "error", message: err.toString() });
+  } finally {
+    lock.releaseLock();
+  }
+}
+

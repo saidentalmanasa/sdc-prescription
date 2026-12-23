@@ -1,837 +1,515 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shree Sai Dental Clinic — Prescription Pad</title>
-<style>
-  :root {
-    --teal: #0b5d61; --teal-dark: #074245; --teal-soft: #eef6f6;
-    --bg: #f3f7f7; --surface: #ffffff; --border: #d8e4e5;
-    --text: #152527; --muted: #5b6e72; --danger: #c93b3b;
-    --success: #157a46; --warn: #a65708;
-    --shadow: 0 6px 24px rgba(11, 93, 97, 0.07); --radius: 12px;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: var(--text); min-height: 100vh; overflow-x: hidden; }
-  
-  /* Shared Topbar & Patient Flags */
-  .topbar {
-    position: sticky; top: 0; z-index: 60;
-    background: linear-gradient(135deg, #00565a 0%, #007075 100%);
-    color: #fff; box-shadow: 0 3px 14px rgba(0, 48, 51, 0.16);
-    padding: 12px 20px;
-  }
-  .topbar-inner {
-    max-width: 1320px; margin: 0 auto;
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 14px; flex-wrap: wrap;
-  }
-  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
-  .brand-badge {
-    width: 38px; height: 38px; border-radius: 10px;
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    display: grid; place-items: center; flex-shrink: 0;
-  }
-  .brand-badge svg { width: 20px; height: 20px; fill: #fff; }
-  .brand-title { font-size: 16px; font-weight: 700; line-height: 1.2; color: #fff; }
-  .brand-sub { font-size: 11.5px; opacity: 0.88; color: #fff; }
-  .nav-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .clinic-nav {
-    display: flex; gap: 4px;
-    background: rgba(0, 0, 0, 0.16);
-    padding: 4px; border-radius: 10px;
-  }
-  .clinic-nav a {
-    text-decoration: none; color: rgba(255, 255, 255, 0.92);
-    font-size: 12.5px; font-weight: 600; padding: 7px 14px;
-    border-radius: 7px; white-space: nowrap; transition: all 0.15s ease;
-  }
-  .clinic-nav a:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
-  .clinic-nav a.active { background: #fff; color: #00565a; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
-  .btn-print-top {
-    background: rgba(255, 255, 255, 0.16); color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.32);
-    padding: 8px 13px; border-radius: 8px; font-size: 12.5px;
-    font-weight: 600; cursor: pointer; white-space: nowrap;
-  }
-  .btn-print-top:hover { background: rgba(255, 255, 255, 0.26); }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Login — Shree Sai Dental Clinic</title>
+  <style>
+    :root {
+      --teal: #00565a;
+      --teal-mid: #007075;
+      --teal-dark: #003d40;
+      --teal-soft: #e6f2f2;
+      --bg: #eef4f4;
+      --card: #ffffff;
+      --border: #d2e0e1;
+      --text: #162426;
+      --muted: #586a6d;
+      --danger: #c93b3b;
+      --ok: #157a46;
+    }
 
-  .flag-wrap { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  .flag-dot {
-    position: relative;
-    width: 12px; height: 12px; border-radius: 999px;
-    display: inline-flex; align-items: center; justify-content: center;
-    cursor: help; border: 1.5px solid #fff;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.22);
-    outline: none;
-  }
-  .flag-dot[data-code="PAYMENT_DUE"]   { background: #d97706; }
-  .flag-dot[data-code="BEHAVIOR_ISSUE"]{ background: #7e22ce; }
-  .flag-dot[data-code="MEDICAL_ALERT"] { background: #b91c1c; }
-  .flag-dot[data-code="FOLLOW_UP"]     { background: #0284c7; }
-  .flag-dot[data-code="VIP"]           { background: #059669; }
-  .flag-popover {
-    position: fixed;
-    z-index: 9999;
-    max-width: 280px;
-    background: #102022;
-    color: #f8fafc;
-    border: 1px solid rgba(255,255,255,0.16);
-    border-radius: 9px;
-    padding: 8px 11px;
-    font-size: 11.5px;
-    line-height: 1.4;
-    box-shadow: 0 10px 28px rgba(0,0,0,0.28);
-    pointer-events: none;
-    display: none;
-  }
-  .flag-popover strong { display: block; font-size: 12px; margin-bottom: 2px; color: #fff; }
-  .flag-popover .fp-meta { font-size: 10.5px; color: #cbd5e1; margin-top: 3px; }
-  .flag-editor {
-    border: 1px solid #d2e0e1; border-radius: 10px;
-    padding: 10px 12px; background: #f7fbfb; margin-top: 6px;
-  }
-  .flag-editor-row {
-    display: grid; grid-template-columns: 22px 135px 1fr;
-    gap: 8px; align-items: center; padding: 5px 0;
-    border-bottom: 1px dashed #dfecec;
-  }
-  .flag-editor-row:last-child { border-bottom: 0; }
-  .flag-editor-row input[type="checkbox"] { width: 16px; height: 16px; min-height: auto; accent-color: #00565a; cursor: pointer; }
-  .flag-editor-row input[type="text"] { min-height: 32px; padding: 5px 8px; font-size: 12px; text-transform: none; }
-  .flag-chip {
-    display: inline-flex; align-items: center; gap: 5px;
-    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-    background: #eef4f4; color: #162426; border: 1px solid #d2e0e1;
-  }
-  .flag-chip i { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
-  .flag-chip[data-code="PAYMENT_DUE"] i    { background: #d97706; }
-  .flag-chip[data-code="BEHAVIOR_ISSUE"] i { background: #7e22ce; }
-  .flag-chip[data-code="MEDICAL_ALERT"] i  { background: #b91c1c; }
-  .flag-chip[data-code="FOLLOW_UP"] i      { background: #0284c7; }
-  .flag-chip[data-code="VIP"] i            { background: #059669; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-  .app { max-width: 1320px; margin: 16px auto 28px; padding: 0 22px; display: grid; grid-template-columns: 440px 1fr; gap: 20px; align-items: start; }
-  .panel { background: var(--surface); padding: 18px 20px; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); position: relative; }
-  .panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-  h1 { font-size: 18px; color: var(--teal-dark); font-weight: 700; }
-  .hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .step-pills { display: flex; gap: 6px; flex-shrink: 0; }
-  .step-pill { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--teal-soft); color: var(--teal); border: 1px solid #c5dbdc; }
-  .step1-box { background: var(--teal-soft); border: 1px solid #c6dde0; border-radius: 10px; padding: 11px 12px; margin-bottom: 12px; }
-  .search-row { display: flex; gap: 7px; }
-  .search-row input { flex: 1; min-height: 38px; padding: 7px 11px; font-size: 13px; background: #fff; }
-  .btn-search { border: 0; border-radius: 8px; background: var(--teal); color: #fff; font-weight: 700; font-size: 12.5px; padding: 0 14px; cursor: pointer; min-height: 38px; white-space: nowrap; }
-  .step1-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
-  .search-status { font-size: 11.5px; font-weight: 600; color: var(--teal); min-height: 15px; flex: 1; }
-  .new-patient-link { border: 1px solid var(--teal); background: #fff; color: var(--teal); font-weight: 700; font-size: 11.5px; padding: 5px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
-  .match-list { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; max-height: 180px; overflow-y: auto; display: none; }
-  .match-item { padding: 8px 10px; border-bottom: 1px solid #eef4f4; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
-  .match-item:hover { background: var(--teal-soft); }
-  .match-meta { font-size: 11px; color: var(--muted); margin-top: 1px; }
-  .match-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .btn-add-person { border: 1px solid var(--teal); background: #fff; color: var(--teal); font-size: 10.5px; font-weight: 700; padding: 3px 7px; border-radius: 6px; cursor: pointer; }
-  .rx-pill { background: var(--teal-soft); color: var(--teal-dark); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; font-family: monospace; }
-  .mode-banner { display: none; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; margin-bottom: 12px; background: #e9f6ef; color: var(--success); border: 1px solid #bce3ce; flex-wrap: wrap; }
-  .mode-banner.is-new { background: #fff6e8; color: var(--warn); border-color: #f3d29b; }
-  #patientFormFields.is-locked { opacity: 0.52; pointer-events: none; user-select: none; }
-  .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
-  .field-group { margin-bottom: 10px; }
-  label { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; font-weight: 600; font-size: 12px; color: #273b3e; }
-  .optional-tag { font-weight: 500; font-size: 10.5px; color: var(--muted); }
-  input, select { width: 100%; padding: 8px 10px; border: 1.25px solid var(--border); border-radius: 8px; font: inherit; font-size: 13.5px; color: var(--text); background: #fcfdfd; min-height: 38px; }
-  input.input-error, select.input-error { border-color: var(--danger) !important; background: #fef3f2 !important; box-shadow: 0 0 0 3px rgba(201,59,59,0.14); }
-  input[readonly] { background: #eef4f4; color: var(--teal-dark); font-weight: 700; font-family: monospace; }
-  input[type="text"]:not(#searchQuery):not(.fe-note) { text-transform: uppercase; }
-  .error-text { color: var(--danger); font-size: 11px; margin-top: 3px; display: none; font-weight: 500; }
-  .pin-divider { border-top: 1px dashed var(--border); margin: 10px 0; padding-top: 10px; }
-  .actions { margin-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-  .actions .btn-save, .actions .status-text { grid-column: 1 / -1; }
-  .btn { border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; font-weight: 700; font-size: 13.5px; min-height: 42px; }
-  .btn-primary { background: var(--teal); color: #fff; }
-  .btn-save { background: var(--success); color: #fff; display: none; }
-  .btn-secondary { background: #e9f0f0; color: #243b3e; }
-  .status-text { font-size: 12px; font-weight: 600; color: var(--teal); min-height: 16px; text-align: center; }
-  .preview-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
-  .preview-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.55px; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
-  .preview-pill { background: var(--teal-soft); border: 1px solid #c5dbdc; padding: 3px 9px; border-radius: 999px; font-size: 11px; color: var(--teal-dark); }
-  .preview-wrapper { width: 100%; display: flex; justify-content: center; overflow: hidden; padding-bottom: 6px; }
-  .a4-page { position: relative; width: 210mm; height: 297mm; min-width: 210mm; min-height: 297mm; background: #fff; box-shadow: 0 6px 20px rgba(0,48,51,0.1); border: 1px solid #e3ecec; border-radius: 4px; transform-origin: top center; }
-  .field-item { position: absolute; font-size: 14px; color: #000; font-weight: 500; white-space: pre; font-family: monospace, Arial, sans-serif; }
-  .rx-id-item { top: 12mm; left: 15mm; font-size: 13px; font-weight: 700; }
-  .date-item { top: 54mm; right: 5.8mm; font-size: 18px; }
-  .name-item { top: 68mm; left: 114mm; width: 155px; white-space: normal; overflow-wrap: break-word; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-weight: 300; }
-  .age-gender-item { top: 68mm; right: 20mm; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-weight: 300; }
-  .loading-overlay { display: none; position: absolute; inset: 0; background: rgba(255,255,255,0.9); border-radius: var(--radius); z-index: 10; align-items: center; justify-content: center; flex-direction: column; gap: 8px; font-weight: 700; color: var(--teal-dark); }
-  .loading-overlay.active { display: flex; }
-  .spinner { width: 26px; height: 26px; border: 3px solid var(--teal-soft); border-top-color: var(--teal); border-radius: 50%; animation: spin 0.75s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  @media (max-width: 1040px) { .app { grid-template-columns: 1fr; } }
-  .enroll-msg-bar {
-    display: none;
-    margin-top: 10px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: #eef7f7;
-    border: 1px solid #b8d8da;
-    font-size: 12px;
-    color: #003d40;
-  }
-  .enroll-msg-bar.active { display: block; }
-  .enroll-msg-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .enroll-wa-btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: #15803d; color: #fff; text-decoration: none;
-    padding: 7px 12px; border-radius: 8px; font-weight: 700; font-size: 12px;
-  }
-  .enroll-wa-btn:hover { background: #166534; }
-  .enroll-consent-row {
-    display: flex; align-items: center; gap: 7px;
-    margin-top: 8px; font-size: 11.5px; color: #334155; font-weight: 600;
-  }
-  .enroll-consent-row input { width: auto; min-height: auto; accent-color: #00565a; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(0, 112, 117, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 82%, rgba(0, 86, 90, 0.09), transparent 40%),
+        var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--text);
+    }
 
-  @media print {
-    .topbar, .panel, .preview-label, #loadingOverlay, .status-text, .flag-popover, .enroll-msg-bar {
-      display: none !important;
+    /* Clinic Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: linear-gradient(135deg, var(--teal) 0%, var(--teal-mid) 100%);
+      color: #fff;
+      box-shadow: 0 3px 14px rgba(0, 48, 51, 0.16);
+      padding: 12px 20px;
     }
-    html, body {
-      margin: 0 !important;
-      padding: 0 !important;
-      background: #fff !important;
-      height: auto !important;
-      overflow: hidden !important;
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    .preview-card {
-      border: 0 !important;
-      box-shadow: none !important;
-      padding: 0 !important;
-      margin: 0 !important;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
-    .preview-wrapper {
-      display: block !important;
-      height: auto !important;
-      padding: 0 !important;
-      overflow: hidden !important;
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
     }
-    .app {
-      display: block !important;
-      margin: 0 !important;
-      padding: 0 !important;
+    .brand-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      line-height: 1.2;
     }
-    .a4-page {
-      width: 210mm !important;
-      height: 295mm !important;
-      min-width: 0 !important;
-      min-height: 0 !important;
-      overflow: hidden !important;
-      box-shadow: none !important;
-      border: 0 !important;
-      border-radius: 0 !important;
-      transform: none !important;
-      page-break-after: avoid;
-      break-after: page;
+    .brand-sub {
+      font-size: 11.5px;
+      opacity: 0.9;
+      margin-top: 2px;
     }
-    @page { size: A4 portrait; margin: 0; }
-  }
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .header-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6ee7b7;
+    }
 
-  /* Hide Patient Flags block on index.html */
-  .flag-editor, .flag-wrap, .flag-popover, [id*="FlagEditor"], [id*="flagEditor"], [id*="FlagList"] { display: none !important; }
-</style>
+    /* Main Responsive Layout */
+    .main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+    }
+
+    .auth-shell {
+      width: 100%;
+      max-width: 880px;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 18px 44px rgba(0, 48, 51, 0.11);
+      overflow: hidden;
+    }
+
+    .info-panel {
+      background: linear-gradient(155deg, var(--teal) 0%, #006a6f 55%, var(--teal-dark) 100%);
+      color: #fff;
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+    }
+    .info-kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.14);
+      padding: 5px 10px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+    }
+    .info-panel h2 {
+      font-size: 24px;
+      line-height: 1.25;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .info-panel p {
+      font-size: 13.5px;
+      line-height: 1.55;
+      opacity: 0.9;
+    }
+    .feature-list {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .feature-list li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      opacity: 0.95;
+    }
+    .feature-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.16);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .info-foot {
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      padding-top: 14px;
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    /* Form Panel */
+    .form-panel {
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .form-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .form-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+      margin-bottom: 22px;
+    }
+
+    .field { margin-bottom: 16px; }
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #243b3e;
+    }
+    .wrap { position: relative; }
+    input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14.5px;
+      background: #fbfdfd;
+      color: var(--text);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    #password { padding-right: 58px; }
+    input:focus {
+      outline: none;
+      border-color: var(--teal);
+      background: #fff;
+      box-shadow: 0 0 0 3.5px rgba(0, 112, 117, 0.13);
+    }
+    .toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: var(--teal);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .toggle:hover { background: var(--teal-soft); }
+
+    .rules {
+      list-style: none;
+      margin: -4px 0 18px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rules li::before {
+      content: "•";
+      font-weight: 800;
+      margin-right: 6px;
+    }
+    .rules li.pass {
+      color: var(--ok);
+      font-weight: 700;
+    }
+    .rules li.pass::before { content: "✓"; }
+
+    .err {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #fef3f2;
+      border: 1px solid #f3c4c0;
+      color: var(--danger);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    button[type="submit"] {
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--teal), var(--teal-mid));
+      color: #fff;
+      font-weight: 700;
+      font-size: 14.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px rgba(0, 86, 90, 0.22);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    button[type="submit"]:hover:not(:disabled) { transform: translateY(-1px); }
+    button[type="submit"]:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: sdc-spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes sdc-spin { to { transform: rotate(360deg); } }
+
+    .footer {
+      text-align: center;
+      padding: 12px 16px 18px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 780px) {
+      .auth-shell {
+        grid-template-columns: 1fr;
+        max-width: 440px;
+      }
+      .info-panel {
+        padding: 22px 22px 20px;
+        gap: 14px;
+      }
+      .info-panel h2 { font-size: 19px; margin-bottom: 6px; }
+      .feature-list, .info-foot { display: none; }
+      .form-panel { padding: 26px 22px; }
+    }
+
+    @media (max-width: 480px) {
+      .topbar { padding: 10px 14px; }
+      .brand-title { font-size: 15px; }
+      .header-badge { font-size: 11px; padding: 5px 10px; }
+      .main { padding: 18px 12px; align-items: flex-start; }
+      .form-panel { padding: 22px 18px; }
+      .form-title { font-size: 20px; }
+    }
+  </style>
+  <script src="./clinic-config.js"></script>
 </head>
 <body>
-<div id="clinicHeaderMount"></div>
-<script src="./clinic-header.js"></script>
-<main class="app">
-  <section class="panel">
-    <div id="loadingOverlay" class="loading-overlay"><div class="spinner" aria-hidden="true"></div><span id="loadingLabel">Saving to Patient Database...</span></div>
-    <div class="panel-header">
-      <div><h1>Patient Entry</h1><p class="hint" id="panelHint">Search first to preserve RX ID for follow-ups.</p></div>
-      <div class="step-pills"><span class="step-pill">1. Find</span><span class="step-pill">2. Print</span></div>
-    </div>
-    <div class="step1-box">
-      <div class="search-row">
-        <input type="text" id="searchQuery" placeholder="Name, 10-digit mobile, or RX ID" autocomplete="off" />
-        <button type="button" id="searchBtn" class="btn-search">Search</button>
-      </div>
-      <div class="step1-actions">
-        <div id="searchStatus" class="search-status"></div>
-        <button type="button" id="continueNewBtn" class="new-patient-link">+ New Patient</button>
-      </div>
-      <div id="matchList" class="match-list"></div>
-    </div>
-    <div id="modeBanner" class="mode-banner">
-      <span id="modeBannerText">OLD Patient — Existing RX ID Preserved</span>
-      <span id="modeBannerFlags"></span>
-      <span id="modeBannerRx" style="font-family:monospace;"></span>
-    </div>
-    <input type="hidden" id="patientType" value="NEW" />
-    <div id="patientFormFields" class="is-locked">
-      <div class="form-grid-2">
-        <div class="field-group"><label for="rxIdInput">RX ID</label><input type="text" id="rxIdInput" readonly></div>
-        <div class="field-group"><label for="inputDate">Date</label><input type="date" id="inputDate"><div id="dateError" class="error-text">Select a valid date.</div></div>
-      </div>
-      <div class="field-group"><label for="inputName">Patient Name</label><input type="text" id="inputName" placeholder="ENTER PATIENT NAME"><div id="nameError" class="error-text">Enter patient name.</div></div>
-      <div class="form-grid-2">
-        <div class="field-group"><label for="inputAge">Age (Yrs)</label><input type="number" id="inputAge" min="1" max="99"><div id="ageError" class="error-text">1–99 only.</div></div>
-        <div class="field-group"><label for="inputGender">Gender</label><select id="inputGender"><option value="">Select</option><option value="M">M</option><option value="F">F</option><option value="OTH">OTHER</option></select><div id="genderError" class="error-text">Select gender.</div></div>
-      </div>
-      <div class="form-grid-2">
-        <div class="field-group"><label for="inputMobile">Mobile</label><input type="tel" id="inputMobile" maxlength="10" inputmode="numeric"><div id="mobileError" class="error-text">Invalid 10-digit mobile.</div></div>
-        <div class="field-group"><label for="doctorName">Doctor</label><select id="doctorName"><option value="Dr. Dipansh" selected>Dr. Dipansh</option><option value="Dr. Riya">Dr. Riya</option><option value="Dr. Mili">Dr. Mili</option></select><div id="doctorError" class="error-text">Select doctor.</div></div>
-      </div>
-      <div class="field-group">
-        <label>Patient Flags <span class="optional-tag">Hover dots in lists for notes</span></label>
-        <div id="rxFlagEditor" class="flag-editor"></div>
-      </div>
-      <div class="field-group pin-divider">
-        <label for="inputPin">Staff PIN <span class="optional-tag">4 digits</span></label>
-        <input type="password" id="inputPin" maxlength="4" inputmode="numeric" autocomplete="off">
-        <div id="pinError" class="error-text">Enter a valid 4-digit Staff PIN.</div>
-      </div>
-      <div class="actions">
-        <button type="button" id="printBtn" class="btn btn-primary">Print A4 Page</button>
-        <button type="button" id="clearBtn" class="btn btn-secondary">Reset</button>
-        <button type="button" id="saveBtn" class="btn btn-save">Save Entry</button>
-        <div id="statusText" class="status-text"></div>
-      </div>
-      <label class="enroll-consent-row" for="sendWelcomeWa">
-        <input type="checkbox" id="sendWelcomeWa" checked>
-        <span>Trigger WhatsApp welcome message on NEW enrollment</span>
-      </label>
-      <div id="enrollMsgBar" class="enroll-msg-bar" aria-live="polite">
-        <div class="enroll-msg-top">
-          <span id="enrollMsgText">Enrollment saved. Ready to send WhatsApp welcome message.</span>
-          <a id="enrollWaLink" class="enroll-wa-btn" href="#" target="_blank" rel="noopener">Send WhatsApp</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">SS</div>
+        <div>
+          <div class="brand-title">Shree Sai Dental Clinic</div>
+          <div class="brand-sub">Manasa &middot; Staff Portal</div>
         </div>
       </div>
+      <div class="header-badge" aria-label="Secure clinic login">
+        <span class="header-dot" aria-hidden="true"></span>
+        Authorized Staff Only
+      </div>
     </div>
-  </section>
-  <div class="preview-card">
-    <div class="preview-label"><span>A4 Prescription Preview</span><span class="preview-pill">210 × 297 mm Portrait</span></div>
-    <div class="preview-wrapper" id="previewWrapper">
-      <section class="a4-page" id="a4Page">
-        <div id="previewRxId" class="field-item rx-id-item"></div>
-        <div id="previewDate" class="field-item date-item"></div>
-        <div id="previewName" class="field-item name-item"></div>
-        <div id="previewAgeGender" class="field-item age-gender-item"></div>
-      </section>
-    </div>
-  </div>
-</main>
-<script>
-  const SDC_FLAG_DEFS = [
-    { code: 'PAYMENT_DUE',    label: 'Payment Due',     color: '#d97706', placeholder: 'e.g. ₹1,500 balance pending' },
-    { code: 'BEHAVIOR_ISSUE', label: 'Behavior Issue',  color: '#7e22ce', placeholder: 'e.g. High anxiety / missed 2 visits' },
-    { code: 'MEDICAL_ALERT',  label: 'Medical Alert',   color: '#b91c1c', placeholder: 'e.g. Penicillin allergy / blood thinner' },
-    { code: 'FOLLOW_UP',      label: 'Follow-up',       color: '#0284c7', placeholder: 'e.g. Pending CBCT / OPG review' },
-    { code: 'VIP',            label: 'VIP / Priority',  color: '#059669', placeholder: 'e.g. Regular family / priority slot' }
-  ];
-  const SDC_FLAGS_STORAGE_KEY = 'sdc_patient_flags_v1';
+  </header>
 
-  function loadPatientFlagsStore() {
-    try { return JSON.parse(sessionStorage.getItem(SDC_FLAGS_STORAGE_KEY) || '{}') || {}; }
-    catch (_) { return {}; }
-  }
-  function savePatientFlagsStore(store) {
-    try { sessionStorage.setItem(SDC_FLAGS_STORAGE_KEY, JSON.stringify(store)); } catch (_) {}
-  }
-  function getPatientFlagKey(rxId, patientName) {
-    const rx = String(rxId || '').trim().toUpperCase();
-    const name = String(patientName || '').trim().toUpperCase();
-    return rx ? `${rx}::${name}` : name;
-  }
-  function getPatientFlags(rxId, patientName) {
-    const store = loadPatientFlagsStore();
-    const key = getPatientFlagKey(rxId, patientName);
-    if (key && Array.isArray(store[key])) return store[key];
-    const rx = String(rxId || '').trim().toUpperCase();
-    if (rx) {
-      const found = Object.entries(store).find(([k]) => k.startsWith(rx + '::'));
-      if (found && Array.isArray(found[1])) return found[1];
-    }
-    return [];
-  }
-  function setPatientFlags(rxId, patientName, flagsArr) {
-    const store = loadPatientFlagsStore();
-    const key = getPatientFlagKey(rxId, patientName);
-    if (!key) return;
-    if (flagsArr && flagsArr.length) store[key] = flagsArr;
-    else delete store[key];
-    savePatientFlagsStore(store);
-  }
-  function hydrateFlagsFromServer(rxId, patientName, serverFlags, serverFlagsJson) {
-    let parsed = [];
-    if (Array.isArray(serverFlags)) {
-      parsed = serverFlags;
-    } else if (typeof serverFlagsJson === 'string' && serverFlagsJson.trim()) {
+  <main class="main">
+    <section class="auth-shell" aria-label="Staff Login">
+      <aside class="info-panel">
+        <div>
+          <span class="info-kicker">Clinic Web Suite</span>
+          <h2>One secure sign-in for every clinic workflow</h2>
+          <p>Sign in once to access prescriptions, payment receipts, and patient record lookups during your shift.</p>
+          <ul class="feature-list">
+            <li><span class="feature-icon">Rx</span>Prescription Pad &amp; A4 Printing</li>
+            <li><span class="feature-icon">₹</span>Receipt Generator &amp; Ledger Sync</li>
+            <li><span class="feature-icon">⌕</span>Patient Lookup &amp; History</li>
+          </ul>
+        </div>
+        <div class="info-foot">Shree Sai Dental Clinic &middot; Manasa, Madhya Pradesh</div>
+      </aside>
+
+      <div class="form-panel">
+        <h1 class="form-title">Welcome back</h1>
+        <p class="form-subtitle">Enter your clinic username and numeric PIN to continue.</p>
+
+        <div id="errBox" class="err" role="alert"></div>
+
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" autocomplete="username" maxlength="40" placeholder="e.g. staff or admin" required />
+          </div>
+
+          <div class="field">
+            <label for="password">Password (PIN)</label>
+            <div class="wrap">
+              <input id="password" name="password" type="password" inputmode="numeric" autocomplete="current-password" maxlength="20" placeholder="4–20 digits" required />
+              <button type="button" class="toggle" id="togglePwd">Show</button>
+            </div>
+          </div>
+
+          <ul class="rules" id="pwdRules">
+            <li data-rule="digits">4 to 20 digits only (numbers only, no spaces)</li>
+          </ul>
+
+          <button type="submit" id="loginBtn">Sign In</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    &copy; Shree Sai Dental Clinic, Manasa &middot; Internal Staff System
+  </footer>
+
+  <script>
+    const SESSION_KEY = 'sdc_auth_session';
+    const LOCK_KEY = 'sdc_login_lock';
+    const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxPSKscHW-2IKWpd0m-EUIlrlTgFMquuZMu4gg0tJBd1VQCp9SnQlnEpuKHlWj5y32yDw/exec';
+
+    const form = document.getElementById('loginForm');
+    const userEl = document.getElementById('username');
+    const pwdEl = document.getElementById('password');
+    const errBox = document.getElementById('errBox');
+    const loginBtn = document.getElementById('loginBtn');
+    const togglePwd = document.getElementById('togglePwd');
+
+    function getEndpoint() {
       try {
-        const tmp = JSON.parse(serverFlagsJson);
-        if (Array.isArray(tmp)) parsed = tmp;
-      } catch (_) {}
+        const u = (sessionStorage.getItem('sdc_script_url') || '').trim();
+        return /^https:\/\//i.test(u) ? u : DEFAULT_ENDPOINT;
+      } catch (_) { return DEFAULT_ENDPOINT; }
     }
-    if (parsed.length) {
-      setPatientFlags(rxId, patientName, parsed);
-      return parsed;
-    }
-    return getPatientFlags(rxId, patientName);
-  }
-  function escFlagHtml(s) {
-    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  }
-  function renderFlagDotsHtml(flags) {
-    if (!Array.isArray(flags) || !flags.length) return '<span style="color:#94a3b8;font-size:11px;">—</span>';
-    return '<span class="flag-wrap">' + flags.map(f => {
-      const def = SDC_FLAG_DEFS.find(d => d.code === f.code) || { label: f.code };
-      return `<button type="button" class="flag-dot" data-code="${escFlagHtml(f.code)}" data-label="${escFlagHtml(def.label)}" data-note="${escFlagHtml(f.note || '')}" data-updated="${escFlagHtml(f.updatedAt || '')}" aria-label="${escFlagHtml(def.label)}"></button>`;
-    }).join('') + '</span>';
-  }
-  function renderFlagEditorHtml(containerId, existingFlags = []) {
-    const el = document.getElementById(containerId);
-    if (!el) return;
-    if (el.closest('.field-group')) el.closest('.field-group').style.display = 'none';
-    const map = new Map((existingFlags || []).map(f => [f.code, f]));
-    el.innerHTML = SDC_FLAG_DEFS.map(d => {
-      const cur = map.get(d.code);
-      return `
-        <div class="flag-editor-row" data-code="${d.code}">
-          <input type="checkbox" class="fe-check" ${cur ? 'checked' : ''}>
-          <span class="flag-chip" data-code="${d.code}"><i></i>${d.label}</span>
-          <input type="text" class="fe-note" placeholder="${d.placeholder}" value="${escFlagHtml(cur ? cur.note : '')}">
-        </div>`;
-    }).join('');
-  }
-  function readFlagEditor(containerId) {
-    const el = document.getElementById(containerId);
-    if (!el) return [];
-    const now = new Date().toLocaleDateString('en-GB');
-    const out = [];
-    el.querySelectorAll('.flag-editor-row').forEach(row => {
-      const checked = row.querySelector('.fe-check')?.checked;
-      const note = (row.querySelector('.fe-note')?.value || '').trim();
-      if (checked) out.push({ code: row.dataset.code, note, updatedAt: now });
-    });
-    return out;
-  }
+    function showErr(msg) { errBox.textContent = msg; errBox.style.display = 'block'; }
+    function clearErr() { errBox.textContent = ''; errBox.style.display = 'none'; }
 
-  (function initFlagPopover() {
-    const pop = document.createElement('div');
-    pop.className = 'flag-popover';
-    pop.id = 'sdcFlagPopover';
-    document.body.appendChild(pop);
-
-    function showPop(target) {
-      const label = target.dataset.label || target.dataset.code || 'Flag';
-      const note = target.dataset.note || 'No additional note.';
-      const updated = target.dataset.updated ? `Updated: ${target.dataset.updated}` : '';
-      pop.innerHTML = `<strong>${escFlagHtml(label)}</strong><div>${escFlagHtml(note)}</div>${updated ? `<div class="fp-meta">${escFlagHtml(updated)}</div>` : ''}`;
-      pop.style.display = 'block';
-      const rect = target.getBoundingClientRect();
-      const popRect = pop.getBoundingClientRect();
-      let left = rect.left + rect.width / 2 - popRect.width / 2;
-      left = Math.max(8, Math.min(left, window.innerWidth - popRect.width - 8));
-      let top = rect.top - popRect.height - 8;
-      if (top < 8) top = rect.bottom + 8;
-      pop.style.left = left + 'px';
-      pop.style.top = top + 'px';
-    }
-    function hidePop() { pop.style.display = 'none'; }
-
-    document.addEventListener('mouseover', (e) => {
-      const dot = e.target.closest('.flag-dot');
-      if (dot) showPop(dot);
-    });
-    document.addEventListener('mouseout', (e) => {
-      const dot = e.target.closest('.flag-dot');
-      if (dot && !dot.contains(e.relatedTarget)) hidePop();
-    });
-    document.addEventListener('focusin', (e) => {
-      const dot = e.target.closest('.flag-dot');
-      if (dot) showPop(dot);
-    });
-    document.addEventListener('focusout', () => hidePop());
-    window.addEventListener('scroll', hidePop, true);
-  })();
-
-  const SCRIPT_URL = (window.SDC_HEADER && window.SDC_HEADER.getEndpoint()) || "https://script.google.com/macros/s/AKfycbz1SOe9NK7jtiOaJPmIFYYrUIv-DhxElRB-Q8yX7WAgcoGl0JdhPJ-_xhZ6P-TF6f_AdA/exec";
-  const PIN_SESSION_KEY = 'sdc_verified_pin';
-  const searchQuery = document.getElementById('searchQuery'), searchBtn = document.getElementById('searchBtn'), searchStatus = document.getElementById('searchStatus'), matchList = document.getElementById('matchList'), continueNewBtn = document.getElementById('continueNewBtn'), modeBanner = document.getElementById('modeBanner'), modeBannerText = document.getElementById('modeBannerText'), modeBannerFlags = document.getElementById('modeBannerFlags'), modeBannerRx = document.getElementById('modeBannerRx'), patientFormFields = document.getElementById('patientFormFields'), rxIdInput = document.getElementById('rxIdInput'), inputDate = document.getElementById('inputDate'), inputName = document.getElementById('inputName'), inputAge = document.getElementById('inputAge'), inputGender = document.getElementById('inputGender'), inputMobile = document.getElementById('inputMobile'), inputDoctor = document.getElementById('doctorName'), inputPin = document.getElementById('inputPin'), previewRxId = document.getElementById('previewRxId'), previewDate = document.getElementById('previewDate'), previewName = document.getElementById('previewName'), previewAgeGender = document.getElementById('previewAgeGender'), previewWrapper = document.getElementById('previewWrapper'), a4Page = document.getElementById('a4Page'), statusText = document.getElementById('statusText'), printBtn = document.getElementById('printBtn'), clearBtn = document.getElementById('clearBtn'), saveBtn = document.getElementById('saveBtn');
-  let currentRxId = '', currentMode = 'NEW', currentVisitType = 'NEW', patientSelected = false, isSubmitting = false;
-
-  function scaleA4Preview() {
-    const w = previewWrapper.clientWidth;
-    if (w < a4Page.offsetWidth) { const s = w / a4Page.offsetWidth; a4Page.style.transform = `scale(${s})`; previewWrapper.style.height = `${Math.ceil(a4Page.offsetHeight * s) + 12}px`; }
-    else { a4Page.style.transform = 'none'; previewWrapper.style.height = 'auto'; }
-  }
-  window.addEventListener('resize', scaleA4Preview);
-  async function parseJsonResponseSafe_(res) {
-    const text = await res.text();
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}: ${text.slice(0, 140) || res.statusText}`);
-    }
-    try {
-      return JSON.parse(text);
-    } catch (_) {
-      throw new Error('Server returned an invalid response. Check Apps Script deployment.');
-    }
-  }
-  function generateRxId() { return `RX-${Date.now().toString().slice(-6)}`; }
-  function setRxIdDisplay(rx = '') { currentRxId = rx; rxIdInput.value = rx; previewRxId.textContent = rx; }
-  function setSearchStatus(msg, cls = '') { searchStatus.textContent = msg; searchStatus.style.color = cls === 'error' ? 'var(--danger)' : cls === 'warn' ? 'var(--warn)' : 'var(--teal)'; }
-
-  function unlockForMode(mode, rxId = '', name = '') {
-    currentMode = mode; patientSelected = true;
-    document.getElementById('patientType').value = mode;
-    patientFormFields.classList.remove('is-locked');
-    printBtn.style.display = 'block';
-    saveBtn.style.display = mode === 'NEW' ? 'none' : 'block';
-    modeBanner.style.display = 'flex';
-    modeBanner.classList.toggle('is-new', mode === 'NEW');
-    modeBannerText.textContent = mode === 'NEW' ? 'NEW Patient — New RX ID Assigned' : 'OLD Patient — Existing RX ID Preserved';
-    modeBannerRx.textContent = rxId;
-    const flags = getPatientFlags(rxId, name);
-    modeBannerFlags.innerHTML = renderFlagDotsHtml(flags);
-    renderFlagEditorHtml('rxFlagEditor', flags);
-  }
-
-  function clearFormValidationErrors_() {
-    ['dateError', 'nameError', 'ageError', 'genderError', 'mobileError', 'doctorError', 'pinError'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.style.display = 'none';
-    });
-    [inputDate, inputName, inputAge, inputGender, inputMobile, inputDoctor, inputPin].forEach(el => {
-      if (el) el.classList.remove('input-error');
-    });
-  }
-
-  function lockPatientFormForNoMatch_(queryText = '') {
-    const q = String(queryText || '').trim();
-    const digits = q.replace(/\D/g, '');
-
-    // Reset form & lock remaining area (stays greyed out & non-interactive)
-    currentMode = 'NEW';
-    currentVisitType = 'NEW';
-    patientSelected = false;
-    document.getElementById('patientType').value = 'NEW';
-    patientFormFields.classList.add('is-locked');
-    modeBanner.style.display = 'none';
-    modeBannerFlags.innerHTML = '';
-    modeBannerRx.textContent = '';
-    saveBtn.style.display = 'none';
-    document.getElementById('enrollMsgBar')?.classList.remove('active');
-
-    inputName.value = '';
-    inputAge.value = '';
-    inputGender.value = '';
-    inputMobile.value = '';
-    setRxIdDisplay('');
-    previewName.textContent = '';
-    previewAgeGender.textContent = '';
-
-    // Auto-populate the entered query into the respective field
-    if (/^RX[-_\s]?\d+/i.test(q)) {
-      const normalizedRx = q.toUpperCase().replace(/\s+/g, '');
-      setRxIdDisplay(normalizedRx);
-    } else if (digits.length === 10 || (digits.length === 12 && digits.startsWith('91'))) {
-      const mobile10 = digits.slice(-10);
-      inputMobile.value = mobile10;
-    } else if (q) {
-      inputName.value = q.toUpperCase();
-      updateNamePreview();
-    }
-
-    renderFlagEditorHtml('rxFlagEditor', []);
-    clearFormValidationErrors_();
-    statusText.textContent = '';
-  }
-
-  function renderSearchMatches_(matches, queryText = '') {
-    matchList.innerHTML = '';
-    if (!matches.length) {
-      matchList.style.display = 'none';
-      lockPatientFormForNoMatch_(queryText);
-      setSearchStatus('No existing patient found. Entered value placed below; click + New Patient to unlock.', 'warn');
-      return;
-    }
-    matches.forEach(p => {
-      const rx = p.rxId || p.prescriptionId || '';
-      const name = (p.fullName || p.patientName || '').toUpperCase();
-      const mobile = p.phoneNorm || p.mobileNumber || '';
-      const flags = hydrateFlagsFromServer(rx, name, p.flags, p.Flags_JSON);
-      const item = document.createElement('div');
-      item.className = 'match-item';
-      item.innerHTML = `<div><strong>${escFlagHtml(name || 'UNKNOWN')}</strong> <span style="margin-left:6px;">${renderFlagDotsHtml(flags)}</span><div class="match-meta">${mobile ? mobile : ''}</div></div><div class="match-actions"><span class="rx-pill">${escFlagHtml(rx || 'OLD')}</span></div>`;
-      item.addEventListener('click', () => {
-        matchList.style.display = 'none';
-        setRxIdDisplay(rx); inputName.value = name; inputMobile.value = mobile.replace(/\D/g, '').slice(0, 10);
-        if (p.age) inputAge.value = p.age; if (p.gender) inputGender.value = p.gender;
-        currentVisitType = 'FOLLOW_UP';
-        updateNamePreview(); updateAgeGenderPreview();
-        unlockForMode('OLD', rx, name);
-      });
-      matchList.appendChild(item);
-    });
-    matchList.style.display = 'block';
-  }
-
-  async function searchExistingPatients() {
-    const q = searchQuery.value.trim();
-    if (!q) { setSearchStatus('Enter a name, mobile number, or RX ID.', 'error'); return; }
-    searchBtn.disabled = true; setSearchStatus('Searching...');
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 15000);
-    try {
-      const res = await fetch(`${SCRIPT_URL}?action=searchPatients&q=${encodeURIComponent(q)}`, { signal: ctrl.signal });
-      const data = await parseJsonResponseSafe_(res);
-      if (data && (data.result === 'error' || data.status === 'error')) {
-        throw new Error(data.message || 'Search rejected by server.');
+    function setLoading(isLoading) {
+      if (isLoading) {
+        loginBtn.disabled = true;
+        loginBtn.innerHTML = '<span class="spinner"></span>Signing in...';
+      } else {
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Sign In';
       }
-      renderSearchMatches_(data.matches || data.records || [], q);
-    } catch (e) {
-      const msg = e && e.name === 'AbortError' ? 'Search timed out. Please retry.' : (e.message || 'Search failed.');
-      setSearchStatus('Search failed: ' + msg, 'error');
-    } finally {
-      clearTimeout(timer);
-      searchBtn.disabled = false;
     }
-  }
-  searchQuery.addEventListener('input', () => {
-    const val = searchQuery.value;
-    // If the user is entering only digits (mobile search), limit strictly to 10 digits
-    if (/^\d+$/.test(val)) {
-      searchQuery.value = val.slice(0, 10);
+
+    function validateCreds(user, pwd) {
+      const u = user.trim();
+      const digitsOk = /^\d{4,20}$/.test(pwd);
+      document.querySelectorAll('#pwdRules li').forEach(li => {
+        li.classList.toggle('pass', digitsOk);
+      });
+      if (!/^[a-zA-Z0-9._@-]{3,40}$/.test(u)) return 'Username must be 3–40 valid characters.';
+      if (!digitsOk) return 'Password must be 4 to 20 digits only.';
+      return '';
     }
-  });
-  searchBtn.addEventListener('click', searchExistingPatients);
-  searchQuery.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); searchExistingPatients(); } });
-  continueNewBtn.addEventListener('click', () => {
-    const id = generateRxId();
-    setRxIdDisplay(id);
-    currentVisitType = 'NEW';
-    updateNamePreview();
-    updateAgeGenderPreview();
-    unlockForMode('NEW', id, inputName.value.trim());
-  });
 
-  function formatDateWithSpaces(d) { if (!d) return ''; const p = d.split('-'); return `${p[2]} ${p[1]}   ${p[0].slice(-2)}`; }
-  function updateNamePreview() { inputName.value = inputName.value.toUpperCase(); previewName.textContent = inputName.value; }
-  function updateAgeGenderPreview() { const a = inputAge.value.trim(), g = inputGender.value; previewAgeGender.textContent = a && g ? `${a} /   ${g}` : (a || g || ''); }
-  inputDate.addEventListener('input', () => previewDate.textContent = formatDateWithSpaces(inputDate.value));
-  inputName.addEventListener('input', updateNamePreview);
-  inputAge.addEventListener('input', updateAgeGenderPreview);
-  inputGender.addEventListener('change', updateAgeGenderPreview);
-  inputPin.addEventListener('input', () => inputPin.value = inputPin.value.replace(/\D/g, '').slice(0, 4));
-  inputMobile.addEventListener('input', () => inputMobile.value = inputMobile.value.replace(/\D/g, '').slice(0, 10));
-  inputDate.addEventListener('input', () => { inputDate.classList.remove('input-error'); const e = document.getElementById('dateError'); if (e) e.style.display = 'none'; });
-  inputName.addEventListener('input', () => { inputName.classList.remove('input-error'); const e = document.getElementById('nameError'); if (e) e.style.display = 'none'; });
-  inputAge.addEventListener('input', () => { inputAge.classList.remove('input-error'); const e = document.getElementById('ageError'); if (e) e.style.display = 'none'; });
-  inputGender.addEventListener('change', () => { inputGender.classList.remove('input-error'); const e = document.getElementById('genderError'); if (e) e.style.display = 'none'; });
-  inputMobile.addEventListener('input', () => { inputMobile.classList.remove('input-error'); const e = document.getElementById('mobileError'); if (e) e.style.display = 'none'; });
-  inputPin.addEventListener('input', () => { inputPin.classList.remove('input-error'); const e = document.getElementById('pinError'); if (e) e.style.display = 'none'; });
+    function readLock() {
+      try { return JSON.parse(sessionStorage.getItem(LOCK_KEY) || '{"fails":0,"until":0}'); }
+      catch (_) { return { fails: 0, until: 0 }; }
+    }
+    function writeLock(v) {
+      try { sessionStorage.setItem(LOCK_KEY, JSON.stringify(v)); } catch (_) {}
+    }
 
-  function normalizeIndianPhone_(rawPhone) {
-    const digits = String(rawPhone || '').replace(/\D/g, '');
-    if (digits.length === 10) return '91' + digits;
-    if (digits.length === 12 && digits.startsWith('91')) return digits;
-    return '';
-  }
-  function buildEnrollmentWaUrl_(phoneRaw, patientName, rxId) {
-    const intl = normalizeIndianPhone_(phoneRaw);
-    if (!intl) return '';
-    const name = String(patientName || 'Patient').trim().toUpperCase();
-    const id = String(rxId || '').trim();
-    const text =
-      `Namaste ${name}, welcome to Shree Sai Dental Clinic (Manasa). ` +
-      `Your registration is confirmed${id ? ` (ID: ${id})` : ''}. ` +
-      `Please keep this message for future visits.`;
-    return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
-  }
-  function formatClinicTimestamp_(d = new Date()) {
-    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    const dd = String(d.getDate()).padStart(2, '0');
-    const mmm = months[d.getMonth()];
-    const yy = String(d.getFullYear()).slice(-2);
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    const ss = String(d.getSeconds()).padStart(2, '0');
-    return `${dd}/${mmm}/${yy} ${hh}:${mm}:${ss}`;
-  }
-  function dispatchEnrollmentBackground_(payload) {
-    try {
-      const body = JSON.stringify(payload);
-      if (typeof fetch === 'function') {
-        fetch(SCRIPT_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body,
-          keepalive: true
-        }).catch(() => {});
+    togglePwd.addEventListener('click', () => {
+      const show = pwdEl.type === 'password';
+      pwdEl.type = show ? 'text' : 'password';
+      togglePwd.textContent = show ? 'Hide' : 'Show';
+    });
+    pwdEl.addEventListener('input', () => validateCreds(userEl.value || 'staff_ok', pwdEl.value));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearErr();
+      const now = Date.now();
+      const lock = readLock();
+      if (lock.until > now) {
+        showErr(`Too many failed attempts. Retry in ${Math.ceil((lock.until - now) / 1000)}s.`);
         return;
       }
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon(SCRIPT_URL, new Blob([body], { type: 'text/plain;charset=utf-8' }));
-      }
-    } catch (_) {}
-  }
+      const username = userEl.value.trim();
+      const password = pwdEl.value;
+      const vErr = validateCreds(username, password);
+      if (vErr) { showErr(vErr); return; }
 
-  async function saveEntry(shouldPrint) {
-    if (isSubmitting || !patientSelected) return;
-    clearFormValidationErrors_();
-    const dateVal = inputDate.value.trim();
-    const nameVal = inputName.value.trim();
-    const ageNum = Number(inputAge.value.trim());
-    const genderVal = inputGender.value.trim();
-    const mobileDigits = inputMobile.value.replace(/\D/g, '');
-    const pinVal = inputPin.value.trim();
-
-    let fieldInvalid = false;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
-      inputDate.classList.add('input-error');
-      const e = document.getElementById('dateError'); if (e) e.style.display = 'block';
-      fieldInvalid = true;
-    }
-    if (!nameVal) {
-      inputName.classList.add('input-error');
-      const e = document.getElementById('nameError'); if (e) e.style.display = 'block';
-      fieldInvalid = true;
-    }
-    if (!inputAge.value.trim() || !Number.isInteger(ageNum) || ageNum < 1 || ageNum > 99) {
-      inputAge.classList.add('input-error');
-      const e = document.getElementById('ageError'); if (e) e.style.display = 'block';
-      fieldInvalid = true;
-    }
-    if (!genderVal) {
-      inputGender.classList.add('input-error');
-      const e = document.getElementById('genderError'); if (e) e.style.display = 'block';
-      fieldInvalid = true;
-    }
-    if (mobileDigits && mobileDigits.length !== 10) {
-      inputMobile.classList.add('input-error');
-      const e = document.getElementById('mobileError'); if (e) e.style.display = 'block';
-      fieldInvalid = true;
-    }
-    if (!/^\d{4}$/.test(pinVal)) {
-      inputPin.classList.add('input-error');
-      const e = document.getElementById('pinError'); if (e) e.style.display = 'block';
-      fieldInvalid = true;
-    }
-    if (fieldInvalid) {
-      statusText.style.color = 'var(--danger)';
-      statusText.textContent = 'Fix the highlighted patient fields before saving.';
-      return;
-    }
-    const rx = rxIdInput.value.trim() || generateRxId(); setRxIdDisplay(rx);
-    const flags = readFlagEditor('rxFlagEditor');
-    setPatientFlags(rx, inputName.value.trim(), flags);
-    isSubmitting = true;
-    statusText.style.color = 'var(--teal)';
-    statusText.textContent = 'Saving...';
-    const overlay = document.getElementById('loadingOverlay');
-    const lbl = document.getElementById('loadingLabel');
-    if (lbl) lbl.textContent = 'Saving to Patient Database...';
-    if (overlay) overlay.classList.add('active');
-    printBtn.disabled = true; saveBtn.disabled = true; clearBtn.disabled = true;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 20000);
-    try {
-      const ageVal = inputAge.value.trim();
-      const genVal = inputGender.value.trim();
-      const ageGender = ageVal && genVal ? `${ageVal} / ${genVal}` : (ageVal || genVal || '');
-      const payload = { target: 'Patient Database', prescriptionId: rx, patientName: inputName.value.trim(), ageGender, mobileNumber: inputMobile.value.trim(), doctorName: inputDoctor.value, patientType: currentMode, visitType: currentVisitType, flags, pin: inputPin.value.trim() };
-      const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl.signal });
-      const data = await parseJsonResponseSafe_(res);
-      if (!data || data.result !== 'success') throw new Error(data.message || 'Save failed');
-      try { sessionStorage.removeItem(PIN_SESSION_KEY); } catch (_) {}
-      inputPin.value = '';
-      inputPin.classList.remove('input-error');
-      const pinErrEl = document.getElementById('pinError');
-      if (pinErrEl) pinErrEl.style.display = 'none';
-      statusText.style.color = 'var(--success)';
-      statusText.textContent = 'Saved successfully.';
-      const msgBar = document.getElementById('enrollMsgBar');
-      const waLink = document.getElementById('enrollWaLink');
-      const msgText = document.getElementById('enrollMsgText');
-      const shouldSend = currentMode === 'NEW' && document.getElementById('sendWelcomeWa')?.checked;
-      const waUrl = shouldSend ? buildEnrollmentWaUrl_(inputMobile.value, inputName.value, rx) : '';
-      if (msgBar && waLink && msgText) {
-        if (waUrl) {
-          waLink.href = waUrl;
-          waLink.style.display = 'inline-flex';
-          msgText.textContent = `Enrollment saved (${rx}). Tap to send WhatsApp welcome message.`;
-          msgBar.classList.add('active');
-          waLink.onclick = () => {
-            msgText.textContent = `WhatsApp opened in background log for ${inputName.value.trim().toUpperCase()} (${rx}).`;
-            dispatchEnrollmentBackground_({
-              action: 'markWelcomeSent',
-              tab: 'Enrollment_Messages',
-              rxId: rx,
-              patientName: inputName.value.trim().toUpperCase(),
-              phone10: String(inputMobile.value || '').replace(/\D/g, '').slice(-10),
-              status: 'Opened',
-              sentAt: formatClinicTimestamp_(),
-              pin: inputPin.value.trim()
-            });
-          };
-        } else if (shouldSend) {
-          waLink.style.display = 'none';
-          msgText.textContent = 'Saved. Enter a valid 10-digit mobile number to send WhatsApp welcome message.';
-          msgBar.classList.add('active');
-        } else {
-          msgBar.classList.remove('active');
+      setLoading(true);
+      try {
+        const res = await fetch(getEndpoint(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'login', username, password }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data || data.result !== 'success' || !data.token) {
+          const fails = lock.fails + 1;
+          writeLock({ fails, until: fails >= 5 ? now + 60000 : 0 });
+          showErr((data && data.message) || 'Invalid username or password.');
+          return;
         }
+        sessionStorage.removeItem(LOCK_KEY);
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+          token: data.token,
+          user: data.user || username,
+          role: data.role || 'STAFF',
+          permissions: data.permissions || {},
+          expiresAt: Number(data.expiresAt) || (now + 8 * 60 * 60 * 1000),
+        }));
+        const next = new URLSearchParams(window.location.search).get('next') || 'prescription.html';
+        const safeNext = /^(prescription|receipt|patient-lookup)\.html$/i.test(next) ? next : 'prescription.html';
+        window.location.replace(`./${safeNext}`);
+      } catch (_) {
+        showErr('Could not reach authentication service.');
+      } finally {
+        pwdEl.value = '';
+        setLoading(false);
       }
-      if (shouldPrint) window.print();
-      if (currentMode === 'NEW' && document.getElementById('sendWelcomeWa')?.checked) {
-        const intlPhone = normalizeIndianPhone_(inputMobile.value);
-        if (intlPhone) {
-          dispatchEnrollmentBackground_({
-            action: 'queueEnrollmentMessage',
-            tab: 'Enrollment_Messages',
-            channel: 'WhatsApp',
-            templateKey: 'WELCOME_V1',
-            rxId: rx,
-            patientName: inputName.value.trim().toUpperCase(),
-            phone10: intlPhone.slice(-10),
-            waUrl: buildEnrollmentWaUrl_(inputMobile.value, inputName.value, rx),
-            status: 'Queued_Background',
-            createdAt: formatClinicTimestamp_(),
-            pin: inputPin.value.trim()
-          });
-        }
-      }
-    } catch (e) {
-      const msg = e && e.name === 'AbortError' ? 'Save timed out. Flags kept locally; retry.' : (e.message || 'Save failed.');
-      statusText.style.color = 'var(--danger)';
-      statusText.textContent = msg;
-    } finally {
-      clearTimeout(timer);
-      if (overlay) overlay.classList.remove('active');
-      printBtn.disabled = false; saveBtn.disabled = false; clearBtn.disabled = false;
-      isSubmitting = false;
-    }
-  }
-  printBtn.addEventListener('click', () => saveEntry(true));
-  saveBtn.addEventListener('click', () => saveEntry(false));
-  clearBtn.addEventListener('click', () => {
-    inputName.value = ''; inputAge.value = ''; inputGender.value = ''; inputMobile.value = '';
-    setRxIdDisplay(''); modeBanner.style.display = 'none';
-    patientFormFields.classList.add('is-locked'); patientSelected = false;
-    document.getElementById('enrollMsgBar')?.classList.remove('active');
-    clearFormValidationErrors_();
-    statusText.textContent = '';
-    renderFlagEditorHtml('rxFlagEditor', []);
-  });
-
-  window.onload = () => {
-    const now = new Date();
-    const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-    inputDate.value = today; previewDate.textContent = formatDateWithSpaces(today);
-    inputPin.value = '';
-    renderFlagEditorHtml('rxFlagEditor', []);
-    scaleA4Preview();
-  };
-</script>
+    });
+  </script>
 </body>
 </html>

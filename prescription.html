@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shree Sai Dental Clinic — Prescription Pad</title>
+<style>
+  :root {
+    --teal: #0b5d61; --teal-dark: #074245; --teal-soft: #eef6f6;
+    --bg: #f3f7f7; --surface: #ffffff; --border: #d8e4e5;
+    --text: #152527; --muted: #5b6e72; --danger: #c93b3b; --success: #157a46; --warn: #a65708;
+    --shadow: 0 6px 24px rgba(11, 93, 97, 0.07); --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: var(--text); min-height: 100vh; }
+  .app { max-width: 1320px; margin: 16px auto 28px; padding: 0 22px; display: grid; grid-template-columns: 440px 1fr; gap: 20px; align-items: start; }
+  .panel, .preview-card { background: var(--surface); padding: 18px 20px; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); position: relative; }
+  .panel-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  h1 { font-size: 18px; color: var(--teal-dark); }
+  .hint { font-size: 12px; color: var(--muted); }
+  .step-pills { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .step-pill { display: inline-flex; align-items: center; white-space: nowrap; line-height: 1.2; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--teal-soft); color: var(--teal); border: 1px solid #c5dbdc; }
+  .step1-box { background: var(--teal-soft); border: 1px solid #c6dde0; border-radius: 10px; padding: 11px 12px; margin-bottom: 12px; }
+  .search-row { display: flex; gap: 7px; }
+  .search-row input { flex: 1; background: #fff; }
+  .btn-search { border: 0; border-radius: 8px; background: var(--teal); color: #fff; font-weight: 700; padding: 0 14px; cursor: pointer; min-height: 38px; }
+  .step1-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .search-status { font-size: 11.5px; font-weight: 600; color: var(--teal); flex: 1; }
+  .new-patient-link { border: 1px solid var(--teal); background: #fff; color: var(--teal); font-weight: 700; font-size: 11.5px; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+  .match-list { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; max-height: 180px; overflow-y: auto; display: none; }
+  .match-item { padding: 8px 10px; border-bottom: 1px solid #eef4f4; display: flex; justify-content: space-between; cursor: pointer; }
+  .match-item:hover { background: var(--teal-soft); }
+  .rx-pill { background: var(--teal-soft); color: var(--teal-dark); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; font-family: monospace; }
+  .mode-banner { display: none; justify-content: space-between; gap: 8px; padding: 7px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; margin-bottom: 12px; background: #e9f6ef; color: var(--success); border: 1px solid #bce3ce; }
+  .mode-banner.is-new { background: #fff6e8; color: var(--warn); border-color: #f3d29b; }
+  #patientFormFields.is-locked { opacity: 0.52; pointer-events: none; }
+  .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .field-group { margin-bottom: 10px; }
+  label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 12px; }
+  input, select { width: 100%; padding: 8px 10px; border: 1.25px solid var(--border); border-radius: 8px; font: inherit; font-size: 13.5px; background: #fcfdfd; min-height: 38px; }
+  input[readonly] { background: #eef4f4; color: var(--teal-dark); font-weight: 700; font-family: monospace; }
+  input[type="text"]:not(#searchQuery) { text-transform: uppercase; }
+  .actions { margin-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .actions .btn-save, .actions .status-text { grid-column: 1 / -1; }
+  .btn { border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; font-weight: 700; font-size: 13.5px; min-height: 42px; }
+  .btn-primary { background: var(--teal); color: #fff; }
+  .btn-save { background: var(--success); color: #fff; display: none; }
+  .btn-secondary { background: #e9f0f0; color: #243b3e; }
+  .status-text { font-size: 12px; font-weight: 600; color: var(--teal); text-align: center; }
+  .preview-wrapper { width: 100%; display: flex; justify-content: center; overflow: hidden; }
+  .a4-page { position: relative; width: 210mm; height: 297mm; background: #fff; border: 1px solid #e3ecec; transform-origin: top center; }
+  .field-item { position: absolute; font-size: 14px; color: #000; font-family: monospace, Arial, sans-serif; }
+  .rx-id-item { top: 12mm; left: 15mm; font-weight: 700; }
+  .date-item { top: 54mm; right: 5.8mm; font-size: 18px; }
+  .name-item { top: 68mm; left: 114mm; width: 155px; font-family: 'Segoe UI', sans-serif; }
+  .age-gender-item { top: 68mm; right: 20mm; font-family: 'Segoe UI', sans-serif; }
+  .enroll-msg-bar { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #eef7f7; border: 1px solid #b8d8da; font-size: 12px; }
+  .enroll-msg-bar.active { display: block; }
+  .enroll-wa-btn { display: inline-flex; background: #15803d; color: #fff; text-decoration: none; padding: 7px 12px; border-radius: 8px; font-weight: 700; }
+  @media (max-width: 1040px) { .app { grid-template-columns: 1fr; } }
+  .step1-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .step1-label { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--teal-dark); }
+  .search-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+  .btn-search { border: 0; border-radius: 8px; background: var(--teal); color: #fff; font-weight: 700; padding: 0 16px; cursor: pointer; min-height: 38px; white-space: nowrap; }
+  .btn-spinner {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.38); border-top-color: #fff;
+    animation: rxSpin 0.7s linear infinite; display: inline-block; flex-shrink: 0;
+  }
+  @keyframes rxSpin { to { transform: rotate(360deg); } }
+  .btn, .btn-search, .print-btn-inline {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+  }
+  .btn-search {
+    border: 0; border-radius: 8px; background: var(--teal); color: #fff;
+    font-weight: 700; font-size: 13px; letter-spacing: 0.01em;
+    padding: 0 18px; cursor: pointer; min-height: 38px; white-space: nowrap;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%);
+    color: #fff; letter-spacing: 0.01em;
+    box-shadow: 0 3px 10px rgba(11, 93, 97, 0.2);
+  }
+  .print-btn-inline {
+    border: 1px solid #c5dbdc; background: var(--teal-soft); color: var(--teal-dark);
+    font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+    min-height: 32px;
+  }
+  .print-btn-inline .btn-spinner {
+    border-color: rgba(11, 93, 97, 0.25); border-top-color: var(--teal-dark);
+  }
+  .print-btn-inline.is-loading {
+    background: var(--teal); color: #fff; border-color: var(--teal);
+  }
+  .print-btn-inline.is-loading .btn-spinner {
+    border-color: rgba(255,255,255,0.38); border-top-color: #fff;
+  }
+
+  .btn-search:hover:not(:disabled) { background: var(--teal-dark); }
+  .btn-search:disabled { opacity: 0.65; cursor: not-allowed; }
+  .btn-primary:hover:not(:disabled) { background: var(--teal-dark); }
+  .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+  .preview-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .preview-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .preview-pill { background: var(--teal-soft); color: var(--teal-dark); border: 1px solid #c5dbdc; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .print-btn-inline { border: 1px solid var(--teal); background: var(--teal-soft); color: var(--teal-dark); font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+  .print-btn-inline:hover { background: var(--teal); color: #fff; }
+  @media (max-width: 1040px) { .app { grid-template-columns: 1fr; padding: 0 14px; } }
+  @media (max-width: 560px) {
+    .panel, .preview-card { padding: 14px; }
+    .form-grid-2 { grid-template-columns: 1fr; gap: 0; }
+    .search-row { grid-template-columns: 1fr; }
+    .btn-search { width: 100%; }
+    .actions { grid-template-columns: 1fr; }
+  }
+  @media print {
+    @page { size: A4 portrait; margin: 0; }
+    body { background: #fff !important; }
+    .topbar, .panel, .preview-header, .enroll-msg-bar { display: none !important; }
+    .app { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
+    .preview-card { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: #fff !important; }
+    .preview-wrapper { height: auto !important; overflow: visible !important; display: block !important; }
+    .a4-page { transform: none !important; border: 0 !important; width: 210mm !important; height: 297mm !important; margin: 0 auto !important; }
+  }
+</style>
+</head>
+<body>
+<div id="clinicHeaderMount" data-print-label="Print A4"></div>
+<script src="./clinic-config.js"></script>
+<script src="./clinic-header.js"></script>
+<main class="app">
+  <section class="panel">
+    <div class="panel-header">
+      <div><h1>Patient Entry</h1><p class="hint">Search first to preserve RX ID for follow-ups.</p></div>
+      <div class="step-pills"><span class="step-pill">1. Find</span><span class="step-pill">2. Print</span></div>
+    </div>
+    <div class="step1-box">
+      <div class="step1-header">
+        <span class="step1-label">Find Existing Patient</span>
+        <button type="button" id="continueNewBtn" class="new-patient-link">+ New Patient</button>
+      </div>
+      <div class="search-row">
+        <input type="text" id="searchQuery" placeholder="Name, 10-digit mobile, or RX ID" autocomplete="off" />
+        <button type="button" id="searchBtn" class="btn-search"><span aria-hidden="true">&#128269;</span><span>Find</span></button>
+      </div>
+      <div class="step1-actions">
+        <div id="searchStatus" class="search-status"></div>
+      </div>
+      <div id="matchList" class="match-list"></div>
+    </div>
+    <div id="modeBanner" class="mode-banner"><span id="modeBannerText"></span><span id="modeBannerRx" style="font-family:monospace;"></span></div>
+    <div id="patientFormFields" class="is-locked">
+      <div class="form-grid-2">
+        <div class="field-group"><label for="rxIdInput">RX ID</label><input type="text" id="rxIdInput" readonly></div>
+        <div class="field-group"><label for="inputDate">Date</label><input type="date" id="inputDate"></div>
+      </div>
+      <div class="field-group"><label for="inputName">Patient Name</label><input type="text" id="inputName" placeholder="ENTER PATIENT NAME"></div>
+      <div class="form-grid-2">
+        <div class="field-group"><label for="inputAge">Age (Yrs)</label><input type="number" id="inputAge" min="1" max="99"></div>
+        <div class="field-group"><label for="inputGender">Gender</label><select id="inputGender"><option value="">Select</option><option value="M">M</option><option value="F">F</option><option value="OTH">OTHER</option></select></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="field-group"><label for="inputMobile">Mobile</label><input type="tel" id="inputMobile" maxlength="10" inputmode="numeric"></div>
+        <div class="field-group"><label for="doctorName">Doctor</label><select id="doctorName"><option value="Dr. Dipansh" selected>Dr. Dipansh</option><option value="Dr. Riya">Dr. Riya</option><option value="Dr. Mili">Dr. Mili</option></select></div>
+      </div>
+      <div class="actions">
+        <button type="button" id="printBtn" class="btn btn-primary"><span aria-hidden="true">&#128424;</span><span>Print A4</span></button>
+        <button type="button" id="clearBtn" class="btn btn-secondary">Reset</button>
+        <button type="button" id="saveBtn" class="btn btn-save">Save Entry</button>
+        <div id="statusText" class="status-text"></div>
+      </div>
+      <label style="display:flex;gap:7px;margin-top:8px;font-size:11.5px;font-weight:600;">
+        <input type="checkbox" id="sendWelcomeWa" checked style="width:auto;min-height:auto;">
+        <span>Trigger WhatsApp welcome message on NEW enrollment</span>
+      </label>
+      <div id="enrollMsgBar" class="enroll-msg-bar">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span id="enrollMsgText"></span>
+          <a id="enrollWaLink" class="enroll-wa-btn" href="#" target="_blank" rel="noopener">Send WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="preview-card">
+    <div class="preview-header">
+      <span class="preview-label">A4 Prescription Preview</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="preview-pill">A4 Printable</span>
+        <button type="button" id="quickPrintBtn" class="print-btn-inline"><span aria-hidden="true">&#128424;</span><span>Print</span></button>
+      </div>
+    </div>
+    <div class="preview-wrapper" id="previewWrapper">
+      <section class="a4-page" id="a4Page">
+        <div id="previewRxId" class="field-item rx-id-item"></div>
+        <div id="previewDate" class="field-item date-item"></div>
+        <div id="previewName" class="field-item name-item"></div>
+        <div id="previewAgeGender" class="field-item age-gender-item"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+  const searchQuery = document.getElementById('searchQuery'), searchBtn = document.getElementById('searchBtn'), searchStatus = document.getElementById('searchStatus'), matchList = document.getElementById('matchList'), continueNewBtn = document.getElementById('continueNewBtn'), modeBanner = document.getElementById('modeBanner'), modeBannerText = document.getElementById('modeBannerText'), modeBannerRx = document.getElementById('modeBannerRx'), patientFormFields = document.getElementById('patientFormFields'), rxIdInput = document.getElementById('rxIdInput'), inputDate = document.getElementById('inputDate'), inputName = document.getElementById('inputName'), inputAge = document.getElementById('inputAge'), inputGender = document.getElementById('inputGender'), inputMobile = document.getElementById('inputMobile'), inputDoctor = document.getElementById('doctorName'), previewRxId = document.getElementById('previewRxId'), previewDate = document.getElementById('previewDate'), previewName = document.getElementById('previewName'), previewAgeGender = document.getElementById('previewAgeGender'), previewWrapper = document.getElementById('previewWrapper'), a4Page = document.getElementById('a4Page'), statusText = document.getElementById('statusText'), printBtn = document.getElementById('printBtn'), clearBtn = document.getElementById('clearBtn'), saveBtn = document.getElementById('saveBtn');
+  let currentMode = 'NEW', currentVisitType = 'NEW', patientSelected = false, isSubmitting = false;
+
+  function scaleA4Preview() {
+    const w = previewWrapper.clientWidth;
+    if (w < a4Page.offsetWidth) { const s = w / a4Page.offsetWidth; a4Page.style.transform = `scale(${s})`; previewWrapper.style.height = `${Math.ceil(a4Page.offsetHeight * s) + 12}px`; }
+    else { a4Page.style.transform = 'none'; previewWrapper.style.height = 'auto'; }
+  }
+  window.addEventListener('resize', scaleA4Preview);
+  function generateRxId() { return `RX-${Date.now().toString().slice(-6)}`; }
+  function setRxIdDisplay(rx = '') { rxIdInput.value = rx; previewRxId.textContent = rx; }
+  function unlockForMode(mode, rxId = '') {
+    currentMode = mode; patientSelected = true;
+    patientFormFields.classList.remove('is-locked');
+    saveBtn.style.display = mode === 'NEW' ? 'none' : 'block';
+    modeBanner.style.display = 'flex';
+    modeBanner.classList.toggle('is-new', mode === 'NEW');
+    modeBannerText.textContent = mode === 'NEW' ? 'NEW Patient — New RX ID Assigned' : 'OLD Patient — Existing RX ID Preserved';
+    modeBannerRx.textContent = rxId;
+  }
+
+  const quickPrintBtn = document.getElementById('quickPrintBtn');
+  function setButtonLoading(btn, isLoading, labelText = '') {
+    if (!btn) return;
+    if (isLoading) {
+      if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.classList.add('is-loading');
+      btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${labelText}</span>`;
+    } else {
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+      if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+    }
+  }
+
+  window.SDC_HEADER_ON_PRINT = () => saveEntry(true);
+
+  function inferQueryPrefill(rawQuery) {
+    const q = String(rawQuery || '').trim();
+    if (!q) return {};
+    const digitsOnly = q.replace(/\D/g, '');
+    if (/^RX[-_]?\w+/i.test(q)) return { rxId: q.toUpperCase() };
+    if (digitsOnly.length >= 10 && digitsOnly.length === q.replace(/[\s+-]/g, '').length) {
+      return { mobile: digitsOnly.slice(-10) };
+    }
+    if (/[a-zA-Z]/.test(q)) return { name: q.toUpperCase() };
+    return {};
+  }
+
+  function syncPreviewFromInputs() {
+    previewRxId.textContent = rxIdInput.value.trim();
+    const p = (inputDate.value || '').split('-');
+    previewDate.textContent = p.length === 3 ? `${p[2]} ${p[1]}   ${p[0].slice(-2)}` : '';
+    previewName.textContent = inputName.value.trim().toUpperCase();
+    previewAgeGender.textContent = (inputAge.value && inputGender.value)
+      ? `${inputAge.value} /   ${inputGender.value}`
+      : (inputAge.value || '');
+  }
+
+  function applyDraftToFieldsAndPreview(draft = {}) {
+    if (draft.name && !inputName.value.trim()) inputName.value = draft.name.toUpperCase();
+    if (draft.mobile && !inputMobile.value.trim()) inputMobile.value = draft.mobile.replace(/\D/g, '').slice(0, 10);
+    if (draft.age && !inputAge.value.trim()) inputAge.value = String(draft.age);
+    if (draft.gender && !inputGender.value) inputGender.value = draft.gender;
+    syncPreviewFromInputs();
+  }
+
+  function captureCurrentDraft() {
+    return {
+      name: inputName.value.trim().toUpperCase(),
+      age: inputAge.value.trim(),
+      gender: inputGender.value,
+      mobile: inputMobile.value.replace(/\D/g, '').slice(0, 10),
+    };
+  }
+
+  async function searchExistingPatients() {
+    const q = searchQuery.value.trim();
+    if (!q) {
+      searchStatus.style.color = 'var(--warn)';
+      searchStatus.textContent = 'Enter a name, mobile number, or RX ID.';
+      return;
+    }
+    const session = window.SDC_HEADER?.getSession?.();
+    if (!session?.token) {
+      searchStatus.style.color = 'var(--danger)';
+      searchStatus.textContent = 'Session expired or missing — redirecting to login...';
+      window.SDC_HEADER?.requireAuth?.();
+      return;
+    }
+    setButtonLoading(searchBtn, true, 'Finding...');
+    searchStatus.style.color = 'var(--teal)';
+    searchStatus.innerHTML = `<span class="btn-spinner" style="border-color:rgba(11,93,97,0.25);border-top-color:var(--teal);vertical-align:-2px;margin-right:6px;"></span>Finding matching patient records...`;
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 16)));
+    const inferred = inferQueryPrefill(q);
+    try {
+      const endpoint = window.SDC_HEADER?.getEndpoint?.() || '';
+      const res = await fetch(`${endpoint}?action=searchPatients&q=${encodeURIComponent(q)}&authToken=${encodeURIComponent(session.token)}`);
+      const data = JSON.parse(await res.text());
+      const matches = data.matches || data.records || [];
+      matchList.innerHTML = '';
+      if (!matches.length) {
+        matchList.style.display = 'none';
+        applyDraftToFieldsAndPreview(inferred);
+        searchStatus.textContent = 'No match found — entered details retained. Click + New Patient to assign RX ID.';
+        return;
+      }
+      matches.forEach(p => {
+        const rx = p.rxId || p.prescriptionId || '';
+        const name = (p.fullName || p.patientName || '').toUpperCase();
+        const mobile = (p.phoneNorm || p.mobileNumber || '').replace(/\D/g, '').slice(0, 10);
+        const item = document.createElement('div');
+        item.className = 'match-item';
+        item.innerHTML = `<div><strong>${name}</strong><div style="font-size:11px;color:var(--muted);">${mobile}</div></div><span class="rx-pill">${rx || 'OLD'}</span>`;
+        item.addEventListener('click', () => {
+          matchList.style.display = 'none';
+          setRxIdDisplay(rx); inputName.value = name; inputMobile.value = mobile;
+          if (p.age) inputAge.value = p.age; if (p.gender) inputGender.value = p.gender;
+          currentVisitType = 'FOLLOW_UP';
+          previewName.textContent = name;
+          previewAgeGender.textContent = inputAge.value && inputGender.value ? `${inputAge.value} /   ${inputGender.value}` : '';
+          unlockForMode('OLD', rx);
+        });
+        matchList.appendChild(item);
+      });
+      matchList.style.display = 'block';
+      searchStatus.textContent = '';
+    } catch (e) {
+      searchStatus.textContent = 'Search failed: ' + (e.message || 'error');
+    } finally { setButtonLoading(searchBtn, false); }
+  }
+
+  searchBtn.addEventListener('click', searchExistingPatients);
+  searchQuery.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); searchExistingPatients(); } });
+  continueNewBtn.addEventListener('click', () => {
+    const draft = captureCurrentDraft();
+    const inferred = inferQueryPrefill(searchQuery.value);
+    const id = (rxIdInput.value.trim() && currentMode === 'NEW') ? rxIdInput.value.trim() : generateRxId();
+    setRxIdDisplay(id);
+    currentVisitType = 'NEW';
+    unlockForMode('NEW', id);
+    applyDraftToFieldsAndPreview({
+      name: draft.name || inferred.name || '',
+      age: draft.age || '',
+      gender: draft.gender || '',
+      mobile: draft.mobile || inferred.mobile || '',
+    });
+    matchList.style.display = 'none';
+    searchStatus.textContent = 'New patient mode active — existing field values retained.';
+  });
+  inputDate.addEventListener('input', syncPreviewFromInputs);
+  inputName.addEventListener('input', () => { inputName.value = inputName.value.toUpperCase(); syncPreviewFromInputs(); });
+  inputAge.addEventListener('input', syncPreviewFromInputs);
+  inputGender.addEventListener('change', syncPreviewFromInputs);
+  inputMobile.addEventListener('input', () => { inputMobile.value = inputMobile.value.replace(/\D/g, '').slice(0, 10); });
+
+  async function saveEntry(shouldPrint) {
+    if (isSubmitting) return;
+    if (!patientSelected) {
+      statusText.style.color = 'var(--warn)';
+      statusText.textContent = 'Find a patient or click + New Patient first.';
+      return;
+    }
+    const session = window.SDC_HEADER?.getSession?.();
+    if (!session?.token) {
+      statusText.style.color = 'var(--danger)';
+      statusText.textContent = 'Session expired or missing — redirecting to login...';
+      window.SDC_HEADER?.requireAuth?.();
+      return;
+    }
+    const rx = rxIdInput.value.trim() || generateRxId(); setRxIdDisplay(rx);
+    isSubmitting = true;
+    const activePrintBtn = shouldPrint ? printBtn : null;
+    const activeSaveBtn = !shouldPrint ? saveBtn : null;
+    if (activePrintBtn) setButtonLoading(activePrintBtn, true, 'Saving & preparing print...');
+    if (quickPrintBtn && shouldPrint) setButtonLoading(quickPrintBtn, true, 'Printing...');
+    if (activeSaveBtn) setButtonLoading(activeSaveBtn, true, 'Saving...');
+    statusText.style.color = 'var(--teal)';
+    statusText.innerHTML = `<span class="btn-spinner" style="border-color:rgba(11,93,97,0.25);border-top-color:var(--teal);vertical-align:-2px;margin-right:6px;"></span>${shouldPrint ? 'Saving record & opening A4 print preview...' : 'Saving patient record...'}`;
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 16)));
+    try {
+      const payload = {
+        action: 'savePrescription',
+        authToken: session.token,
+        target: 'Patient Database',
+        prescriptionId: rx,
+        patientName: inputName.value.trim(),
+        ageGender: `${inputAge.value.trim()} / ${inputGender.value.trim()}`,
+        mobileNumber: inputMobile.value.trim(),
+        doctorName: inputDoctor.value,
+        patientType: currentMode,
+        visitType: currentVisitType,
+      };
+      const res = await fetch(window.SDC_HEADER.getEndpoint(), {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload),
+      });
+      const data = JSON.parse(await res.text());
+      if (!data || data.result !== 'success') throw new Error(data?.message || 'Save failed');
+      statusText.style.color = 'var(--success)'; statusText.textContent = 'Saved successfully.';
+      const digits = inputMobile.value.replace(/\D/g, '');
+      if (currentMode === 'NEW' && document.getElementById('sendWelcomeWa')?.checked && digits.length === 10) {
+        const msgBar = document.getElementById('enrollMsgBar');
+        document.getElementById('enrollMsgText').textContent = `Enrollment saved (${rx}).`;
+        document.getElementById('enrollWaLink').href = `https://wa.me/91${digits}?text=${encodeURIComponent(`Namaste ${inputName.value.trim()}, welcome to Shree Sai Dental Clinic (Manasa). ID: ${rx}`)}`;
+        msgBar.classList.add('active');
+      }
+      if (shouldPrint) {
+        statusText.textContent = 'Saved. Opening A4 print dialog...';
+        await new Promise(r => requestAnimationFrame(() => setTimeout(r, 60)));
+        window.print();
+      }
+    } catch (e) {
+      statusText.style.color = 'var(--danger)'; statusText.textContent = e.message || 'Save failed.';
+    } finally {
+      if (activePrintBtn) setButtonLoading(activePrintBtn, false);
+      if (quickPrintBtn && shouldPrint) setButtonLoading(quickPrintBtn, false);
+      if (activeSaveBtn) setButtonLoading(activeSaveBtn, false);
+      isSubmitting = false;
+    }
+  }
+
+  printBtn.addEventListener('click', () => saveEntry(true));
+  document.getElementById('quickPrintBtn')?.addEventListener('click', () => saveEntry(true));
+  saveBtn.addEventListener('click', () => saveEntry(false));
+  clearBtn.addEventListener('click', () => {
+    inputName.value = ''; inputAge.value = ''; inputGender.value = ''; inputMobile.value = '';
+    setRxIdDisplay(''); modeBanner.style.display = 'none'; patientFormFields.classList.add('is-locked'); patientSelected = false;
+    document.getElementById('enrollMsgBar')?.classList.remove('active'); statusText.textContent = '';
+  });
+
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  inputDate.value = today; previewDate.textContent = `${String(now.getDate()).padStart(2,'0')} ${String(now.getMonth()+1).padStart(2,'0')}   ${String(now.getFullYear()).slice(-2)}`;
+  scaleA4Preview();
+</script>
+</body>
+</html>

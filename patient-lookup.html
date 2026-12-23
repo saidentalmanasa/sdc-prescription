@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shree Sai Dental Clinic — Patient &amp; Prescription Lookup</title>
+<style>
+  :root { --teal: #00565a; --teal-dark: #003d40; --teal-light: #e6f2f2; --bg: #eef4f4; --card: #ffffff; --text: #162426; --muted: #586a6d; --border: #d2e0e1; --border-light: #e6efef; --error: #c93b3b; --success: #18864b; --radius: 14px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+  .main-wrap { max-width: 1320px; width: 100%; margin: 18px auto 32px; padding: 0 20px; flex: 1; }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border-light); border-radius: var(--radius); padding: 14px 16px; }
+  .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+  .stat-value { font-size: 22px; font-weight: 800; color: var(--teal-dark); margin-top: 2px; }
+  .card { background: var(--card); border: 1px solid rgba(0,86,90,0.08); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+  .card-header { padding: 14px 20px; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; }
+  .card-title { font-size: 15.5px; font-weight: 700; color: var(--teal); }
+  .card-body { padding: 18px 20px; }
+  .filters-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+  input, select, textarea { width: 100%; padding: 9px 11px; border: 1.5px solid var(--border); border-radius: 9px; font: inherit; font-size: 13.5px; background: #fbfdfd; min-height: 42px; }
+  .action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); }
+  button.btn { border: 0; border-radius: 9px; padding: 10px 16px; cursor: pointer; font-weight: 700; font-size: 13px; min-height: 42px; }
+  button.btn-primary { background: var(--teal); color: #fff; }
+  button.btn-secondary { background: #e9f0f0; color: #243b3e; }
+  button.btn-outline { background: #fff; color: var(--teal); border: 1.5px solid var(--teal); }
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 960px; }
+  th, td { padding: 11px 13px; text-align: left; border-bottom: 1px solid var(--border-light); }
+  th { background: #f4f9f9; color: var(--teal-dark); font-size: 11px; text-transform: uppercase; }
+  .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(10,29,31,0.56); align-items: center; justify-content: center; padding: 14px; }
+  .modal-backdrop.open { display: flex; }
+  .modal-card { background: var(--card); border-radius: var(--radius); width: 100%; max-width: 560px; overflow: hidden; }
+  .modal-header { padding: 14px 18px; background: var(--teal); color: #fff; display: flex; justify-content: space-between; align-items: center; }
+  .modal-close { background: rgba(255,255,255,0.18); border: 0; color: #fff; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; }
+  .modal-body { padding: 16px 18px; }
+  .modal-footer { padding: 12px 18px; border-top: 1px solid var(--border-light); display: flex; gap: 10px; justify-content: flex-end; }
+  .app-footer { text-align: center; padding: 14px 18px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border-light); background: #fff; }
+  @media (max-width: 1000px) { .filters-grid { grid-template-columns: repeat(2, 1fr); } .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media print { .topbar, #searchCard, .app-footer, #exportCsvBtn, .modal-backdrop { display: none !important; } }
+</style>
+</head>
+<body>
+<div id="clinicHeaderMount" data-print-label="Print Report"></div>
+<script src="./clinic-config.js"></script>
+<script src="./clinic-header.js"></script>
+<script>
+  (function () {
+    const s = window.SDC_HEADER?.getSession?.();
+    if (s && s.token && !window.SDC_HEADER?.isAdminSession?.(s)) {
+      window.location.replace('./prescription.html');
+    }
+  })();
+</script>
+<main class="main-wrap">
+  <section class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Matching Records</div><div class="stat-value" id="statTotal">0</div></div>
+    <div class="stat-card"><div class="stat-label">New Patients</div><div class="stat-value" id="statNew">0</div></div>
+    <div class="stat-card"><div class="stat-label">Old / Follow-Up</div><div class="stat-value" id="statOld">0</div></div>
+    <div class="stat-card"><div class="stat-label">Total Received</div><div class="stat-value" id="statCost">₹0</div></div>
+  </section>
+  <section class="card" id="searchCard">
+    <div class="card-header">
+      <div class="card-title">Search Patient Records</div>
+      <button type="button" class="btn btn-outline" id="exportCsvBtn">Export CSV</button>
+    </div>
+    <div class="card-body">
+      <form id="searchForm" novalidate>
+        <div class="filters-grid">
+          <div><label for="filterRxId">RX ID</label><input type="text" id="filterRxId" placeholder="RX-174555"></div>
+          <div><label for="filterDate">Visit Date</label><input type="date" id="filterDate"></div>
+          <div><label for="filterName">Patient Name</label><input type="text" id="filterName" placeholder="RAMESH"></div>
+          <div><label for="filterMobile">Mobile</label><input type="tel" id="filterMobile" maxlength="10" inputmode="numeric"></div>
+          <div><label for="filterSource">Tab Source</label><select id="filterSource"><option value="ALL">All</option><option value="Patient Database">Patient Database</option><option value="Archive">Archive</option></select></div>
+        </div>
+        <div class="action-bar">
+          <button type="submit" class="btn btn-primary" id="searchBtn">Fetch Records</button>
+          <button type="button" class="btn btn-secondary" id="clearFiltersBtn">Clear Filters</button>
+          <span id="statusText" style="margin-left:auto;font-size:12.5px;font-weight:600;color:var(--muted);">Ready</span>
+        </div>
+      </form>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><div class="card-title">Prescription, Treatment &amp; Cost Ledger</div><div id="lastUpdatedText" style="font-size:12px;color:var(--muted);">No search yet</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Source</th><th>Timestamp</th><th>RX ID</th><th>Patient Name</th><th>Mobile</th><th>Age / Gender</th><th>Type</th><th>Visits</th><th>Treatment</th><th>Total Cost</th><th>Action</th></tr>
+        </thead>
+        <tbody id="resultsBody"><tr><td colspan="11" style="text-align:center;padding:32px;color:var(--muted);">Click <strong>Fetch Records</strong> to load patient entries.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<div class="modal-backdrop" id="updateModal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-header"><h2 style="font-size:15.5px;">Update Patient Record</h2><button type="button" class="modal-close" id="closeModalBtn">&times;</button></div>
+    <form id="updateForm">
+      <div class="modal-body">
+        <div id="modalMeta" style="margin-bottom:10px;font-size:12.5px;font-weight:700;"></div>
+        <div style="margin-bottom:10px;"><label for="editMobileInput">Mobile Number</label><input type="tel" id="editMobileInput" maxlength="10" inputmode="numeric"></div>
+        <div style="margin-bottom:10px;"><label for="totalCostInput">Total Cost Received (₹)</label><input type="number" id="totalCostInput" min="0" step="1"></div>
+        <div><label for="treatmentInput">Treatment Done</label><textarea id="treatmentInput" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" id="cancelModalBtn">Cancel</button><button type="submit" class="btn btn-primary">Save Update</button></div>
+    </form>
+  </div>
+</div>
+<footer class="app-footer"><strong>Shree Sai Dental Clinic, Manasa</strong> &middot; Session-Authenticated Clinic Suite</footer>
+<script>
+  let allRecords = [], filteredRecords = [], activeEdit = null;
+  const resultsBody = document.getElementById('resultsBody'), statusText = document.getElementById('statusText'), updateModal = document.getElementById('updateModal');
+
+  function updateStats(recs) {
+    let n = 0, o = 0, cost = 0;
+    recs.forEach(r => { if (r.patientType === 'NEW') n++; else o++; cost += Number(r.totalCost) || 0; });
+    document.getElementById('statTotal').textContent = recs.length;
+    document.getElementById('statNew').textContent = n;
+    document.getElementById('statOld').textContent = o;
+    document.getElementById('statCost').textContent = '₹' + cost.toLocaleString('en-IN');
+  }
+
+  function renderTable(recs) {
+    filteredRecords = recs; updateStats(recs);
+    if (!recs.length) { resultsBody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:28px;color:var(--muted);">No matching records.</td></tr>'; return; }
+    resultsBody.innerHTML = recs.map((r, i) => `
+      <tr>
+        <td>${r.source}</td><td>${r.timestamp}</td><td><strong>${r.prescriptionId}</strong></td><td>${r.patientName}</td>
+        <td>${r.mobileNumber || '—'}</td><td>${r.ageGender}</td><td>${r.patientType}</td><td>${r.visitCount}</td>
+        <td>${r.treatment || '—'}</td><td>₹${Number(r.totalCost || 0).toLocaleString('en-IN')}</td>
+        <td><button type="button" class="btn btn-secondary" style="min-height:30px;padding:4px 10px;" data-idx="${i}">Update</button></td>
+      </tr>`).join('');
+    resultsBody.querySelectorAll('button[data-idx]').forEach(btn => btn.addEventListener('click', () => {
+      activeEdit = filteredRecords[Number(btn.dataset.idx)];
+      document.getElementById('modalMeta').textContent = `${activeEdit.prescriptionId} — ${activeEdit.patientName}`;
+      document.getElementById('editMobileInput').value = activeEdit.mobileNumber || '';
+      document.getElementById('totalCostInput').value = activeEdit.totalCost || '';
+      document.getElementById('treatmentInput').value = activeEdit.treatment || '';
+      updateModal.classList.add('open');
+    }));
+  }
+
+  document.getElementById('searchForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const session = window.SDC_HEADER?.getSession();
+    if (!session?.token) { window.SDC_HEADER?.requireAuth(); return; }
+    if (!window.SDC_HEADER?.isAdminSession?.(session)) { window.location.replace('./prescription.html'); return; }
+    statusText.textContent = 'Fetching...';
+    const params = new URLSearchParams({
+      action: 'getPrescriptions',
+      authToken: session.token,
+      rxId: document.getElementById('filterRxId').value.trim().toUpperCase(),
+      date: document.getElementById('filterDate').value.trim(),
+      name: document.getElementById('filterName').value.trim(),
+      mobile: document.getElementById('filterMobile').value.trim(),
+      source: document.getElementById('filterSource').value,
+    });
+    const res = await fetch(`${window.SDC_HEADER.getEndpoint()}?${params.toString()}`);
+    const data = JSON.parse(await res.text());
+    if (data.result === 'error') { statusText.textContent = data.message || 'Lookup failed.'; return; }
+    const rows = Array.isArray(data.records) ? data.records : [];
+    allRecords = rows.map(row => ({
+      source: row.source || 'Patient Database',
+      timestamp: row.Timestamp || row.timestamp || '',
+      prescriptionId: row.Prescription_ID || row.prescriptionId || '',
+      patientName: row.Patient_Name || row.patientName || '',
+      mobileNumber: String(row.Mobile_Number || row.mobileNumber || '').replace(/\D/g, '').slice(-10),
+      ageGender: row.Age_Gender || row.ageGender || '',
+      patientType: String(row.Patient_Type || row.patientType || 'NEW').toUpperCase(),
+      visitCount: Number(row.Visit_Count || row.visitCount || 1) || 1,
+      treatment: row.Treatment || row.treatment || '',
+      totalCost: Number(row.Total_Cost || row.totalCost || 0) || 0,
+    }));
+    renderTable(allRecords);
+    document.getElementById('lastUpdatedText').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+    statusText.textContent = `Loaded ${allRecords.length} record(s).`;
+  });
+
+  document.getElementById('updateForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!activeEdit) return;
+    const session = window.SDC_HEADER?.getSession();
+    if (!session?.token) { window.SDC_HEADER?.requireAuth(); return; }
+    if (!window.SDC_HEADER?.isAdminSession?.(session)) { window.location.replace('./prescription.html'); return; }
+    const mob = document.getElementById('editMobileInput').value.replace(/\D/g, '').slice(0, 10);
+    const cost = Number(document.getElementById('totalCostInput').value || 0);
+    const trt = document.getElementById('treatmentInput').value.trim();
+    const res = await fetch(window.SDC_HEADER.getEndpoint(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'updateTreatmentCost',
+        authToken: session.token,
+        target: activeEdit.source,
+        prescriptionId: activeEdit.prescriptionId,
+        timestamp: activeEdit.timestamp,
+        mobileNumber: mob || activeEdit.mobileNumber,
+        treatment: trt,
+        totalCost: cost,
+      }),
+    });
+    const data = JSON.parse(await res.text());
+    if (!data || data.result !== 'success') { alert(data?.message || 'Update failed.'); return; }
+    activeEdit.mobileNumber = mob || activeEdit.mobileNumber;
+    activeEdit.treatment = trt;
+    activeEdit.totalCost = cost;
+    renderTable(allRecords);
+    updateModal.classList.remove('open');
+  });
+
+  document.getElementById('closeModalBtn').addEventListener('click', () => updateModal.classList.remove('open'));
+  document.getElementById('cancelModalBtn').addEventListener('click', () => updateModal.classList.remove('open'));
+  document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+    ['filterRxId', 'filterDate', 'filterName', 'filterMobile'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('filterSource').value = 'ALL';
+    allRecords = []; renderTable([]);
+  });
+  document.getElementById('exportCsvBtn').addEventListener('click', () => {
+    if (!filteredRecords.length) return;
+    const lines = ['Source,Timestamp,Prescription_ID,Patient_Name,Mobile,Age_Gender,Type,Visits,Treatment,Total_Cost'];
+    filteredRecords.forEach(r => lines.push([r.source,r.timestamp,r.prescriptionId,r.patientName,r.mobileNumber,r.ageGender,r.patientType,r.visitCount,r.treatment,r.totalCost].map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(',')));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+    a.download = 'Shree_Sai_Dental_Ledger.csv';
+    a.click();
+  });
+</script>
+</body>
+</html>

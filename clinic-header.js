@@ -1,10 +1,60 @@
 (function () {
-  const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbz1SOe9NK7jtiOaJPmIFYYrUIv-DhxElRB-Q8yX7WAgcoGl0JdhPJ-_xhZ6P-TF6f_AdA/exec';
+  const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxPSKscHW-2IKWpd0m-EUIlrlTgFMquuZMu4gg0tJBd1VQCp9SnQlnEpuKHlWj5y32yDw/exec';
   const SCRIPT_URL_KEY = 'sdc_script_url';
   const LOOKUP_ACTION_KEY = 'sdc_lookup_action';
-  const LOOKUP_PIN_KEY = 'sdc_lookup_pin';
-  const STAFF_PIN_KEY = 'sdc_staff_pin';
-  const ADMIN_PIN_KEY = 'sdc_admin_pin';
+  const AUTH_SESSION_KEY = 'sdc_auth_session';
+
+  function getSession() {
+    try {
+      const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (!s || !s.token || Number(s.expiresAt) <= Date.now()) {
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+        return null;
+      }
+      return s;
+    } catch (_) { return null; }
+  }
+
+  function isAdminSession(session) {
+    return Boolean(session && String(session.role || '').toUpperCase() === 'ADMIN');
+  }
+
+  function canAccessSettings(session) {
+    if (!session) return false;
+    if (isAdminSession(session)) return true;
+    const p = session.permissions || {};
+    return Boolean(p.canSettings || p.canManageUsers);
+  }
+
+  function canManageUsers(session) {
+    if (!session) return false;
+    if (isAdminSession(session)) return true;
+    return Boolean(session.permissions && session.permissions.canManageUsers);
+  }
+
+  function requireAuth() {
+    const path = (window.location.pathname || '').toLowerCase();
+    if (path.endsWith('index.html') || path.endsWith('/') || path === '') return null;
+    const s = getSession();
+    if (!s) {
+      const page = path.split('/').pop() || 'index.html';
+      const safeNext = /^(prescription|receipt|patient-lookup)\.html$/i.test(page) ? page : 'prescription.html';
+      window.location.replace(`./index.html?next=${encodeURIComponent(safeNext)}`);
+      return null;
+    }
+    if (getActivePage() === 'lookup' && !isAdminSession(s)) {
+      window.location.replace('./prescription.html');
+      return null;
+    }
+    return s;
+  }
+
+  function logout() {
+    try { sessionStorage.removeItem(AUTH_SESSION_KEY); } catch (_) {}
+    window.location.replace('./index.html');
+  }
 
   function getActivePage() {
     const path = (window.location.pathname || '').toLowerCase();
@@ -15,46 +65,49 @@
 
   function applyUrlEndpointOverride() {
     try {
-      const qs = new URLSearchParams(window.location.search);
-      const override = (qs.get('endpoint') || qs.get('api') || '').trim();
-      if (/^https:\/\//i.test(override)) {
-        sessionStorage.setItem(SCRIPT_URL_KEY, override);
-      }
+      const override = (new URLSearchParams(window.location.search).get('endpoint') || '').trim();
+      if (/^https:\/\//i.test(override)) sessionStorage.setItem(SCRIPT_URL_KEY, override);
     } catch (_) {}
   }
 
   function ensureEndpointSeeded() {
     try {
       const cur = (sessionStorage.getItem(SCRIPT_URL_KEY) || '').trim();
-      if (!/^https:\/\//i.test(cur)) {
-        sessionStorage.setItem(SCRIPT_URL_KEY, DEFAULT_EXEC_URL);
-      }
-      if (!sessionStorage.getItem(LOOKUP_ACTION_KEY)) {
-        sessionStorage.setItem(LOOKUP_ACTION_KEY, 'getPrescriptions');
-      }
+      if (!/^https:\/\//i.test(cur)) sessionStorage.setItem(SCRIPT_URL_KEY, DEFAULT_EXEC_URL);
+      if (!sessionStorage.getItem(LOOKUP_ACTION_KEY)) sessionStorage.setItem(LOOKUP_ACTION_KEY, 'getPrescriptions');
     } catch (_) {}
   }
 
   function getEndpoint() {
-    try {
-      return (sessionStorage.getItem(SCRIPT_URL_KEY) || DEFAULT_EXEC_URL).trim();
-    } catch (_) {
-      return DEFAULT_EXEC_URL;
-    }
+    try { return (sessionStorage.getItem(SCRIPT_URL_KEY) || DEFAULT_EXEC_URL).trim(); }
+    catch (_) { return DEFAULT_EXEC_URL; }
   }
 
   function getLookupAction() {
-    try {
-      return (sessionStorage.getItem(LOOKUP_ACTION_KEY) || 'getPrescriptions').trim();
-    } catch (_) {
-      return 'getPrescriptions';
-    }
+    try { return (sessionStorage.getItem(LOOKUP_ACTION_KEY) || 'getPrescriptions').trim(); }
+    catch (_) { return 'getPrescriptions'; }
   }
 
   async function parseJsonSafe(res) {
     const text = await res.text();
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 140) || res.statusText}`);
-    try { return JSON.parse(text); } catch (_) { throw new Error('Invalid JSON response from Apps Script.'); }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return JSON.parse(text);
+  }
+
+  function validateNumericPassword(pwd) {
+    return /^\d{4,20}$/.test(String(pwd || ''));
+  }
+
+  function setBtnLoading(btn, isLoading, loadingText, idleText) {
+    if (!btn) return;
+    if (isLoading) {
+      btn.dataset.idleText = btn.textContent;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="sdc-spinner"></span>${loadingText || 'Saving...'}`;
+    } else {
+      btn.disabled = false;
+      btn.textContent = idleText || btn.dataset.idleText || btn.textContent;
+    }
   }
 
   function ensureHeaderStyles() {
@@ -62,476 +115,429 @@
     const style = document.createElement('style');
     style.id = 'sdcCommonHeaderStyle';
     style.textContent = `
-      .topbar {
-        position: sticky; top: 0; z-index: 60;
-        background: linear-gradient(135deg, #00565a 0%, #007075 100%);
-        color: #fff; box-shadow: 0 3px 14px rgba(0, 48, 51, 0.16);
-        padding: 12px 20px;
-      }
-      .topbar-inner {
-        max-width: 1320px; margin: 0 auto;
-        display: flex; align-items: center; justify-content: space-between;
-        gap: 14px; flex-wrap: wrap;
-      }
-      .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
-      .brand-badge {
-        width: 38px; height: 38px; border-radius: 10px;
-        background: rgba(255, 255, 255, 0.18);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        display: grid; place-items: center; flex-shrink: 0;
-      }
-      .brand-badge svg { width: 20px; height: 20px; fill: #fff; }
-      .brand-title { font-size: 16px; font-weight: 700; line-height: 1.2; color: #fff; }
-      .brand-sub { font-size: 11.5px; opacity: 0.88; color: #fff; }
+      .topbar { position: sticky; top: 0; z-index: 60; background: linear-gradient(135deg, #00565a 0%, #007075 100%); color: #fff; box-shadow: 0 3px 14px rgba(0,48,51,0.16); padding: 12px 20px; }
+      .topbar-inner { max-width: 1320px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+      .brand { display: flex; align-items: center; gap: 11px; }
+      .brand-title { font-size: 16px; font-weight: 700; }
+      .brand-sub { font-size: 11.5px; opacity: 0.88; }
       .nav-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .clinic-nav {
-        display: flex; gap: 4px;
-        background: rgba(0, 0, 0, 0.16);
-        padding: 4px; border-radius: 10px;
-      }
-      .clinic-nav a {
-        text-decoration: none; color: rgba(255, 255, 255, 0.92);
-        font-size: 12.5px; font-weight: 600; padding: 7px 14px;
-        border-radius: 7px; white-space: nowrap; transition: all 0.15s ease;
-      }
-      .clinic-nav a:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
-      .clinic-nav a.active { background: #fff; color: #00565a; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
-      .btn-print-top {
-        background: rgba(255, 255, 255, 0.16); color: #fff;
-        border: 1px solid rgba(255, 255, 255, 0.32);
-        padding: 8px 13px; border-radius: 8px; font-size: 12.5px;
-        font-weight: 600; cursor: pointer; white-space: nowrap;
-        transition: background 0.15s ease;
-      }
-      .btn-print-top:hover { background: rgba(255, 255, 255, 0.26); }
-      .btn-icon-top {
-        width: 36px; height: 36px; padding: 0;
-        display: inline-grid; place-items: center;
-      }
-      .btn-icon-top svg { width: 18px; height: 18px; transition: transform 0.25s ease; }
-      .btn-icon-top:hover svg { transform: rotate(45deg); }
-
-      .sdc-modal-backdrop {
-        display: none; position: fixed; inset: 0; z-index: 9999;
-        background: rgba(10, 29, 31, 0.56);
-        align-items: center; justify-content: center; padding: 14px;
-      }
+      .clinic-nav { display: flex; gap: 4px; background: rgba(0,0,0,0.16); padding: 4px; border-radius: 10px; }
+      .clinic-nav a { text-decoration: none; color: rgba(255,255,255,0.92); font-size: 12.5px; font-weight: 600; padding: 7px 14px; border-radius: 7px; }
+      .clinic-nav a.active { background: #fff; color: #00565a; }
+      .btn-print-top { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.32); padding: 8px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+      .sdc-settings-wrap { position: relative; display: inline-block; }
+      .sdc-settings-menu { display: none; position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: #fff; color: #162426; border-radius: 11px; box-shadow: 0 12px 30px rgba(0,0,0,0.22); border: 1px solid #d7e5e6; padding: 6px; z-index: 200; }
+      .sdc-settings-menu.open { display: block; }
+      .sdc-settings-item { width: 100%; background: transparent; border: 0; color: #162426; text-align: left; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+      .sdc-settings-item:hover { background: #eef6f6; color: #00565a; }
+      .sdc-modal-backdrop { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(10,29,31,0.56); align-items: center; justify-content: center; padding: 14px; }
       .sdc-modal-backdrop.open { display: flex; }
-      .sdc-modal-card {
-        position: relative; background: #fff; color: #162426;
-        border-radius: 14px; width: 100%; max-width: 480px;
-        box-shadow: 0 18px 48px rgba(0,0,0,0.25);
-        overflow: hidden; max-height: 92dvh; display: flex; flex-direction: column;
-      }
-      .sdc-modal-header {
-        padding: 14px 18px; background: #00565a; color: #fff;
-        display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
-      }
-      .sdc-modal-close {
-        background: rgba(255,255,255,0.18); border: 0; color: #fff;
-        width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 16px;
-      }
-      .sdc-settings-tabs {
-        display: flex; gap: 6px; padding: 10px 18px 0;
-        border-bottom: 1px solid #e6efef; background: #f8fbfb; flex-shrink: 0;
-      }
-      .sdc-settings-tab {
-        background: transparent; border: 0; border-bottom: 2.5px solid transparent;
-        padding: 9px 14px; font-size: 12.5px; font-weight: 700; color: #586a6d; cursor: pointer;
-      }
-      .sdc-settings-tab.active { color: #00565a; border-bottom-color: #00565a; }
-      .sdc-modal-body { padding: 16px 18px; flex: 1 1 auto; overflow-y: auto; }
-      .sdc-settings-panel { display: none; }
-      .sdc-settings-panel.active { display: block; }
-      .sdc-field { margin-bottom: 10px; }
-      .sdc-field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: #26393c; }
-      .sdc-field input, .sdc-field select {
-        width: 100%; padding: 9px 11px; border: 1.5px solid #d2e0e1;
-        border-radius: 9px; font: inherit; font-size: 13.5px; background: #fbfdfd; color: #162426;
-        min-height: 40px; box-sizing: border-box;
-      }
-      .sdc-field input.err, .sdc-field select.err { border-color: #c93b3b; background: #fef3f2; }
-      .sdc-pin-wrap { position: relative; display: flex; align-items: center; }
-      .sdc-pin-wrap input { padding-right: 56px; }
-      .sdc-pin-toggle {
-        position: absolute; right: 6px; background: transparent; border: 0;
-        color: #586a6d; cursor: pointer; font-size: 11.5px; font-weight: 700; padding: 6px 8px;
-      }
-      .sdc-err-msg { display: none; color: #c93b3b; font-size: 11.5px; font-weight: 600; margin-top: 5px; }
-      .sdc-modal-footer {
-        padding: 12px 0 0; margin-top: 14px; border-top: 1px solid #e6efef;
-        display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;
-      }
-      .sdc-btn {
-        border: 0; border-radius: 9px; padding: 9px 15px; cursor: pointer;
-        font-weight: 700; font-size: 12.5px; min-height: 38px;
-      }
+      .sdc-modal-card { background: #fff; color: #162426; border-radius: 14px; width: 100%; max-width: 470px; overflow: hidden; box-shadow: 0 18px 42px rgba(0,0,0,0.25); }
+      .sdc-modal-header { padding: 14px 18px; background: #00565a; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+      .sdc-modal-close { background: rgba(255,255,255,0.18); border: 0; color: #fff; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 18px; line-height: 1; }
+      .sdc-modal-body { padding: 16px 18px; }
+      .sdc-field { margin-bottom: 12px; }
+      .sdc-field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+      .sdc-field input[type="text"], .sdc-field input[type="password"], .sdc-field select { width: 100%; padding: 9px 11px; border: 1.5px solid #d2e0e1; border-radius: 9px; font-size: 13.5px; background: #fbfdfd; }
+      .sdc-perm-box { background: #f4f9f9; border: 1px solid #d2e0e1; border-radius: 9px; padding: 10px 12px; margin: 12px 0; }
+      .sdc-perm-box label { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; margin: 6px 0; cursor: pointer; }
+      .sdc-modal-footer { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+      .sdc-btn { border: 0; border-radius: 9px; padding: 9px 15px; cursor: pointer; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+      .sdc-btn:disabled { opacity: 0.7; cursor: not-allowed; }
       .sdc-btn-primary { background: #00565a; color: #fff; }
       .sdc-btn-secondary { background: #e9f0f0; color: #243b3e; }
-      .sdc-btn-outline { background: #fff; color: #00565a; border: 1.5px solid #00565a; }
-      .sdc-modal-loading {
-        display: none; position: absolute; inset: 0; background: rgba(255,255,255,0.92);
-        z-index: 20; align-items: center; justify-content: center; flex-direction: column;
-        gap: 10px; font-weight: 700; color: #003d40; font-size: 13px;
-      }
-      .sdc-modal-loading.active { display: flex; }
-      .sdc-spinner {
-        width: 26px; height: 26px; border: 3px solid #e6f2f2;
-        border-top-color: #00565a; border-radius: 50%; animation: sdcSpin 0.75s linear infinite;
-      }
-      @keyframes sdcSpin { to { transform: rotate(360deg); } }
+      .sdc-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: sdc-spin 0.7s linear infinite; display: inline-block; }
+      @keyframes sdc-spin { to { transform: rotate(360deg); } }
       @media print { .topbar, .sdc-modal-backdrop { display: none !important; } }
     `;
     document.head.appendChild(style);
   }
 
-  function ensureSettingsModal() {
-    let backdrop = document.getElementById('sdcCommonSettingsModal');
+  function ensureEndpointModal() {
+    let backdrop = document.getElementById('sdcEndpointModal');
     if (backdrop) return backdrop;
-
     backdrop = document.createElement('div');
-    backdrop.id = 'sdcCommonSettingsModal';
+    backdrop.id = 'sdcEndpointModal';
     backdrop.className = 'sdc-modal-backdrop';
-    backdrop.setAttribute('role', 'dialog');
-    backdrop.setAttribute('aria-modal', 'true');
-    backdrop.setAttribute('aria-labelledby', 'sdcSettingsTitle');
     backdrop.innerHTML = `
       <div class="sdc-modal-card">
-        <div class="sdc-modal-loading" id="sdcSettingsLoading">
-          <div class="sdc-spinner" aria-hidden="true"></div>
-          <span id="sdcSettingsLoadingText">Saving...</span>
-        </div>
         <div class="sdc-modal-header">
-          <h2 id="sdcSettingsTitle" style="font-size:15.5px;margin:0;">Clinic Settings</h2>
-          <button type="button" class="sdc-modal-close" id="sdcCloseSettingsBtn" aria-label="Close">&times;</button>
-        </div>
-        <div class="sdc-settings-tabs" role="tablist">
-          <button type="button" class="sdc-settings-tab active" data-tab="sdcEndpointPanel" role="tab">Endpoint</button>
-          <button type="button" class="sdc-settings-tab" data-tab="sdcPinForm" role="tab">PINs</button>
+          <h2 style="font-size:15.5px;margin:0;">Endpoint Settings</h2>
+          <button type="button" class="sdc-modal-close" id="sdcCloseEpBtn">&times;</button>
         </div>
         <div class="sdc-modal-body">
-          <div class="sdc-settings-panel active" id="sdcEndpointPanel">
-            <div class="sdc-field">
-              <label for="sdcModalScriptUrl">Apps Script Web App URL</label>
-              <input type="text" id="sdcModalScriptUrl" placeholder="https://script.google.com/macros/s/.../exec">
-            </div>
-            <div class="sdc-field">
-              <label for="sdcModalLookupAction">Lookup Action</label>
-              <input type="text" id="sdcModalLookupAction" placeholder="e.g. getPrescriptions">
-            </div>
-            <div class="sdc-field" style="margin-bottom:0;">
-              <label for="sdcEndpointAdminPin">Admin PIN (Optional if not enforced)</label>
-              <div class="sdc-pin-wrap">
-                <input type="password" id="sdcEndpointAdminPin" maxlength="4" inputmode="numeric" placeholder="4-digit Admin PIN" autocomplete="off">
-                <button type="button" class="sdc-pin-toggle" data-target="sdcEndpointAdminPin">Show</button>
-              </div>
-              <div id="sdcEndpointErr" class="sdc-err-msg"></div>
-            </div>
-            <div class="sdc-modal-footer">
-              <button type="button" class="sdc-btn sdc-btn-secondary" id="sdcCancelEndpointBtn">Cancel</button>
-              <button type="button" class="sdc-btn sdc-btn-primary" id="sdcSaveEndpointBtn">Save Endpoint</button>
-            </div>
+          <div class="sdc-field">
+            <label for="sdcModalScriptUrl">Apps Script Web App URL</label>
+            <input type="text" id="sdcModalScriptUrl">
           </div>
-
-          <form class="sdc-settings-panel" id="sdcPinForm" novalidate>
-            <div class="sdc-field">
-              <label for="sdcPinTarget">Target PIN</label>
-              <select id="sdcPinTarget">
-                <option value="STAFF_PIN">Staff PIN (Save / Update)</option>
-                <option value="LOOKUP_PIN">Lookup PIN (Fetch Records)</option>
-              </select>
-            </div>
-            <div class="sdc-field">
-              <label for="sdcAdminPin">Admin PIN (Required)</label>
-              <div class="sdc-pin-wrap">
-                <input type="password" id="sdcAdminPin" maxlength="4" inputmode="numeric" placeholder="4-digit Admin PIN" autocomplete="off">
-                <button type="button" class="sdc-pin-toggle" data-target="sdcAdminPin">Show</button>
-              </div>
-            </div>
-            <div class="sdc-field">
-              <label for="sdcCurStaffPin" id="sdcCurPinLabel">Current Staff PIN (Required)</label>
-              <input type="password" id="sdcCurStaffPin" maxlength="4" inputmode="numeric" placeholder="4 digits" autocomplete="off">
-            </div>
-            <div class="sdc-field" style="margin-bottom:0;">
-              <label for="sdcNewPinVal">New PIN</label>
-              <input type="password" id="sdcNewPinVal" maxlength="4" inputmode="numeric" placeholder="4 digits" autocomplete="off">
-              <div id="sdcPinErr" class="sdc-err-msg"></div>
-            </div>
-            <div class="sdc-modal-footer" style="justify-content:space-between;">
-              <button type="button" class="sdc-btn sdc-btn-outline" id="sdcClearPinsBtn" style="min-height:34px;padding:6px 11px;font-size:12px;">Clear Session PINs</button>
-              <div style="display:flex;gap:8px;">
-                <button type="button" class="sdc-btn sdc-btn-secondary" id="sdcCancelPinBtn">Cancel</button>
-                <button type="submit" class="sdc-btn sdc-btn-primary" id="sdcSavePinBtn">Save PIN</button>
-              </div>
-            </div>
-          </form>
+          <div class="sdc-field">
+            <label for="sdcModalLookupAction">Lookup Action</label>
+            <input type="text" id="sdcModalLookupAction">
+          </div>
+          <div id="sdcEpErr" style="display:none;font-size:12px;font-weight:700;"></div>
+          <div class="sdc-modal-footer">
+            <button type="button" class="sdc-btn sdc-btn-secondary" id="sdcCancelEpBtn">Cancel</button>
+            <button type="button" class="sdc-btn sdc-btn-primary" id="sdcSaveEpBtn">Save</button>
+          </div>
         </div>
-      </div>
-    `;
+      </div>`;
     document.body.appendChild(backdrop);
 
-    const loading = document.getElementById('sdcSettingsLoading');
-    const pinErr = document.getElementById('sdcPinErr');
-    const epErr = document.getElementById('sdcEndpointErr');
+    const close = () => backdrop.classList.remove('open');
+    document.getElementById('sdcCloseEpBtn').addEventListener('click', close);
+    document.getElementById('sdcCancelEpBtn').addEventListener('click', close);
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) close(); });
 
-    function closeModal() {
-      if (loading.classList.contains('active')) return;
-      backdrop.classList.remove('open');
-      pinErr.style.display = 'none';
-      epErr.style.display = 'none';
-      document.getElementById('sdcPinForm').reset();
-    }
-
-    function switchTab(tabId) {
-      backdrop.querySelectorAll('.sdc-settings-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
-      backdrop.querySelectorAll('.sdc-settings-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
-      pinErr.style.display = 'none';
-      epErr.style.display = 'none';
-    }
-
-    function syncCurPin() {
-      const isLookup = document.getElementById('sdcPinTarget').value === 'LOOKUP_PIN';
-      document.getElementById('sdcCurPinLabel').textContent = isLookup
-        ? 'Current Lookup PIN (Required)'
-        : 'Current Staff PIN (Required)';
-      try {
-        const saved = sessionStorage.getItem(isLookup ? LOOKUP_PIN_KEY : STAFF_PIN_KEY);
-        if (saved) document.getElementById('sdcCurStaffPin').value = saved;
-      } catch (_) {}
-    }
-
-    document.getElementById('sdcCloseSettingsBtn').addEventListener('click', closeModal);
-    document.getElementById('sdcCancelEndpointBtn').addEventListener('click', closeModal);
-    document.getElementById('sdcCancelPinBtn').addEventListener('click', closeModal);
-    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
-    backdrop.querySelectorAll('.sdc-settings-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-    document.getElementById('sdcPinTarget').addEventListener('change', syncCurPin);
-
-    backdrop.querySelectorAll('.sdc-pin-toggle').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const inp = document.getElementById(btn.dataset.target);
-        if (!inp) return;
-        const show = inp.type === 'password';
-        inp.type = show ? 'text' : 'password';
-        btn.textContent = show ? 'Hide' : 'Show';
-      });
-    });
-
-    ['sdcEndpointAdminPin', 'sdcAdminPin', 'sdcCurStaffPin', 'sdcNewPinVal'].forEach(id => {
-      const el = document.getElementById(id);
-      el.addEventListener('input', () => {
-        el.value = el.value.replace(/\D/g, '').slice(0, 4);
-        el.classList.remove('err');
-        pinErr.style.display = 'none';
-        epErr.style.display = 'none';
-      });
-    });
-
-    document.getElementById('sdcClearPinsBtn').addEventListener('click', () => {
-      try {
-        sessionStorage.removeItem(ADMIN_PIN_KEY);
-        sessionStorage.removeItem(STAFF_PIN_KEY);
-        sessionStorage.removeItem(LOOKUP_PIN_KEY);
-      } catch (_) {}
-      ['sdcAdminPin', 'sdcCurStaffPin', 'sdcNewPinVal', 'sdcEndpointAdminPin'].forEach(id => {
-        document.getElementById(id).value = '';
-      });
-      pinErr.style.color = '#18864b';
-      pinErr.textContent = 'Session PINs cleared.';
-      pinErr.style.display = 'block';
-    });
-
-    document.getElementById('sdcSaveEndpointBtn').addEventListener('click', async () => {
+    document.getElementById('sdcSaveEpBtn').addEventListener('click', async () => {
+      const saveBtn = document.getElementById('sdcSaveEpBtn');
       const url = document.getElementById('sdcModalScriptUrl').value.trim();
       const act = document.getElementById('sdcModalLookupAction').value.trim() || 'getPrescriptions';
-      const epPinEl = document.getElementById('sdcEndpointAdminPin');
-      const epPin = epPinEl.value.trim();
-      epErr.style.display = 'none';
+      const err = document.getElementById('sdcEpErr');
+      err.style.display = 'none';
       if (!/^https:\/\//i.test(url)) {
-        epErr.textContent = 'Apps Script URL must start with https://';
-        epErr.style.display = 'block';
+        err.style.color = '#c93b3b';
+        err.textContent = 'URL must start with https://';
+        err.style.display = 'block';
         return;
       }
-      if (epPin && !/^\d{4}$/.test(epPin)) {
-        epPinEl.classList.add('err');
-        epErr.textContent = 'Admin PIN must be 4 digits or left blank.';
-        epErr.style.display = 'block';
+      const session = getSession();
+      if (!canAccessSettings(session)) {
+        err.style.color = '#c93b3b';
+        err.textContent = 'Permission denied.';
+        err.style.display = 'block';
         return;
       }
-      loading.classList.add('active');
+      setBtnLoading(saveBtn, true, 'Saving...', 'Save');
       try {
-        const payload = { action: 'updateConfig', config: { scriptUrl: url, lookupAction: act } };
-        if (/^\d{4}$/.test(epPin)) payload.adminPin = epPin;
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ action: 'updateConfig', authToken: session.token, config: { scriptUrl: url, lookupAction: act } }),
         });
         const data = await parseJsonSafe(res);
-        if (!data || data.result !== 'success') throw new Error((data && data.message) || 'Failed to save endpoint.');
+        if (!data || data.result !== 'success') {
+          err.style.color = '#c93b3b';
+          err.textContent = data?.message || 'Save failed.';
+          err.style.display = 'block';
+          return;
+        }
         sessionStorage.setItem(SCRIPT_URL_KEY, url);
         sessionStorage.setItem(LOOKUP_ACTION_KEY, act);
-        sessionStorage.removeItem(ADMIN_PIN_KEY);
-        loading.classList.remove('active');
-        closeModal();
-      } catch (err) {
-        epErr.textContent = err.message || 'Failed to save endpoint.';
-        epErr.style.display = 'block';
+        close();
+      } catch (e) {
+        err.style.color = '#c93b3b';
+        err.textContent = e.message || 'Could not save endpoint settings.';
+        err.style.display = 'block';
       } finally {
-        loading.classList.remove('active');
+        setBtnLoading(saveBtn, false, '', 'Save');
       }
     });
-
-    document.getElementById('sdcPinForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const target = document.getElementById('sdcPinTarget').value;
-      const adminPin = document.getElementById('sdcAdminPin').value.trim();
-      const currentStaffPin = document.getElementById('sdcCurStaffPin').value.trim();
-      const newPin = document.getElementById('sdcNewPinVal').value.trim();
-      pinErr.style.color = '#c93b3b';
-
-      if (!/^\d{4}$/.test(adminPin)) {
-        document.getElementById('sdcAdminPin').classList.add('err');
-        pinErr.textContent = 'Enter a valid 4-digit Admin PIN.';
-        pinErr.style.display = 'block';
-        return;
-      }
-      if (!/^\d{4}$/.test(currentStaffPin)) {
-        document.getElementById('sdcCurStaffPin').classList.add('err');
-        pinErr.textContent = target === 'LOOKUP_PIN' ? 'Enter the current 4-digit Lookup PIN.' : 'Enter the current 4-digit Staff PIN.';
-        pinErr.style.display = 'block';
-        return;
-      }
-      if (!/^\d{4}$/.test(newPin)) {
-        document.getElementById('sdcNewPinVal').classList.add('err');
-        pinErr.textContent = 'Enter a valid 4-digit new PIN.';
-        pinErr.style.display = 'block';
-        return;
-      }
-      const endpoint = getEndpoint();
-      loading.classList.add('active');
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'updatePins', actorRole: 'ADMIN', adminPin, target, currentStaffPin, newPin })
-        });
-        const data = await parseJsonSafe(res);
-        if (!data || data.result !== 'success') throw new Error((data && data.message) || 'PIN update failed.');
-        if (target === 'LOOKUP_PIN') sessionStorage.setItem(LOOKUP_PIN_KEY, newPin);
-        else sessionStorage.removeItem(STAFF_PIN_KEY);
-        sessionStorage.removeItem(ADMIN_PIN_KEY);
-        loading.classList.remove('active');
-        closeModal();
-      } catch (err) {
-        pinErr.textContent = err.message || 'Could not update PIN.';
-        pinErr.style.display = 'block';
-      } finally {
-        loading.classList.remove('active');
-      }
-    });
-
-    backdrop._switchTab = switchTab;
-    backdrop._syncCurPin = syncCurPin;
     return backdrop;
   }
 
-  function openSettingsModal(tabId) {
-    if (typeof window.SDC_HEADER_ON_SETTINGS === 'function') {
-      window.SDC_HEADER_ON_SETTINGS(tabId);
-      return;
-    }
-    const backdrop = ensureSettingsModal();
-    const curUrl = getEndpoint();
-    const curAct = getLookupAction();
-    document.getElementById('sdcModalScriptUrl').value = curUrl;
-    document.getElementById('sdcModalLookupAction').value = curAct;
-    try {
-      const ap = sessionStorage.getItem(ADMIN_PIN_KEY);
-      if (ap) {
-        document.getElementById('sdcAdminPin').value = ap;
-        document.getElementById('sdcEndpointAdminPin').value = ap;
-      }
-    } catch (_) {}
-    backdrop._syncCurPin();
-    backdrop._switchTab(tabId === 'pinForm' ? 'sdcPinForm' : 'sdcEndpointPanel');
-    backdrop.classList.add('open');
+  let cachedUsers = [];
 
-    if (/^https:\/\//i.test(curUrl)) {
-      fetch(`${curUrl}?action=getConfig`).then(parseJsonSafe).then((data) => {
-        if (data && data.result === 'success' && data.config) {
-          const u = String(data.config.scriptUrl ?? data.config.SCRIPT_URL ?? '').trim();
-          const a = String(data.config.lookupAction ?? data.config.LOOKUP_ACTION ?? '').trim();
-          if (u) document.getElementById('sdcModalScriptUrl').value = u;
-          if (a) document.getElementById('sdcModalLookupAction').value = a;
-        }
-      }).catch(() => {});
+  function syncPermissionCheckboxes() {
+    const select = document.getElementById('sdcTargetUserSelect');
+    const permBox = document.getElementById('sdcPermBox');
+    if (!select || !permBox) return;
+    const uname = select.value;
+    const rec = cachedUsers.find(u => u.username === uname);
+    const isTargetAdmin = rec && String(rec.role).toUpperCase() === 'ADMIN';
+    const cbSettings = document.getElementById('sdcPermSettings');
+    const cbUsers = document.getElementById('sdcPermUsers');
+    const savePermBtn = document.getElementById('sdcSavePermBtn');
+    if (cbSettings && cbUsers) {
+      const p = (rec && rec.permissions) || {};
+      cbSettings.checked = isTargetAdmin ? true : Boolean(p.canSettings);
+      cbUsers.checked = isTargetAdmin ? true : Boolean(p.canManageUsers);
+      cbSettings.disabled = isTargetAdmin;
+      cbUsers.disabled = isTargetAdmin;
+      if (savePermBtn) savePermBtn.disabled = isTargetAdmin;
     }
+  }
+
+  function ensureAdminUsersModal() {
+    let backdrop = document.getElementById('sdcUsersModal');
+    if (backdrop) return backdrop;
+    const isAdmin = isAdminSession(getSession());
+    backdrop = document.createElement('div');
+    backdrop.id = 'sdcUsersModal';
+    backdrop.className = 'sdc-modal-backdrop';
+    backdrop.innerHTML = `
+      <div class="sdc-modal-card">
+        <div class="sdc-modal-header">
+          <h2 style="font-size:15.5px;margin:0;">Users, Passwords &amp; Permissions</h2>
+          <button type="button" class="sdc-modal-close" id="sdcCloseUsersBtn">&times;</button>
+        </div>
+        <div class="sdc-modal-body">
+          <div class="sdc-field">
+            <label for="sdcTargetUserSelect">User Account</label>
+            <select id="sdcTargetUserSelect"></select>
+          </div>
+          <div class="sdc-field">
+            <label for="sdcNewPasswordInput">New Password (4-20 digits only)</label>
+            <input type="password" id="sdcNewPasswordInput" inputmode="numeric" maxlength="20" autocomplete="new-password" placeholder="4-20 digits only">
+          </div>
+          <div class="sdc-field">
+            <label for="sdcConfirmPasswordInput">Confirm New Password</label>
+            <input type="password" id="sdcConfirmPasswordInput" inputmode="numeric" maxlength="20" autocomplete="new-password" placeholder="Re-enter digits">
+          </div>
+          ${isAdmin ? `
+          <div class="sdc-perm-box" id="sdcPermBox">
+            <div style="font-size:12px;font-weight:700;margin-bottom:4px;">User Permissions (Admin Only)</div>
+            <label><input type="checkbox" id="sdcPermSettings"> Show Settings / Endpoint</label>
+            <label><input type="checkbox" id="sdcPermUsers"> Allow Users &amp; Passwords</label>
+            <div style="margin-top:8px;">
+              <button type="button" class="sdc-btn sdc-btn-secondary" id="sdcSavePermBtn">Save Permissions</button>
+            </div>
+          </div>` : ''}
+          <div id="sdcUsersMsg" style="display:none;font-size:12px;font-weight:700;margin-bottom:8px;"></div>
+          <div class="sdc-modal-footer">
+            <button type="button" class="sdc-btn sdc-btn-secondary" id="sdcCancelUsersBtn">Close</button>
+            <button type="button" class="sdc-btn sdc-btn-primary" id="sdcSavePasswordBtn">Update Password</button>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(backdrop);
+
+    const close = () => {
+      backdrop.classList.remove('open');
+      document.getElementById('sdcNewPasswordInput').value = '';
+      document.getElementById('sdcConfirmPasswordInput').value = '';
+    };
+    document.getElementById('sdcCloseUsersBtn').addEventListener('click', close);
+    document.getElementById('sdcCancelUsersBtn').addEventListener('click', close);
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) close(); });
+    document.getElementById('sdcTargetUserSelect').addEventListener('change', syncPermissionCheckboxes);
+
+    document.getElementById('sdcSavePermBtn')?.addEventListener('click', async () => {
+      const msgEl = document.getElementById('sdcUsersMsg');
+      const savePermBtn = document.getElementById('sdcSavePermBtn');
+      const session = getSession();
+      const targetUsername = document.getElementById('sdcTargetUserSelect').value;
+      const permissions = {
+        canSettings: Boolean(document.getElementById('sdcPermSettings')?.checked),
+        canManageUsers: Boolean(document.getElementById('sdcPermUsers')?.checked),
+      };
+      msgEl.style.display = 'none';
+      if (!isAdminSession(session) || !targetUsername) return;
+
+      setBtnLoading(savePermBtn, true, 'Saving...', 'Save Permissions');
+      try {
+        const res = await fetch(getEndpoint(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'adminSetUserPermissions', authToken: session.token, targetUsername, permissions }),
+        });
+        const data = await parseJsonSafe(res);
+        if (!data || data.result !== 'success') {
+          msgEl.style.color = '#c93b3b';
+          msgEl.textContent = data?.message || 'Could not update permissions.';
+          msgEl.style.display = 'block';
+          return;
+        }
+        const rec = cachedUsers.find(u => u.username === targetUsername);
+        if (rec) rec.permissions = data.permissions || permissions;
+        msgEl.style.color = '#157a46';
+        msgEl.textContent = data.message || `Permissions updated for ${targetUsername}.`;
+        msgEl.style.display = 'block';
+      } catch (e) {
+        msgEl.style.color = '#c93b3b';
+        msgEl.textContent = e.message || 'Could not save permissions.';
+        msgEl.style.display = 'block';
+      } finally {
+        setBtnLoading(savePermBtn, false, '', 'Save Permissions');
+      }
+    });
+
+    document.getElementById('sdcSavePasswordBtn').addEventListener('click', async () => {
+      const msgEl = document.getElementById('sdcUsersMsg');
+      const saveBtn = document.getElementById('sdcSavePasswordBtn');
+      const session = getSession();
+      const targetUsername = document.getElementById('sdcTargetUserSelect').value;
+      const newPassword = document.getElementById('sdcNewPasswordInput').value;
+      const confirmPassword = document.getElementById('sdcConfirmPasswordInput').value;
+
+      msgEl.style.display = 'none';
+      if (!canManageUsers(session)) {
+        msgEl.style.color = '#c93b3b';
+        msgEl.textContent = 'Permission denied.';
+        msgEl.style.display = 'block';
+        return;
+      }
+      if (!targetUsername) {
+        msgEl.style.color = '#c93b3b';
+        msgEl.textContent = 'Select a user account.';
+        msgEl.style.display = 'block';
+        return;
+      }
+      if (!validateNumericPassword(newPassword)) {
+        msgEl.style.color = '#c93b3b';
+        msgEl.textContent = 'Password must be 4-20 digits only.';
+        msgEl.style.display = 'block';
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        msgEl.style.color = '#c93b3b';
+        msgEl.textContent = 'Passwords do not match.';
+        msgEl.style.display = 'block';
+        return;
+      }
+
+      setBtnLoading(saveBtn, true, 'Updating...', 'Update Password');
+      try {
+        const res = await fetch(getEndpoint(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminSetUserPassword',
+            authToken: session.token,
+            targetUsername,
+            newPassword,
+          }),
+        });
+        const data = await parseJsonSafe(res);
+        if (!data || data.result !== 'success') {
+          msgEl.style.color = '#c93b3b';
+          msgEl.textContent = data?.message || 'Password update failed.';
+          msgEl.style.display = 'block';
+          return;
+        }
+        document.getElementById('sdcNewPasswordInput').value = '';
+        document.getElementById('sdcConfirmPasswordInput').value = '';
+        msgEl.style.color = '#157a46';
+        msgEl.textContent = data.message || `Password updated for ${targetUsername}.`;
+        msgEl.style.display = 'block';
+      } catch (e) {
+        msgEl.style.color = '#c93b3b';
+        msgEl.textContent = e.message || 'Could not update password.';
+        msgEl.style.display = 'block';
+      } finally {
+        setBtnLoading(saveBtn, false, '', 'Update Password');
+      }
+    });
+
+    return backdrop;
+  }
+
+  async function openAdminUsersModal() {
+    const session = getSession();
+    if (!canManageUsers(session)) return;
+    const modal = ensureAdminUsersModal();
+    const select = document.getElementById('sdcTargetUserSelect');
+    const msgEl = document.getElementById('sdcUsersMsg');
+    msgEl.style.display = 'none';
+    select.innerHTML = '<option value="">Loading users...</option>';
+    modal.classList.add('open');
+
+    try {
+      const url = `${getEndpoint()}?action=listUsers&authToken=${encodeURIComponent(session.token)}`;
+      const res = await fetch(url);
+      const data = await parseJsonSafe(res);
+      if (!data || data.result !== 'success' || !Array.isArray(data.users)) {
+        select.innerHTML = '';
+        msgEl.style.color = '#c93b3b';
+        msgEl.textContent = data?.message || 'Failed to load users.';
+        msgEl.style.display = 'block';
+        return;
+      }
+      cachedUsers = data.users;
+      select.innerHTML = cachedUsers.map(u =>
+        `<option value="${String(u.username).replace(/"/g, '&quot;')}">${u.username} (${u.role})</option>`
+      ).join('');
+      syncPermissionCheckboxes();
+    } catch (e) {
+      select.innerHTML = '';
+      msgEl.style.color = '#c93b3b';
+      msgEl.textContent = e.message || 'Could not fetch users.';
+      msgEl.style.display = 'block';
+    }
+  }
+
+  function openEndpointModal() {
+    const m = ensureEndpointModal();
+    document.getElementById('sdcModalScriptUrl').value = getEndpoint();
+    document.getElementById('sdcModalLookupAction').value = getLookupAction();
+    document.getElementById('sdcEpErr').style.display = 'none';
+    m.classList.add('open');
   }
 
   function renderHeader(mount) {
     ensureHeaderStyles();
     const active = getActivePage();
+    const session = getSession();
+    const isAdmin = isAdminSession(session);
+    const showSettings = canAccessSettings(session);
+    const showUsers = canManageUsers(session);
     const showPrintReport = active === 'lookup';
     const printLabel = mount.dataset.printLabel || 'Print Report';
     mount.innerHTML = `
       <header class="topbar">
         <div class="topbar-inner">
           <div class="brand">
-            <div class="brand-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 2C9.2 2 6.5 3.6 5.6 6.2c-.8 2.4-.2 5.4.5 7.9.6 2.2 1.2 5.1 2.2 6.6.4.6 1.2 1.1 1.9.7.6-.4.8-1.4 1-2.5.2-1.2.4-2.4.8-2.4s.6 1.2.8 2.4c.2 1.1.4 2.1 1 2.5.7.4 1.5-.1 1.9-.7 1-1.5 1.6-4.4 2.2-6.6.7-2.5 1.3-5.5.5-7.9C17.5 3.6 14.8 2 12 2z"/></svg>
-            </div>
             <div>
               <div class="brand-title">Shree Sai Dental Clinic</div>
-              <div class="brand-sub">Manasa &middot; Clinic Suite</div>
+              <div class="brand-sub">Manasa &middot; ${session ? `${session.user} (${session.role})` : 'Clinic Suite'}</div>
             </div>
           </div>
           <div class="nav-group">
-            <nav class="clinic-nav" aria-label="Clinic tools">
-              <a href="./index.html" class="${active === 'prescription' ? 'active' : ''}">Prescription Pad</a>
+            <nav class="clinic-nav">
+              <a href="./prescription.html" class="${active === 'prescription' ? 'active' : ''}">Prescription Pad</a>
               <a href="./receipt.html" class="${active === 'receipt' ? 'active' : ''}">Receipt Generator</a>
-              <a href="./Patient-Lookup.html" class="${active === 'lookup' ? 'active' : ''}">Patient Lookup</a>
+              ${isAdmin ? `<a href="./patient-lookup.html" class="${active === 'lookup' ? 'active' : ''}">Patient Lookup</a>` : ''}
             </nav>
-            <div id="sdcHeaderExtras" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;"></div>
             ${showPrintReport ? `<button type="button" class="btn-print-top" id="sdcPrintBtn">${printLabel}</button>` : ''}
-            <button type="button" class="btn-print-top btn-icon-top" id="openSettingsBtn" aria-label="Settings" title="Settings">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-              </svg>
-            </button>
+            ${showSettings ? `
+            <div class="sdc-settings-wrap">
+              <button type="button" class="btn-print-top" id="sdcSettingsBtn" aria-expanded="false" aria-haspopup="true" title="Settings">&#9881; Settings</button>
+              <div class="sdc-settings-menu" id="sdcSettingsMenu" role="menu">
+                ${showUsers ? `<button type="button" class="sdc-settings-item" id="sdcMenuUsersBtn" role="menuitem">Users &amp; Passwords</button>` : ''}
+                <button type="button" class="sdc-settings-item" id="sdcMenuEndpointBtn" role="menuitem">Endpoint</button>
+              </div>
+            </div>` : ''}
+            <button type="button" class="btn-print-top" id="sdcLogoutBtn">Logout</button>
           </div>
         </div>
-      </header>
-    `;
+      </header>`;
 
-    const printBtn = document.getElementById('sdcPrintBtn');
-    if (printBtn) {
-      printBtn.addEventListener('click', () => {
-        if (typeof window.SDC_HEADER_ON_PRINT === 'function') window.SDC_HEADER_ON_PRINT();
-        else window.print();
-      });
-    }
+    const menu = document.getElementById('sdcSettingsMenu');
+    const settingsBtn = document.getElementById('sdcSettingsBtn');
+    const closeMenu = () => {
+      menu?.classList.remove('open');
+      settingsBtn?.setAttribute('aria-expanded', 'false');
+    };
 
-    const settingsBtn = document.getElementById('openSettingsBtn');
-    if (settingsBtn) {
-      settingsBtn.addEventListener('click', () => openSettingsModal('endpointPanel'));
-    }
+    settingsBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = menu?.classList.toggle('open');
+      settingsBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (menu && !menu.contains(e.target) && e.target !== settingsBtn) closeMenu();
+    });
+
+    document.getElementById('sdcPrintBtn')?.addEventListener('click', () => {
+      if (typeof window.SDC_HEADER_ON_PRINT === 'function') window.SDC_HEADER_ON_PRINT();
+      else window.print();
+    });
+    document.getElementById('sdcMenuUsersBtn')?.addEventListener('click', () => {
+      closeMenu();
+      openAdminUsersModal();
+    });
+    document.getElementById('sdcMenuEndpointBtn')?.addEventListener('click', () => {
+      closeMenu();
+      openEndpointModal();
+    });
+    document.getElementById('sdcLogoutBtn')?.addEventListener('click', logout);
   }
 
   applyUrlEndpointOverride();
   ensureEndpointSeeded();
-
+  const activeSession = requireAuth();
   const mount = document.getElementById('clinicHeaderMount');
-  if (mount) renderHeader(mount);
+  if (mount && activeSession) renderHeader(mount);
 
-  window.SDC_HEADER = {
-    DEFAULT_EXEC_URL,
-    SCRIPT_URL_KEY,
-    LOOKUP_ACTION_KEY,
-    openEndpointModal: () => openSettingsModal('endpointPanel'),
-    openSettingsModal,
-    renderHeader,
-    getEndpoint
-  };
+  window.SDC_HEADER = { getEndpoint, getSession, isAdminSession, canAccessSettings, canManageUsers, requireAuth, logout, renderHeader };
 })();

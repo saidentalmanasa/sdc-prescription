@@ -1,168 +1,88 @@
-const PS_SHEET_RX_ACTIVE  = 'Patient Database';
-const PS_SHEET_RX_ARCHIVE = 'Archive';
+var CLINIC_CONFIG = {
+  DEFAULT_STAFF_PIN: "3594",
+  DEFAULT_LOOKUP_PIN: "2025",
+  ADMIN_PIN : "9090",
+  CONFIG_TAB: "Clinic_Config",
+  RX_ACTIVE_TAB: "Patient Database",
+  RX_ARCHIVE_TAB: "Archive",
+  RECEIPT_TAB: "Receipt",
+  DEFAULT_TZ: "Asia/Kolkata",
+  TIMESTAMP_FORMAT: "dd/MMM/yy HH:mm:ss",
+  LOCK_TIMEOUT_MS: 15000
+};
 
-function PS_normalizePhone_(phone) {
-  const digits = String(phone || '').replace(/\D/g, '');
-  return digits.length > 10 ? digits.slice(-10) : digits;
+function getConfigSheet_(ss) {
+  var book = ss || SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = book.getSheetByName(CLINIC_CONFIG.CONFIG_TAB);
+  if (!sheet) {
+    sheet = book.insertSheet(CLINIC_CONFIG.CONFIG_TAB);
+    sheet.appendRow(["Key", "Value", "Updated_At"]);
+    sheet.appendRow(["STAFF_PIN", CLINIC_CONFIG.DEFAULT_STAFF_PIN, ""]);
+    sheet.appendRow(["LOOKUP_PIN", CLINIC_CONFIG.DEFAULT_LOOKUP_PIN, ""]);
+  }
+  return sheet;
 }
 
-function PS_json_(obj, callbackName) {
-  const safeCb = String(callbackName || '').replace(/[^\w$.]/g, '');
-  const body = JSON.stringify(obj);
-  if (safeCb) {
-    return ContentService
-      .createTextOutput(safeCb + '(' + body + ')')
-      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+function getSinglePinFromSheet_(key, fallbackPin) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) return fallbackPin;
+    var sheet = getConfigSheet_(ss);
+    var values = sheet.getDataRange().getValues();
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][0] || "").trim() === key) {
+        var val = String(values[i][1] || "").trim();
+        return val || fallbackPin;
+      }
+    }
+  } catch (e) {}
+  return fallbackPin;
+}
+
+function setSinglePinInSheet_(ss, key, newPin) {
+  var sheet = getConfigSheet_(ss);
+  var values = sheet.getDataRange().getValues();
+  var tz = getClinicTimeZone_(ss);
+  var stamp = Utilities.formatDate(new Date(), tz, CLINIC_CONFIG.TIMESTAMP_FORMAT);
+
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][0] || "").trim() === key) {
+      var cell = sheet.getRange(i + 1, 2);
+      cell.setNumberFormat("@"); // keep leading zeros like 0421
+      sheet.getRange(i + 1, 2, 1, 2).setValues([[String(newPin), stamp]]);
+      return;
+    }
   }
+  var lastRow = sheet.getLastRow() + 1;
+  sheet.getRange(lastRow, 2).setNumberFormat("@");
+  sheet.getRange(lastRow, 1, 1, 3).setValues([[key, String(newPin), stamp]]);
+}
+
+function isValidLookupPin_(pin) {
+  var submitted = String(pin || "").trim();
+  if (!/^\d{4}$/.test(submitted)) return false;
+  return submitted === getSinglePinFromSheet_("LOOKUP_PIN", CLINIC_CONFIG.DEFAULT_LOOKUP_PIN);
+}
+
+function isValidClinicPin_(pin) {
+  var submitted = String(pin || "").trim();
+  if (!/^\d{4}$/.test(submitted)) return false;
+  return submitted === getSinglePinFromSheet_("STAFF_PIN", CLINIC_CONFIG.DEFAULT_STAFF_PIN);
+}
+
+function jsonResponse_(obj) {
   return ContentService
-    .createTextOutput(body)
+    .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function PS_ensureVisitCountHeader_(sheet) {
-  const lastCol = Math.max(sheet.getLastColumn(), 8);
-  const current = String(sheet.getRange(1, 8).getValue() || '').trim();
-  if (!current && lastCol >= 8) {
-    sheet.getRange(1, 8).setValue('Visit_Count');
-  }
+function getClinicTimeZone_(ss) {
+  return (ss && ss.getSpreadsheetTimeZone()) || Session.getScriptTimeZone() || CLINIC_CONFIG.DEFAULT_TZ;
 }
 
-function PS_handleSearchPatients_(e) {
-  const params = (e && e.parameter) || {};
-  const q = String(params.q || '').trim().toLowerCase();
-  const callback = params.callback || '';
-  if (!q) {
-    return PS_json_({ result: 'success', matches: [] }, callback);
-  }
-
-  const qDigits = PS_normalizePhone_(q);
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const seenRx = new Set();
-  const matches = [];
-
-  [PS_SHEET_RX_ACTIVE, PS_SHEET_RX_ARCHIVE].forEach((tabName) => {
-    const sh = ss.getSheetByName(tabName);
-    if (!sh || sh.getLastRow() < 2) return;
-    const lastCol = Math.max(sh.getLastColumn(), 8);
-    const rows = sh.getRange(1, 1, sh.getLastRow(), lastCol).getValues();
-    for (let i = rows.length - 1; i >= 1; i--) {
-      const [ts, rxId, name, ageGender, , patientType, mobile, visitCount] = rows[i];
-      const rxStr = String(rxId || '').trim();
-      const rxKey = rxStr.toUpperCase();
-      const nameStr = String(name || '').trim();
-      const phoneStr = PS_normalizePhone_(mobile);
-
-      const hit =
-        (rxStr && rxKey.includes(q)) ||
-        (qDigits.length >= 4 && phoneStr.includes(qDigits)) ||
-        (q.length >= 2 && nameStr.toLowerCase().includes(q));
-
-      if (hit && rxStr && !seenRx.has(rxKey)) {
-        seenRx.add(rxKey);
-        const parts = String(ageGender || '').split('/');
-        matches.push({
-          rxId: rxStr,
-          fullName: nameStr,
-          phoneNorm: phoneStr,
-          ageGender: String(ageGender || '').trim(),
-          age: (parts[0] || '').trim(),
-          gender: (parts[1] || '').trim(),
-          patientType: String(patientType || ''),
-          lastVisitAt: String(ts || ''),
-          visitCount: Number(visitCount) || 1
-        });
-      }
-    }
-  });
-
-  const sliced = matches.slice(0, 20);
-  const flagged = (typeof attachFlagsToRecords_ === 'function')
-    ? PS_attachMatchFlags_(ss, sliced)
-    : sliced;
-  return PS_json_({ result: 'success', matches: flagged }, callback);
+function checkSheetNow() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  Logger.log(ss ? ss.getUrl() : "NO ACTIVE SHEET");
+  Logger.log(ss ? ss.getSheets().map(function(s) { return s.getName(); }).join(", ") : "");
 }
 
-function PS_syncPatientMasterSafe_(payload, rxId, timestampStr) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const cleanRx = String(rxId || '').trim().toUpperCase();
-    if (!cleanRx) return;
-
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const dbSheet = ss.getSheetByName(PS_SHEET_RX_ACTIVE);
-    if (!dbSheet || dbSheet.getLastRow() < 2) return;
-
-    PS_ensureVisitCountHeader_(dbSheet);
-
-    const lastRow = dbSheet.getLastRow();
-    const lastCol = Math.max(dbSheet.getLastColumn(), 8);
-    const rows = dbSheet.getRange(1, 1, lastRow, lastCol).getValues();
-    const visitType = String((payload && payload.visitType) || '').trim().toUpperCase();
-    const isFollowUp = visitType === 'FOLLOW_UP';
-    const nameStr = String((payload && payload.patientName) || '').trim().toUpperCase();
-
-    const matchingRowIndices = [];
-    let activeMaxCount = 0;
-
-    for (let i = 1; i < rows.length; i++) {
-      const rowRx = String(rows[i][1] || '').trim().toUpperCase();
-      if (rowRx === cleanRx) {
-        matchingRowIndices.push(i + 1);
-        const c = Number(rows[i][7]) || 0;
-        if (c > activeMaxCount) activeMaxCount = c;
-      }
-    }
-
-    if (!matchingRowIndices.length) return;
-
-    // Preserve any higher visit count already recorded in Archive before midnight archiving
-    let archiveMaxCount = 0;
-    const archSheet = ss.getSheetByName(PS_SHEET_RX_ARCHIVE);
-    if (archSheet && archSheet.getLastRow() >= 2) {
-      const archLastCol = Math.max(archSheet.getLastColumn(), 8);
-      const archRows = archSheet.getRange(2, 1, archSheet.getLastRow() - 1, archLastCol).getValues();
-      for (let j = 0; j < archRows.length; j++) {
-        if (String(archRows[j][1] || '').trim().toUpperCase() === cleanRx) {
-          const ac = Number(archRows[j][7]) || 0;
-          if (ac > archiveMaxCount) archiveMaxCount = ac;
-        }
-      }
-    }
-
-    const newVisitCount = Math.max(matchingRowIndices.length, activeMaxCount, archiveMaxCount);
-
-    matchingRowIndices.forEach((rowNum) => {
-      if (nameStr && !isFollowUp) {
-        dbSheet.getRange(rowNum, 3).setValue(nameStr);
-      }
-      dbSheet.getRange(rowNum, 8).setValue(newVisitCount);
-    });
-  } catch (err) {
-    console.error('PS_syncPatientMasterSafe_ failed:', err);
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function PS_attachMatchFlags_(ss, matches) {
-  if (!Array.isArray(matches) || !matches.length) return [];
-  if (typeof attachFlagsToRecords_ !== 'function') {
-    return matches.map(function (m) {
-      return Object.assign({}, m, { flags: Array.isArray(m.flags) ? m.flags : [] });
-    });
-  }
-
-  var activeSheet = ss ? ss.getSheetByName(PS_SHEET_RX_ACTIVE) : null;
-  var enriched = attachFlagsToRecords_(
-    activeSheet,
-    matches.map(function (m) {
-      return Object.assign({}, m, { Prescription_ID: m.rxId });
-    })
-  );
-
-  return matches.map(function (m, idx) {
-    var row = enriched[idx] || {};
-    return Object.assign({}, m, { flags: Array.isArray(row.flags) ? row.flags : [] });
-  });
-}

@@ -1,0 +1,93 @@
+const WA_GRAPH_VERSION = 'v20.0';
+
+function sendWhatsAppEnrollment_(props, phone10, entry) {
+  const phoneNumberId = (props.getProperty('WA_PHONE_NUMBER_ID') || '').trim();
+  const accessToken = (props.getProperty('WA_ACCESS_TOKEN') || '').trim();
+  if (!phoneNumberId || !accessToken) {
+    return { sent: false, status: 'Queued_Background', note: 'WA sender not configured; logged only' };
+  }
+
+  const templateName = (props.getProperty('WA_TEMPLATE_NAME') || 'welcome_clinic').trim();
+  const templateLang = (props.getProperty('WA_TEMPLATE_LANG') || 'en').trim();
+  const url = 'https://graph.facebook.com/' + WA_GRAPH_VERSION + '/' + encodeURIComponent(phoneNumberId) + '/messages';
+
+  const payload = {
+    messaging_product: 'whatsapp',
+    to: '91' + phone10,
+    type: 'template',
+    template: {
+      name: templateName,
+      language: { code: templateLang },
+      components: [{
+        type: 'body',
+        parameters: [
+          { type: 'text', text: String(entry.patientName || 'PATIENT').trim().toUpperCase() },
+          { type: 'text', text: String(entry.rxId || '').trim() || 'NA' }
+        ]
+      }]
+    }
+  };
+
+  try {
+    const res = UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + accessToken },
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+    const code = res.getResponseCode();
+    if (code >= 200 && code < 300) return { sent: true, status: 'Sent', note: 'WA API 200 OK' };
+    return { sent: false, status: 'Failed', note: 'WA API ' + code + ': ' + res.getContentText().slice(0, 140) };
+  } catch (err) {
+    return { sent: false, status: 'Failed', note: 'WA error: ' + err.message };
+  }
+}
+
+function sendWhatsAppTest() {
+  const props = PropertiesService.getScriptProperties();
+  const phoneNumberId = (props.getProperty('WA_PHONE_NUMBER_ID') || '').trim();
+  const token = (props.getProperty('WA_ACCESS_TOKEN') || '').trim();
+  const templateName = (props.getProperty('WA_TEMPLATE_NAME') || 'welcome_clinic').trim();
+  const templateLang = (props.getProperty('WA_TEMPLATE_LANG') || 'en_US').trim();
+  const recipientPhone = '918884735058';
+
+  if (!phoneNumberId || !token) {
+    Logger.log('Missing WA_PHONE_NUMBER_ID or WA_ACCESS_TOKEN in Script Properties.');
+    return;
+  }
+
+  const url = 'https://graph.facebook.com/' + WA_GRAPH_VERSION + '/' + encodeURIComponent(phoneNumberId) + '/messages';
+  const payload = {
+    messaging_product: 'whatsapp',
+    to: recipientPhone,
+    type: 'template',
+    template: {
+      name: templateName,
+      language: { code: templateLang },
+      components: [
+        {
+          type: 'body',
+          parameters: [
+            { type: 'text', text: 'with Dr. Joshi' },
+            { type: 'text', text: '24 Dec 2026 at 11:00 AM' }
+          ]
+        }
+      ]
+    }
+  };
+
+  try {
+    const response = UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + token },
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+    Logger.log('Status: ' + response.getResponseCode());
+    Logger.log('Body: ' + response.getContentText());
+  } catch (err) {
+    Logger.log('Exception: ' + err.message);
+  }
+}

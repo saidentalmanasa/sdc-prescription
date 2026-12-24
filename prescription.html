@@ -278,6 +278,42 @@
     };
   }
 
+  function resetFormAfterPrint(showMessage = true) {
+    inputName.value = '';
+    inputAge.value = '';
+    inputGender.value = '';
+    inputMobile.value = '';
+    searchQuery.value = '';
+    matchList.innerHTML = '';
+    matchList.style.display = 'none';
+    searchStatus.textContent = '';
+
+    setRxIdDisplay('');
+    currentMode = 'NEW';
+    currentVisitType = 'NEW';
+    patientSelected = false;
+
+    modeBanner.style.display = 'none';
+    modeBanner.classList.remove('is-new');
+    patientFormFields.classList.add('is-locked');
+    saveBtn.style.display = 'none';
+    document.getElementById('enrollMsgBar')?.classList.remove('active');
+
+    const d = new Date();
+    const isoToday = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    inputDate.value = isoToday;
+    syncPreviewFromInputs();
+    previewDate.textContent = `${String(d.getDate()).padStart(2, '0')} ${String(d.getMonth() + 1).padStart(2, '0')}   ${String(d.getFullYear()).slice(-2)}`;
+
+    if (showMessage) {
+      statusText.style.color = 'var(--teal)';
+      statusText.textContent = 'Printed & reset for next patient.';
+    } else {
+      statusText.textContent = '';
+    }
+    scaleA4Preview();
+  }
+
   async function searchExistingPatients() {
     const q = searchQuery.value.trim();
     if (!q) {
@@ -411,7 +447,20 @@
       if (shouldPrint) {
         statusText.textContent = 'Saved. Opening A4 print dialog...';
         await new Promise(r => requestAnimationFrame(() => setTimeout(r, 60)));
+
+        let resetDone = false;
+        let timerId = null;
+        const finishPrintReset = () => {
+          if (resetDone) return;
+          resetDone = true;
+          if (timerId) clearTimeout(timerId);
+          window.removeEventListener('afterprint', finishPrintReset);
+          resetFormAfterPrint(true);
+        };
+
+        window.addEventListener('afterprint', finishPrintReset, { once: true });
         window.print();
+        timerId = setTimeout(finishPrintReset, 10000);
       }
     } catch (e) {
       statusText.style.color = 'var(--danger)'; statusText.textContent = e.message || 'Save failed.';
@@ -426,11 +475,7 @@
   printBtn.addEventListener('click', () => saveEntry(true));
   document.getElementById('quickPrintBtn')?.addEventListener('click', () => saveEntry(true));
   saveBtn.addEventListener('click', () => saveEntry(false));
-  clearBtn.addEventListener('click', () => {
-    inputName.value = ''; inputAge.value = ''; inputGender.value = ''; inputMobile.value = '';
-    setRxIdDisplay(''); modeBanner.style.display = 'none'; patientFormFields.classList.add('is-locked'); patientSelected = false;
-    document.getElementById('enrollMsgBar')?.classList.remove('active'); statusText.textContent = '';
-  });
+  clearBtn.addEventListener('click', () => resetFormAfterPrint(false));
 
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;

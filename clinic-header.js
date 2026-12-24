@@ -1,8 +1,21 @@
 (function () {
-  const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxPSKscHW-2IKWpd0m-EUIlrlTgFMquuZMu4gg0tJBd1VQCp9SnQlnEpuKHlWj5y32yDw/exec';
+  const DEFAULT_EXEC_URL = (window.SDC_CONFIG && window.SDC_CONFIG.SCRIPT_URL) || '';
   const SCRIPT_URL_KEY = 'sdc_script_url';
   const LOOKUP_ACTION_KEY = 'sdc_lookup_action';
   const AUTH_SESSION_KEY = 'sdc_auth_session';
+
+  function normalizeUser(val) {
+    return String(val || '').trim().toLowerCase();
+  }
+
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   function getSession() {
     try {
@@ -32,6 +45,10 @@
     if (!session) return false;
     if (isAdminSession(session)) return true;
     return Boolean(session.permissions && session.permissions.canManageUsers);
+  }
+
+  function canAddOrRemoveUsers(session) {
+    return isAdminSession(session);
   }
 
   function requireAuth() {
@@ -110,6 +127,27 @@
     }
   }
 
+  function setModalLoading(barId, isLoading, text, lockIds) {
+    const bar = document.getElementById(barId);
+    if (bar) {
+      bar.classList.toggle('active', Boolean(isLoading));
+      const label = bar.querySelector('.sdc-loading-text');
+      if (label && text) label.textContent = text;
+    }
+    (lockIds || []).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = Boolean(isLoading);
+    });
+  }
+
+  function showUsersMessage(text, isError) {
+    const msgEl = document.getElementById('sdcUsersMsg');
+    if (!msgEl) return;
+    msgEl.style.color = isError ? '#c93b3b' : '#157a46';
+    msgEl.textContent = text;
+    msgEl.style.display = 'block';
+  }
+
   function ensureHeaderStyles() {
     if (document.getElementById('sdcCommonHeaderStyle')) return;
     const style = document.createElement('style');
@@ -132,13 +170,13 @@
       .sdc-settings-item:hover { background: #eef6f6; color: #00565a; }
       .sdc-modal-backdrop { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(10,29,31,0.56); align-items: center; justify-content: center; padding: 14px; }
       .sdc-modal-backdrop.open { display: flex; }
-      .sdc-modal-card { background: #fff; color: #162426; border-radius: 14px; width: 100%; max-width: 470px; overflow: hidden; box-shadow: 0 18px 42px rgba(0,0,0,0.25); }
-      .sdc-modal-header { padding: 14px 18px; background: #00565a; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+      .sdc-modal-card { background: #fff; color: #162426; border-radius: 14px; width: 100%; max-width: 490px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 42px rgba(0,0,0,0.25); }
+      .sdc-modal-header { padding: 14px 18px; background: #00565a; color: #fff; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
       .sdc-modal-close { background: rgba(255,255,255,0.18); border: 0; color: #fff; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 18px; line-height: 1; }
-      .sdc-modal-body { padding: 16px 18px; }
+      .sdc-modal-body { padding: 16px 18px; overflow-y: auto; }
       .sdc-field { margin-bottom: 12px; }
       .sdc-field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
-      .sdc-field input[type="text"], .sdc-field input[type="password"], .sdc-field select { width: 100%; padding: 9px 11px; border: 1.5px solid #d2e0e1; border-radius: 9px; font-size: 13.5px; background: #fbfdfd; }
+      .sdc-field input[type="text"], .sdc-field input[type="password"], .sdc-field select { width: 100%; padding: 9px 11px; border: 1.5px solid #d2e0e1; border-radius: 9px; font-size: 13.5px; background: #fbfdfd; box-sizing: border-box; }
       .sdc-perm-box { background: #f4f9f9; border: 1px solid #d2e0e1; border-radius: 9px; padding: 10px 12px; margin: 12px 0; }
       .sdc-perm-box label { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; margin: 6px 0; cursor: pointer; }
       .sdc-modal-footer { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
@@ -146,6 +184,17 @@
       .sdc-btn:disabled { opacity: 0.7; cursor: not-allowed; }
       .sdc-btn-primary { background: #00565a; color: #fff; }
       .sdc-btn-secondary { background: #e9f0f0; color: #243b3e; }
+      .sdc-btn-danger { background: #b83232; color: #fff; }
+      .sdc-tabs { display: flex; gap: 6px; border-bottom: 1.5px solid #d7e5e6; padding-bottom: 10px; margin-bottom: 12px; }
+      .sdc-tab-btn { flex: 1; border: 1.5px solid #d2e0e1; background: #f4f9f9; color: #243b3e; border-radius: 9px; padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; }
+      .sdc-tab-btn:hover { background: #e8f3f3; }
+      .sdc-tab-btn.active { background: #00565a; color: #fff; border-color: #00565a; }
+      .sdc-tab-panel[hidden] { display: none; }
+      .sdc-loading-bar { display: none; align-items: center; gap: 9px; padding: 10px 12px; margin-bottom: 12px; border-radius: 9px; background: #eef7f7; border: 1px solid #c6e0e2; color: #00565a; font-size: 12.5px; font-weight: 700; }
+      .sdc-loading-bar.active { display: flex; }
+      .sdc-loading-bar .sdc-spinner { border-color: rgba(0,86,90,0.25); border-top-color: #00565a; }
+      .sdc-field-loading { position: relative; }
+      .sdc-field-loading::after { content: ''; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; border: 2px solid rgba(0,86,90,0.25); border-top-color: #00565a; border-radius: 50%; animation: sdc-spin 0.7s linear infinite; pointer-events: none; }
       .sdc-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: sdc-spin 0.7s linear infinite; display: inline-block; }
       @keyframes sdc-spin { to { transform: rotate(360deg); } }
       @media print { .topbar, .sdc-modal-backdrop { display: none !important; } }
@@ -166,6 +215,10 @@
           <button type="button" class="sdc-modal-close" id="sdcCloseEpBtn">&times;</button>
         </div>
         <div class="sdc-modal-body">
+          <div class="sdc-loading-bar" id="sdcEpLoading" role="status" aria-live="polite">
+            <span class="sdc-spinner"></span>
+            <span class="sdc-loading-text">Saving endpoint settings...</span>
+          </div>
           <div class="sdc-field">
             <label for="sdcModalScriptUrl">Apps Script Web App URL</label>
             <input type="text" id="sdcModalScriptUrl">
@@ -207,6 +260,7 @@
         err.style.display = 'block';
         return;
       }
+      setModalLoading('sdcEpLoading', true, 'Saving endpoint settings...', ['sdcModalScriptUrl', 'sdcModalLookupAction', 'sdcCancelEpBtn']);
       setBtnLoading(saveBtn, true, 'Saving...', 'Save');
       try {
         const res = await fetch(url, {
@@ -230,6 +284,7 @@
         err.style.display = 'block';
       } finally {
         setBtnLoading(saveBtn, false, '', 'Save');
+        setModalLoading('sdcEpLoading', false, '', ['sdcModalScriptUrl', 'sdcModalLookupAction', 'sdcCancelEpBtn']);
       }
     });
     return backdrop;
@@ -240,14 +295,17 @@
   function syncPermissionCheckboxes() {
     const select = document.getElementById('sdcTargetUserSelect');
     const permBox = document.getElementById('sdcPermBox');
-    if (!select || !permBox) return;
+    const removeBtn = document.getElementById('sdcRemoveUserBtn');
+    const session = getSession();
+    if (!select) return;
     const uname = select.value;
-    const rec = cachedUsers.find(u => u.username === uname);
+    const rec = cachedUsers.find(u => normalizeUser(u.username) === normalizeUser(uname));
     const isTargetAdmin = rec && String(rec.role).toUpperCase() === 'ADMIN';
+    const isSelf = Boolean(session && normalizeUser(uname) === normalizeUser(session.user || session.username));
     const cbSettings = document.getElementById('sdcPermSettings');
     const cbUsers = document.getElementById('sdcPermUsers');
     const savePermBtn = document.getElementById('sdcSavePermBtn');
-    if (cbSettings && cbUsers) {
+    if (permBox && cbSettings && cbUsers) {
       const p = (rec && rec.permissions) || {};
       cbSettings.checked = isTargetAdmin ? true : Boolean(p.canSettings);
       cbUsers.checked = isTargetAdmin ? true : Boolean(p.canManageUsers);
@@ -255,15 +313,46 @@
       cbUsers.disabled = isTargetAdmin;
       if (savePermBtn) savePermBtn.disabled = isTargetAdmin;
     }
+    if (removeBtn) {
+      removeBtn.disabled = !uname || isSelf || Boolean(rec && String(rec.status || '').toLowerCase() === 'disabled');
+    }
+  }
+
+  function renderUserSelectOptions(selectedUsername) {
+    const select = document.getElementById('sdcTargetUserSelect');
+    if (!select) return;
+    if (!cachedUsers.length) {
+      select.innerHTML = '<option value="">No users found</option>';
+      syncPermissionCheckboxes();
+      return;
+    }
+    const targetNorm = normalizeUser(selectedUsername);
+    select.innerHTML = cachedUsers.map(u => {
+      const status = String(u.status || 'active').toLowerCase();
+      const suffix = status === 'disabled' ? ' [disabled]' : '';
+      const label = `${u.username} (${u.role}${suffix})`;
+      return `<option value="${escapeHtml(u.username)}">${escapeHtml(label)}</option>`;
+    }).join('');
+    if (targetNorm) {
+      const match = cachedUsers.find(u => normalizeUser(u.username) === targetNorm);
+      if (match) select.value = match.username;
+    }
+    syncPermissionCheckboxes();
   }
 
   function ensureAdminUsersModal() {
-    let backdrop = document.getElementById('sdcUsersModal');
-    if (backdrop) return backdrop;
     const isAdmin = isAdminSession(getSession());
+    let backdrop = document.getElementById('sdcUsersModal');
+    if (backdrop && backdrop.dataset.renderedForAdmin !== String(isAdmin)) {
+      backdrop.remove();
+      backdrop = null;
+    }
+    if (backdrop) return backdrop;
+
     backdrop = document.createElement('div');
     backdrop.id = 'sdcUsersModal';
     backdrop.className = 'sdc-modal-backdrop';
+    backdrop.dataset.renderedForAdmin = String(isAdmin);
     backdrop.innerHTML = `
       <div class="sdc-modal-card">
         <div class="sdc-modal-header">
@@ -271,6 +360,10 @@
           <button type="button" class="sdc-modal-close" id="sdcCloseUsersBtn">&times;</button>
         </div>
         <div class="sdc-modal-body">
+          <div class="sdc-loading-bar" id="sdcUsersLoading" role="status" aria-live="polite">
+            <span class="sdc-spinner"></span>
+            <span class="sdc-loading-text">Loading users...</span>
+          </div>
           <div class="sdc-field">
             <label for="sdcTargetUserSelect">User Account</label>
             <select id="sdcTargetUserSelect"></select>
@@ -305,6 +398,8 @@
       backdrop.classList.remove('open');
       document.getElementById('sdcNewPasswordInput').value = '';
       document.getElementById('sdcConfirmPasswordInput').value = '';
+      const newPinEl = document.getElementById('sdcNewUserPin');
+      if (newPinEl) newPinEl.value = '';
     };
     document.getElementById('sdcCloseUsersBtn').addEventListener('click', close);
     document.getElementById('sdcCancelUsersBtn').addEventListener('click', close);
@@ -312,7 +407,6 @@
     document.getElementById('sdcTargetUserSelect').addEventListener('change', syncPermissionCheckboxes);
 
     document.getElementById('sdcSavePermBtn')?.addEventListener('click', async () => {
-      const msgEl = document.getElementById('sdcUsersMsg');
       const savePermBtn = document.getElementById('sdcSavePermBtn');
       const session = getSession();
       const targetUsername = document.getElementById('sdcTargetUserSelect').value;
@@ -320,9 +414,11 @@
         canSettings: Boolean(document.getElementById('sdcPermSettings')?.checked),
         canManageUsers: Boolean(document.getElementById('sdcPermUsers')?.checked),
       };
-      msgEl.style.display = 'none';
+      const msgEl = document.getElementById('sdcUsersMsg');
+      if (msgEl) msgEl.style.display = 'none';
       if (!isAdminSession(session) || !targetUsername) return;
 
+      setModalLoading('sdcUsersLoading', true, 'Saving permissions...', ['sdcTargetUserSelect', 'sdcPermSettings', 'sdcPermUsers', 'sdcSavePasswordBtn', 'sdcCancelUsersBtn']);
       setBtnLoading(savePermBtn, true, 'Saving...', 'Save Permissions');
       try {
         const res = await fetch(getEndpoint(), {
@@ -332,59 +428,150 @@
         });
         const data = await parseJsonSafe(res);
         if (!data || data.result !== 'success') {
-          msgEl.style.color = '#c93b3b';
-          msgEl.textContent = data?.message || 'Could not update permissions.';
-          msgEl.style.display = 'block';
+          showUsersMessage(data?.message || 'Could not update permissions.', true);
           return;
         }
-        const rec = cachedUsers.find(u => u.username === targetUsername);
+        const rec = cachedUsers.find(u => normalizeUser(u.username) === normalizeUser(targetUsername));
         if (rec) rec.permissions = data.permissions || permissions;
-        msgEl.style.color = '#157a46';
-        msgEl.textContent = data.message || `Permissions updated for ${targetUsername}.`;
-        msgEl.style.display = 'block';
+        showUsersMessage(data.message || `Permissions updated for ${targetUsername}.`, false);
       } catch (e) {
-        msgEl.style.color = '#c93b3b';
-        msgEl.textContent = e.message || 'Could not save permissions.';
-        msgEl.style.display = 'block';
+        showUsersMessage(e.message || 'Could not save permissions.', true);
       } finally {
         setBtnLoading(savePermBtn, false, '', 'Save Permissions');
+        setModalLoading('sdcUsersLoading', false, '', ['sdcTargetUserSelect', 'sdcPermSettings', 'sdcPermUsers', 'sdcSavePasswordBtn', 'sdcCancelUsersBtn']);
+        syncPermissionCheckboxes();
+      }
+    });
+
+    document.getElementById('sdcAddUserBtn')?.addEventListener('click', async () => {
+      const addBtn = document.getElementById('sdcAddUserBtn');
+      const session = getSession();
+      const username = (document.getElementById('sdcNewUsername')?.value || '').trim();
+      const role = (document.getElementById('sdcNewUserRole')?.value || 'STAFF').toUpperCase();
+      const password = document.getElementById('sdcNewUserPin')?.value || '';
+      const msgEl = document.getElementById('sdcUsersMsg');
+      if (msgEl) msgEl.style.display = 'none';
+
+      if (!isAdminSession(session)) {
+        showUsersMessage('Admin privileges required.', true);
+        return;
+      }
+      if (!username) {
+        showUsersMessage('Enter a username.', true);
+        return;
+      }
+      if (!validateNumericPassword(password)) {
+        showUsersMessage('Initial PIN must be 4-20 digits only.', true);
+        return;
+      }
+
+      setModalLoading('sdcManageUsersLoading', true, 'Adding user...', ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcNewUsername', 'sdcNewUserRole', 'sdcNewUserPin', 'sdcRemoveUserBtn', 'sdcCancelManageUsersBtn']);
+      setBtnLoading(addBtn, true, 'Adding...', 'Add User');
+      try {
+        const res = await fetch(getEndpoint(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminAddUser',
+            authToken: session.token,
+            username,
+            role,
+            password,
+          }),
+        });
+        const data = await parseJsonSafe(res);
+        if (!data || data.result !== 'success') {
+          showUsersMessage(data?.message || 'Could not add user.', true);
+          return;
+        }
+        document.getElementById('sdcNewUsername').value = '';
+        document.getElementById('sdcNewUserPin').value = '';
+        await refreshUsersList(username);
+        showUsersMessage(data.message || `User ${username} added.`, false);
+      } catch (e) {
+        showUsersMessage(e.message || 'Could not add user.', true);
+      } finally {
+        setBtnLoading(addBtn, false, '', 'Add User');
+        setModalLoading('sdcManageUsersLoading', false, '', ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcNewUsername', 'sdcNewUserRole', 'sdcNewUserPin', 'sdcCancelManageUsersBtn']);
+        syncManageUserSelect();
+      }
+    });
+
+    document.getElementById('sdcRemoveUserBtn')?.addEventListener('click', async () => {
+      const removeBtn = document.getElementById('sdcRemoveUserBtn');
+      const session = getSession();
+      const targetUsername = document.getElementById('sdcTargetUserSelect').value;
+      const msgEl = document.getElementById('sdcUsersMsg');
+      if (msgEl) msgEl.style.display = 'none';
+
+      if (!isAdminSession(session)) {
+        showUsersMessage('Admin privileges required.', true);
+        return;
+      }
+      if (!targetUsername) {
+        showUsersMessage('Select a user account.', true);
+        return;
+      }
+      if (normalizeUser(targetUsername) === normalizeUser(session.user || session.username)) {
+        showUsersMessage('You cannot disable your own active account.', true);
+        return;
+      }
+
+      setModalLoading('sdcManageUsersLoading', true, 'Disabling user...', ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcManageTargetUserSelect', 'sdcAddUserBtn', 'sdcCancelManageUsersBtn']);
+      setBtnLoading(removeBtn, true, 'Disabling...', 'Disable Selected User');
+      try {
+        const res = await fetch(getEndpoint(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminRemoveUser',
+            authToken: session.token,
+            targetUsername,
+          }),
+        });
+        const data = await parseJsonSafe(res);
+        if (!data || data.result !== 'success') {
+          showUsersMessage(data?.message || 'Could not disable user.', true);
+          return;
+        }
+        await refreshUsersList(targetUsername);
+        showUsersMessage(data.message || `Disabled user ${targetUsername}.`, false);
+      } catch (e) {
+        showUsersMessage(e.message || 'Could not disable user.', true);
+      } finally {
+        setBtnLoading(removeBtn, false, '', 'Disable Selected User');
+        setModalLoading('sdcManageUsersLoading', false, '', ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcManageTargetUserSelect', 'sdcAddUserBtn', 'sdcCancelManageUsersBtn']);
+        syncManageUserSelect();
       }
     });
 
     document.getElementById('sdcSavePasswordBtn').addEventListener('click', async () => {
-      const msgEl = document.getElementById('sdcUsersMsg');
       const saveBtn = document.getElementById('sdcSavePasswordBtn');
       const session = getSession();
       const targetUsername = document.getElementById('sdcTargetUserSelect').value;
       const newPassword = document.getElementById('sdcNewPasswordInput').value;
       const confirmPassword = document.getElementById('sdcConfirmPasswordInput').value;
+      const msgEl = document.getElementById('sdcUsersMsg');
+      if (msgEl) msgEl.style.display = 'none';
 
-      msgEl.style.display = 'none';
       if (!canManageUsers(session)) {
-        msgEl.style.color = '#c93b3b';
-        msgEl.textContent = 'Permission denied.';
-        msgEl.style.display = 'block';
+        showUsersMessage('Permission denied.', true);
         return;
       }
       if (!targetUsername) {
-        msgEl.style.color = '#c93b3b';
-        msgEl.textContent = 'Select a user account.';
-        msgEl.style.display = 'block';
+        showUsersMessage('Select a user account.', true);
         return;
       }
       if (!validateNumericPassword(newPassword)) {
-        msgEl.style.color = '#c93b3b';
-        msgEl.textContent = 'Password must be 4-20 digits only.';
-        msgEl.style.display = 'block';
+        showUsersMessage('Password must be 4-20 digits only.', true);
         return;
       }
       if (newPassword !== confirmPassword) {
-        msgEl.style.color = '#c93b3b';
-        msgEl.textContent = 'Passwords do not match.';
-        msgEl.style.display = 'block';
+        showUsersMessage('Passwords do not match.', true);
         return;
       }
 
+      setModalLoading('sdcUsersLoading', true, 'Updating password...', ['sdcTargetUserSelect', 'sdcNewPasswordInput', 'sdcConfirmPasswordInput', 'sdcSavePermBtn', 'sdcCancelUsersBtn']);
       setBtnLoading(saveBtn, true, 'Updating...', 'Update Password');
       try {
         const res = await fetch(getEndpoint(), {
@@ -399,26 +586,50 @@
         });
         const data = await parseJsonSafe(res);
         if (!data || data.result !== 'success') {
-          msgEl.style.color = '#c93b3b';
-          msgEl.textContent = data?.message || 'Password update failed.';
-          msgEl.style.display = 'block';
+          showUsersMessage(data?.message || 'Password update failed.', true);
           return;
         }
         document.getElementById('sdcNewPasswordInput').value = '';
         document.getElementById('sdcConfirmPasswordInput').value = '';
-        msgEl.style.color = '#157a46';
-        msgEl.textContent = data.message || `Password updated for ${targetUsername}.`;
-        msgEl.style.display = 'block';
+        showUsersMessage(data.message || `Password updated for ${targetUsername}.`, false);
       } catch (e) {
-        msgEl.style.color = '#c93b3b';
-        msgEl.textContent = e.message || 'Could not update password.';
-        msgEl.style.display = 'block';
+        showUsersMessage(e.message || 'Could not update password.', true);
       } finally {
         setBtnLoading(saveBtn, false, '', 'Update Password');
+        setModalLoading('sdcUsersLoading', false, '', ['sdcTargetUserSelect', 'sdcNewPasswordInput', 'sdcConfirmPasswordInput', 'sdcSavePermBtn', 'sdcCancelUsersBtn']);
+        syncPermissionCheckboxes();
       }
     });
 
     return backdrop;
+  }
+
+  async function refreshUsersList(preferredUsername, options = {}) {
+    const session = getSession();
+    if (!session) return;
+    const select = document.getElementById('sdcTargetUserSelect');
+    const manageSelect = document.getElementById('sdcManageTargetUserSelect');
+    const barId = options.barId || null;
+    const lockIds = options.lockIds || [];
+    if (barId) setModalLoading(barId, true, options.loadingText || 'Loading users...', lockIds);
+    try {
+      const url = `${getEndpoint()}?action=listUsers&authToken=${encodeURIComponent(session.token)}`;
+      const res = await fetch(url);
+      const data = await parseJsonSafe(res);
+      if (!data || data.result !== 'success' || !Array.isArray(data.users)) {
+        if (select) select.innerHTML = '';
+        if (manageSelect) manageSelect.innerHTML = '';
+        const errText = data?.message || 'Failed to load users.';
+        showUsersMessage(errText, true);
+        showManageUsersMessage(errText, true);
+        return;
+      }
+      cachedUsers = data.users;
+      renderUserSelectOptions(preferredUsername || (select ? select.value : ''));
+      syncManageUserSelect(preferredUsername);
+    } finally {
+      if (barId) setModalLoading(barId, false, '', lockIds);
+    }
   }
 
   async function openAdminUsersModal() {
@@ -427,31 +638,281 @@
     const modal = ensureAdminUsersModal();
     const select = document.getElementById('sdcTargetUserSelect');
     const msgEl = document.getElementById('sdcUsersMsg');
-    msgEl.style.display = 'none';
+    if (msgEl) msgEl.style.display = 'none';
     select.innerHTML = '<option value="">Loading users...</option>';
     modal.classList.add('open');
 
     try {
-      const url = `${getEndpoint()}?action=listUsers&authToken=${encodeURIComponent(session.token)}`;
-      const res = await fetch(url);
-      const data = await parseJsonSafe(res);
-      if (!data || data.result !== 'success' || !Array.isArray(data.users)) {
-        select.innerHTML = '';
-        msgEl.style.color = '#c93b3b';
-        msgEl.textContent = data?.message || 'Failed to load users.';
-        msgEl.style.display = 'block';
-        return;
-      }
-      cachedUsers = data.users;
-      select.innerHTML = cachedUsers.map(u =>
-        `<option value="${String(u.username).replace(/"/g, '&quot;')}">${u.username} (${u.role})</option>`
-      ).join('');
-      syncPermissionCheckboxes();
+      await refreshUsersList(null, {
+        barId: 'sdcUsersLoading',
+        loadingText: 'Loading users...',
+        lockIds: ['sdcTargetUserSelect', 'sdcSavePasswordBtn', 'sdcSavePermBtn', 'sdcCancelUsersBtn']
+      });
     } catch (e) {
       select.innerHTML = '';
-      msgEl.style.color = '#c93b3b';
-      msgEl.textContent = e.message || 'Could not fetch users.';
-      msgEl.style.display = 'block';
+      showUsersMessage(e.message || 'Could not fetch users.', true);
+    }
+  }
+
+  function showManageUsersMessage(text, isError) {
+    const msgEl = document.getElementById('sdcManageUsersMsg');
+    if (!msgEl) return;
+    msgEl.style.color = isError ? '#c93b3b' : '#157a46';
+    msgEl.textContent = text;
+    msgEl.style.display = 'block';
+  }
+
+  function syncManageUserSelect(selectedUsername) {
+    const select = document.getElementById('sdcManageTargetUserSelect');
+    const removeBtn = document.getElementById('sdcRemoveUserBtn');
+    const session = getSession();
+    if (!select) return;
+    if (!cachedUsers.length) {
+      select.innerHTML = '<option value="">No users found</option>';
+      if (removeBtn) removeBtn.disabled = true;
+      return;
+    }
+    const targetNorm = normalizeUser(selectedUsername || select.value);
+    select.innerHTML = cachedUsers.map(u => {
+      const status = String(u.status || 'active').toLowerCase();
+      const suffix = status === 'disabled' ? ' [disabled]' : '';
+      const label = `${u.username} (${u.role}${suffix})`;
+      return `<option value="${escapeHtml(u.username)}">${escapeHtml(label)}</option>`;
+    }).join('');
+    if (targetNorm) {
+      const match = cachedUsers.find(u => normalizeUser(u.username) === targetNorm);
+      if (match) select.value = match.username;
+    }
+    const uname = select.value;
+    const rec = cachedUsers.find(u => normalizeUser(u.username) === normalizeUser(uname));
+    const isSelf = Boolean(session && normalizeUser(uname) === normalizeUser(session.user || session.username));
+    if (removeBtn) {
+      removeBtn.disabled = !uname || isSelf || Boolean(rec && String(rec.status || '').toLowerCase() === 'disabled');
+    }
+  }
+
+  function setManageUsersTab(tabName) {
+    const normalized = tabName === 'remove' ? 'remove' : 'add';
+    const addTab = document.getElementById('sdcTabAddUser');
+    const removeTab = document.getElementById('sdcTabRemoveUser');
+    const addPanel = document.getElementById('sdcPanelAddUser');
+    const removePanel = document.getElementById('sdcPanelRemoveUser');
+    const msgEl = document.getElementById('sdcManageUsersMsg');
+
+    if (addTab) {
+      const active = normalized === 'add';
+      addTab.classList.toggle('active', active);
+      addTab.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+    if (removeTab) {
+      const active = normalized === 'remove';
+      removeTab.classList.toggle('active', active);
+      removeTab.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+    if (addPanel) addPanel.hidden = normalized !== 'add';
+    if (removePanel) removePanel.hidden = normalized !== 'remove';
+    if (msgEl) msgEl.style.display = 'none';
+  }
+
+  function ensureManageUsersModal() {
+    let backdrop = document.getElementById('sdcManageUsersModal');
+    if (backdrop) return backdrop;
+
+    backdrop = document.createElement('div');
+    backdrop.id = 'sdcManageUsersModal';
+    backdrop.className = 'sdc-modal-backdrop';
+    backdrop.innerHTML = `
+      <div class="sdc-modal-card">
+        <div class="sdc-modal-header">
+          <h2 style="font-size:15.5px;margin:0;">Add / Remove Users</h2>
+          <button type="button" class="sdc-modal-close" id="sdcCloseManageUsersBtn">&times;</button>
+        </div>
+        <div class="sdc-modal-body">
+          <div class="sdc-loading-bar" id="sdcManageUsersLoading" role="status" aria-live="polite">
+            <span class="sdc-spinner"></span>
+            <span class="sdc-loading-text">Loading users...</span>
+          </div>
+          <div class="sdc-tabs" role="tablist" aria-label="Manage Users Tabs">
+            <button type="button" class="sdc-tab-btn active" id="sdcTabAddUser" role="tab" aria-selected="true" aria-controls="sdcPanelAddUser">Add User</button>
+            <button type="button" class="sdc-tab-btn" id="sdcTabRemoveUser" role="tab" aria-selected="false" aria-controls="sdcPanelRemoveUser">Remove User</button>
+          </div>
+
+          <div class="sdc-tab-panel" id="sdcPanelAddUser" role="tabpanel" aria-labelledby="sdcTabAddUser">
+            <div class="sdc-perm-box" id="sdcAddUserBox" style="margin-top:0;">
+              <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Add User (Admin Only)</div>
+              <div class="sdc-field">
+                <label for="sdcNewUsername">Username</label>
+                <input type="text" id="sdcNewUsername" autocomplete="off" placeholder="e.g. staff2">
+              </div>
+              <div class="sdc-field">
+                <label for="sdcNewUserRole">Role</label>
+                <select id="sdcNewUserRole">
+                  <option value="STAFF">STAFF</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
+              </div>
+              <div class="sdc-field">
+                <label for="sdcNewUserPin">Initial PIN (4-20 digits)</label>
+                <input type="password" id="sdcNewUserPin" inputmode="numeric" maxlength="20" autocomplete="new-password" placeholder="4-20 digits">
+              </div>
+              <button type="button" class="sdc-btn sdc-btn-primary" id="sdcAddUserBtn">Add User</button>
+            </div>
+          </div>
+
+          <div class="sdc-tab-panel" id="sdcPanelRemoveUser" role="tabpanel" aria-labelledby="sdcTabRemoveUser" hidden>
+            <div class="sdc-perm-box" id="sdcRemoveUserBox" style="margin-top:0;">
+              <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Remove / Disable User (Admin Only)</div>
+              <div class="sdc-field">
+                <label for="sdcManageTargetUserSelect">User Account</label>
+                <select id="sdcManageTargetUserSelect"></select>
+              </div>
+              <button type="button" class="sdc-btn sdc-btn-danger" id="sdcRemoveUserBtn">Disable Selected User</button>
+            </div>
+          </div>
+
+          <div id="sdcManageUsersMsg" style="display:none;font-size:12px;font-weight:700;margin-bottom:8px;"></div>
+          <div class="sdc-modal-footer">
+            <button type="button" class="sdc-btn sdc-btn-secondary" id="sdcCancelManageUsersBtn">Close</button>
+          </div>
+        </div>
+      </div>`;
+    document.body.appendChild(backdrop);
+
+    const close = () => {
+      backdrop.classList.remove('open');
+      const newPinEl = document.getElementById('sdcNewUserPin');
+      if (newPinEl) newPinEl.value = '';
+    };
+    document.getElementById('sdcCloseManageUsersBtn').addEventListener('click', close);
+    document.getElementById('sdcCancelManageUsersBtn').addEventListener('click', close);
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) close(); });
+
+    document.getElementById('sdcTabAddUser').addEventListener('click', () => setManageUsersTab('add'));
+    document.getElementById('sdcTabRemoveUser').addEventListener('click', () => setManageUsersTab('remove'));
+    document.getElementById('sdcManageTargetUserSelect').addEventListener('change', () => syncManageUserSelect());
+
+    document.getElementById('sdcAddUserBtn')?.addEventListener('click', async () => {
+      const addBtn = document.getElementById('sdcAddUserBtn');
+      const session = getSession();
+      const username = (document.getElementById('sdcNewUsername')?.value || '').trim();
+      const role = (document.getElementById('sdcNewUserRole')?.value || 'STAFF').toUpperCase();
+      const password = document.getElementById('sdcNewUserPin')?.value || '';
+      const msgEl = document.getElementById('sdcManageUsersMsg');
+      if (msgEl) msgEl.style.display = 'none';
+
+      if (!canAddOrRemoveUsers(session)) {
+        showManageUsersMessage('Admin privileges required.', true);
+        return;
+      }
+      if (!username) {
+        showManageUsersMessage('Enter a username.', true);
+        return;
+      }
+      if (!validateNumericPassword(password)) {
+        showManageUsersMessage('Initial PIN must be 4-20 digits only.', true);
+        return;
+      }
+
+      setBtnLoading(addBtn, true, 'Adding...', 'Add User');
+      try {
+        const res = await fetch(getEndpoint(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminAddUser',
+            authToken: session.token,
+            username,
+            role,
+            password,
+          }),
+        });
+        const data = await parseJsonSafe(res);
+        if (!data || data.result !== 'success') {
+          showManageUsersMessage(data?.message || 'Could not add user.', true);
+          return;
+        }
+        document.getElementById('sdcNewUsername').value = '';
+        document.getElementById('sdcNewUserPin').value = '';
+        await refreshUsersList(username);
+        syncManageUserSelect(username);
+        showManageUsersMessage(data.message || `User ${username} added.`, false);
+      } catch (e) {
+        showManageUsersMessage(e.message || 'Could not add user.', true);
+      } finally {
+        setBtnLoading(addBtn, false, '', 'Add User');
+      }
+    });
+
+    document.getElementById('sdcRemoveUserBtn')?.addEventListener('click', async () => {
+      const removeBtn = document.getElementById('sdcRemoveUserBtn');
+      const session = getSession();
+      const targetUsername = document.getElementById('sdcManageTargetUserSelect').value;
+      const msgEl = document.getElementById('sdcManageUsersMsg');
+      if (msgEl) msgEl.style.display = 'none';
+
+      if (!canAddOrRemoveUsers(session)) {
+        showManageUsersMessage('Admin privileges required.', true);
+        return;
+      }
+      if (!targetUsername) {
+        showManageUsersMessage('Select a user account.', true);
+        return;
+      }
+      if (normalizeUser(targetUsername) === normalizeUser(session.user || session.username)) {
+        showManageUsersMessage('You cannot disable your own active account.', true);
+        return;
+      }
+
+      setBtnLoading(removeBtn, true, 'Disabling...', 'Disable Selected User');
+      try {
+        const res = await fetch(getEndpoint(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'adminRemoveUser',
+            authToken: session.token,
+            targetUsername,
+          }),
+        });
+        const data = await parseJsonSafe(res);
+        if (!data || data.result !== 'success') {
+          showManageUsersMessage(data?.message || 'Could not disable user.', true);
+          return;
+        }
+        await refreshUsersList(targetUsername);
+        syncManageUserSelect(targetUsername);
+        showManageUsersMessage(data.message || `Disabled user ${targetUsername}.`, false);
+      } catch (e) {
+        showManageUsersMessage(e.message || 'Could not disable user.', true);
+      } finally {
+        setBtnLoading(removeBtn, false, '', 'Disable Selected User');
+      }
+    });
+
+    return backdrop;
+  }
+
+  async function openManageUsersModal() {
+    const session = getSession();
+    if (!canAddOrRemoveUsers(session)) return;
+    const modal = ensureManageUsersModal();
+    setManageUsersTab('add');
+    const select = document.getElementById('sdcManageTargetUserSelect');
+    const msgEl = document.getElementById('sdcManageUsersMsg');
+    if (msgEl) msgEl.style.display = 'none';
+    select.innerHTML = '<option value="">Loading users...</option>';
+    modal.classList.add('open');
+
+    try {
+      await refreshUsersList(null, {
+        barId: 'sdcManageUsersLoading',
+        loadingText: 'Loading users...',
+        lockIds: ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcManageTargetUserSelect', 'sdcAddUserBtn', 'sdcRemoveUserBtn', 'sdcCancelManageUsersBtn']
+      });
+      syncManageUserSelect();
+    } catch (e) {
+      select.innerHTML = '';
+      showManageUsersMessage(e.message || 'Could not fetch users.', true);
     }
   }
 
@@ -470,6 +931,7 @@
     const isAdmin = isAdminSession(session);
     const showSettings = canAccessSettings(session);
     const showUsers = canManageUsers(session);
+    const showAddRemoveUsers = canAddOrRemoveUsers(session);
     const showPrintReport = active === 'lookup';
     const printLabel = mount.dataset.printLabel || 'Print Report';
     mount.innerHTML = `
@@ -478,7 +940,7 @@
           <div class="brand">
             <div>
               <div class="brand-title">Shree Sai Dental Clinic</div>
-              <div class="brand-sub">Manasa &middot; ${session ? `${session.user} (${session.role})` : 'Clinic Suite'}</div>
+              <div class="brand-sub">Manasa &middot; ${session ? `${escapeHtml(session.user)} (${escapeHtml(session.role)})` : 'Clinic Suite'}</div>
             </div>
           </div>
           <div class="nav-group">
@@ -487,12 +949,13 @@
               <a href="./receipt.html" class="${active === 'receipt' ? 'active' : ''}">Receipt Generator</a>
               ${isAdmin ? `<a href="./patient-lookup.html" class="${active === 'lookup' ? 'active' : ''}">Patient Lookup</a>` : ''}
             </nav>
-            ${showPrintReport ? `<button type="button" class="btn-print-top" id="sdcPrintBtn">${printLabel}</button>` : ''}
+            ${showPrintReport ? `<button type="button" class="btn-print-top" id="sdcPrintBtn">${escapeHtml(printLabel)}</button>` : ''}
             ${showSettings ? `
             <div class="sdc-settings-wrap">
               <button type="button" class="btn-print-top" id="sdcSettingsBtn" aria-expanded="false" aria-haspopup="true" title="Settings">&#9881; Settings</button>
               <div class="sdc-settings-menu" id="sdcSettingsMenu" role="menu">
                 ${showUsers ? `<button type="button" class="sdc-settings-item" id="sdcMenuUsersBtn" role="menuitem">Users &amp; Passwords</button>` : ''}
+                ${showAddRemoveUsers ? `<button type="button" class="sdc-settings-item" id="sdcMenuAddRemoveUsersBtn" role="menuitem">Add / Remove Users</button>` : ''}
                 <button type="button" class="sdc-settings-item" id="sdcMenuEndpointBtn" role="menuitem">Endpoint</button>
               </div>
             </div>` : ''}
@@ -526,6 +989,10 @@
       closeMenu();
       openAdminUsersModal();
     });
+    document.getElementById('sdcMenuAddRemoveUsersBtn')?.addEventListener('click', () => {
+      closeMenu();
+      openManageUsersModal();
+    });
     document.getElementById('sdcMenuEndpointBtn')?.addEventListener('click', () => {
       closeMenu();
       openEndpointModal();
@@ -539,5 +1006,5 @@
   const mount = document.getElementById('clinicHeaderMount');
   if (mount && activeSession) renderHeader(mount);
 
-  window.SDC_HEADER = { getEndpoint, getSession, isAdminSession, canAccessSettings, canManageUsers, requireAuth, logout, renderHeader };
+  window.SDC_HEADER = { getEndpoint, getSession, isAdminSession, canAccessSettings, canManageUsers, canAddOrRemoveUsers, requireAuth, logout, renderHeader };
 })();

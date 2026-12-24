@@ -1,7 +1,7 @@
 (function () {
   // Bootstrapper: reads SCRIPT_URL from Clinic_Config sheet via a lightweight public/bootstrap action
   // or falls back to the initial deployment URL if no sheet override is returned.
-  const BOOTSTRAP_URL = 'https://script.google.com/macros/s/AKfycbxPSKscHW-2IKWpd0m-EUIlrlTgFMquuZMu4gg0tJBd1VQCp9SnQlnEpuKHlWj5y32yDw/exec';
+  const BOOTSTRAP_URL = 'https://script.google.com/macros/s/AKfycbz0YlOJzLhQgYayEXDu_oFGLwZTS6GBVQ5u7an3ckck6lGU8r4r-6D1mTwaLLNjbBbBBg/exec';
 
   window.SDC_CONFIG = Object.freeze({
     BOOTSTRAP_URL: BOOTSTRAP_URL,

@@ -115,11 +115,68 @@
     .actions { grid-template-columns: 1fr; }
   }
  
-  @media print {
+ @media print {
   @page { size: A4 portrait; margin: 0; }
-  .a4-page { transform: none !important; width: 210mm !important; height: 297mm !important; overflow: hidden !important; }
-  .name-item { left: 114mm !important; right: auto !important; width: 58mm !important; max-width: 58mm !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .age-gender-item { right: 12mm !important; left: auto !important; width: auto !important; white-space: nowrap; }
+  html, body {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    overflow: hidden !important;
+  }
+  .topbar,
+  .panel,
+  .preview-header,
+  .app-footer,
+  .sdc-modal-backdrop {
+    display: none !important;
+  }
+  .app {
+    display: block !important;
+    max-width: none !important;
+    width: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .preview-card {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #fff !important;
+  }
+  .preview-wrapper {
+    display: block !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    overflow: hidden !important;
+  }
+  .a4-page {
+    position: relative !important;
+    transform: none !important;
+    border: 0 !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    overflow: hidden !important;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  .name-item {
+    left: 114mm !important;
+    right: auto !important;
+    width: 58mm !important;
+    max-width: 58mm !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .age-gender-item {
+    right: 12mm !important;
+    left: auto !important;
+    width: auto !important;
+    white-space: nowrap;
+  }
 }
 </style>
 </head>

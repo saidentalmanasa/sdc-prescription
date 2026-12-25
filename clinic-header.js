@@ -327,12 +327,7 @@
       return;
     }
     const targetNorm = normalizeUser(selectedUsername);
-    select.innerHTML = cachedUsers.map(u => {
-      const status = String(u.status || 'active').toLowerCase();
-      const suffix = status === 'disabled' ? ' [disabled]' : '';
-      const label = `${u.username} (${u.role}${suffix})`;
-      return `<option value="${escapeHtml(u.username)}">${escapeHtml(label)}</option>`;
-    }).join('');
+	select.innerHTML = buildUserOptionHtml(cachedUsers);
     if (targetNorm) {
       const match = cachedUsers.find(u => normalizeUser(u.username) === targetNorm);
       if (match) select.value = match.username;
@@ -443,107 +438,7 @@
       }
     });
 
-    document.getElementById('sdcAddUserBtn')?.addEventListener('click', async () => {
-      const addBtn = document.getElementById('sdcAddUserBtn');
-      const session = getSession();
-      const username = (document.getElementById('sdcNewUsername')?.value || '').trim();
-      const role = (document.getElementById('sdcNewUserRole')?.value || 'STAFF').toUpperCase();
-      const password = document.getElementById('sdcNewUserPin')?.value || '';
-      const msgEl = document.getElementById('sdcUsersMsg');
-      if (msgEl) msgEl.style.display = 'none';
-
-      if (!isAdminSession(session)) {
-        showUsersMessage('Admin privileges required.', true);
-        return;
-      }
-      if (!username) {
-        showUsersMessage('Enter a username.', true);
-        return;
-      }
-      if (!validateNumericPassword(password)) {
-        showUsersMessage('Initial PIN must be 4-20 digits only.', true);
-        return;
-      }
-
-      setModalLoading('sdcManageUsersLoading', true, 'Adding user...', ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcNewUsername', 'sdcNewUserRole', 'sdcNewUserPin', 'sdcRemoveUserBtn', 'sdcCancelManageUsersBtn']);
-      setBtnLoading(addBtn, true, 'Adding...', 'Add User');
-      try {
-        const res = await fetch(getEndpoint(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'adminAddUser',
-            authToken: session.token,
-            username,
-            role,
-            password,
-          }),
-        });
-        const data = await parseJsonSafe(res);
-        if (!data || data.result !== 'success') {
-          showUsersMessage(data?.message || 'Could not add user.', true);
-          return;
-        }
-        document.getElementById('sdcNewUsername').value = '';
-        document.getElementById('sdcNewUserPin').value = '';
-        await refreshUsersList(username);
-        showUsersMessage(data.message || `User ${username} added.`, false);
-      } catch (e) {
-        showUsersMessage(e.message || 'Could not add user.', true);
-      } finally {
-        setBtnLoading(addBtn, false, '', 'Add User');
-        setModalLoading('sdcManageUsersLoading', false, '', ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcNewUsername', 'sdcNewUserRole', 'sdcNewUserPin', 'sdcCancelManageUsersBtn']);
-        syncManageUserSelect();
-      }
-    });
-
-    document.getElementById('sdcRemoveUserBtn')?.addEventListener('click', async () => {
-      const removeBtn = document.getElementById('sdcRemoveUserBtn');
-      const session = getSession();
-      const targetUsername = document.getElementById('sdcTargetUserSelect').value;
-      const msgEl = document.getElementById('sdcUsersMsg');
-      if (msgEl) msgEl.style.display = 'none';
-
-      if (!isAdminSession(session)) {
-        showUsersMessage('Admin privileges required.', true);
-        return;
-      }
-      if (!targetUsername) {
-        showUsersMessage('Select a user account.', true);
-        return;
-      }
-      if (normalizeUser(targetUsername) === normalizeUser(session.user || session.username)) {
-        showUsersMessage('You cannot disable your own active account.', true);
-        return;
-      }
-
-      setModalLoading('sdcManageUsersLoading', true, 'Disabling user...', ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcManageTargetUserSelect', 'sdcAddUserBtn', 'sdcCancelManageUsersBtn']);
-      setBtnLoading(removeBtn, true, 'Disabling...', 'Disable Selected User');
-      try {
-        const res = await fetch(getEndpoint(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'adminRemoveUser',
-            authToken: session.token,
-            targetUsername,
-          }),
-        });
-        const data = await parseJsonSafe(res);
-        if (!data || data.result !== 'success') {
-          showUsersMessage(data?.message || 'Could not disable user.', true);
-          return;
-        }
-        await refreshUsersList(targetUsername);
-        showUsersMessage(data.message || `Disabled user ${targetUsername}.`, false);
-      } catch (e) {
-        showUsersMessage(e.message || 'Could not disable user.', true);
-      } finally {
-        setBtnLoading(removeBtn, false, '', 'Disable Selected User');
-        setModalLoading('sdcManageUsersLoading', false, '', ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcManageTargetUserSelect', 'sdcAddUserBtn', 'sdcCancelManageUsersBtn']);
-        syncManageUserSelect();
-      }
-    });
+   
 
     document.getElementById('sdcSavePasswordBtn').addEventListener('click', async () => {
       const saveBtn = document.getElementById('sdcSavePasswordBtn');
@@ -673,12 +568,8 @@
       return;
     }
     const targetNorm = normalizeUser(selectedUsername || select.value);
-    select.innerHTML = cachedUsers.map(u => {
-      const status = String(u.status || 'active').toLowerCase();
-      const suffix = status === 'disabled' ? ' [disabled]' : '';
-      const label = `${u.username} (${u.role}${suffix})`;
-      return `<option value="${escapeHtml(u.username)}">${escapeHtml(label)}</option>`;
-    }).join('');
+	select.innerHTML = buildUserOptionHtml(cachedUsers);
+    
     if (targetNorm) {
       const match = cachedUsers.find(u => normalizeUser(u.username) === targetNorm);
       if (match) select.value = match.username;
@@ -713,6 +604,15 @@
     if (removePanel) removePanel.hidden = normalized !== 'remove';
     if (msgEl) msgEl.style.display = 'none';
   }
+  
+  function buildUserOptionHtml(users) {
+  return users.map(u => {
+    const status = String(u.status || 'active').toLowerCase();
+    const suffix = status === 'disabled' ? ' [disabled]' : '';
+    const label = `${u.username} (${u.role}${suffix})`;
+    return `<option value="${escapeHtml(u.username)}">${escapeHtml(label)}</option>`;
+  }).join('');
+}
 
   function ensureManageUsersModal() {
     let backdrop = document.getElementById('sdcManageUsersModal');

@@ -114,15 +114,13 @@
     .btn-search { width: 100%; }
     .actions { grid-template-columns: 1fr; }
   }
+ 
   @media print {
-    @page { size: A4 portrait; margin: 0; }
-    body { background: #fff !important; }
-    .topbar, .panel, .preview-header, .enroll-msg-bar { display: none !important; }
-    .app { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
-    .preview-card { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: #fff !important; }
-    .preview-wrapper { height: auto !important; overflow: visible !important; display: block !important; }
-    .a4-page { transform: none !important; border: 0 !important; width: 210mm !important; height: 297mm !important; margin: 0 auto !important; }
-  }
+  @page { size: A4 portrait; margin: 0; }
+  .a4-page { transform: none !important; width: 210mm !important; height: 297mm !important; overflow: hidden !important; }
+  .name-item { left: 114mm !important; right: auto !important; width: 58mm !important; max-width: 58mm !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .age-gender-item { right: 12mm !important; left: auto !important; width: auto !important; white-space: nowrap; }
+}
 </style>
 </head>
 <body>
@@ -434,7 +432,11 @@
       const res = await fetch(window.SDC_HEADER.getEndpoint(), {
         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload),
       });
-      const data = JSON.parse(await res.text());
+	  const rawText = await res.text();
+		if (!res.ok) {
+		  throw new Error(`Save failed (${res.status}): ${rawText.slice(0, 120)}`);
+		}
+		const data = JSON.parse(rawText);
       if (!data || data.result !== 'success') throw new Error(data?.message || 'Save failed');
       statusText.style.color = 'var(--success)'; statusText.textContent = 'Saved successfully.';
       const digits = inputMobile.value.replace(/\D/g, '');
@@ -449,18 +451,19 @@
         await new Promise(r => requestAnimationFrame(() => setTimeout(r, 60)));
 
         let resetDone = false;
-        let timerId = null;
+       //  let timerId = null;
         const finishPrintReset = () => {
           if (resetDone) return;
           resetDone = true;
-          if (timerId) clearTimeout(timerId);
+        //  if (timerId) clearTimeout(timerId);
           window.removeEventListener('afterprint', finishPrintReset);
           resetFormAfterPrint(true);
         };
 
         window.addEventListener('afterprint', finishPrintReset, { once: true });
+		syncPreviewFromInputs();
         window.print();
-        timerId = setTimeout(finishPrintReset, 10000);
+       // timerId = setTimeout(finishPrintReset, 10000);
       }
     } catch (e) {
       statusText.style.color = 'var(--danger)'; statusText.textContent = e.message || 'Save failed.';

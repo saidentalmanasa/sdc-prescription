@@ -25,9 +25,11 @@
       const data = await res.json();
       const sheetUrl = String((data && (data.value || data.scriptUrl)) || '').trim();
       if (/^https:\/\//i.test(sheetUrl)) {
-        sessionStorage.setItem('sdc_script_url', sheetUrl);
-        return sheetUrl;
-      }
+		  try {
+			sessionStorage.setItem('sdc_script_url', sheetUrl);
+		  } catch (_) {}
+		  return sheetUrl;
+		}
     } catch (_) {}
     return null;
   };

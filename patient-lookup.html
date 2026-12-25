@@ -52,6 +52,7 @@
       window.location.replace('./prescription.html');
     }
   })();
+
 </script>
 <main class="main-wrap">
   <section class="stats-grid">
@@ -121,17 +122,35 @@
     document.getElementById('statOld').textContent = o;
     document.getElementById('statCost').textContent = '₹' + cost.toLocaleString('en-IN');
   }
-
+	function escapeHtml_(val) {
+	  return String(val ?? '')
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;')
+		.replace(/'/g, '&#39;');
+	}
   function renderTable(recs) {
-    filteredRecords = recs; updateStats(recs);
-    if (!recs.length) { resultsBody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:28px;color:var(--muted);">No matching records.</td></tr>'; return; }
-    resultsBody.innerHTML = recs.map((r, i) => `
-      <tr>
-        <td>${r.source}</td><td>${r.timestamp}</td><td><strong>${r.prescriptionId}</strong></td><td>${r.patientName}</td>
-        <td>${r.mobileNumber || '—'}</td><td>${r.ageGender}</td><td>${r.patientType}</td><td>${r.visitCount}</td>
-        <td>${r.treatment || '—'}</td><td>₹${Number(r.totalCost || 0).toLocaleString('en-IN')}</td>
-        <td><button type="button" class="btn btn-secondary" style="min-height:30px;padding:4px 10px;" data-idx="${i}">Update</button></td>
-      </tr>`).join('');
+    filteredRecords = recs;
+	  updateStats(recs);
+	  if (!recs.length) {
+		resultsBody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:28px;color:var(--muted);">No matching records.</td></tr>';
+		return;
+	  }
+	  resultsBody.innerHTML = recs.map((r, i) => `
+		<tr>
+		  <td>${escapeHtml_(r.source)}</td>
+		  <td>${escapeHtml_(r.timestamp)}</td>
+		  <td><strong>${escapeHtml_(r.prescriptionId)}</strong></td>
+		  <td>${escapeHtml_(r.patientName)}</td>
+		  <td>${escapeHtml_(r.mobileNumber || '—')}</td>
+		  <td>${escapeHtml_(r.ageGender)}</td>
+		  <td>${escapeHtml_(r.patientType)}</td>
+		  <td>${escapeHtml_(r.visitCount)}</td>
+		  <td>${escapeHtml_(r.treatment || '—')}</td>
+		  <td>₹${Number(r.totalCost || 0).toLocaleString('en-IN')}</td>
+		  <td><button type="button" class="btn btn-secondary" style="min-height:30px;padding:4px 10px;" data-idx="${i}">Update</button></td>
+		</tr>`).join('');
     resultsBody.querySelectorAll('button[data-idx]').forEach(btn => btn.addEventListener('click', () => {
       activeEdit = filteredRecords[Number(btn.dataset.idx)];
       document.getElementById('modalMeta').textContent = `${activeEdit.prescriptionId} — ${activeEdit.patientName}`;
@@ -142,11 +161,12 @@
     }));
   }
 
-  document.getElementById('searchForm').addEventListener('submit', async (e) => {
+	document.getElementById('searchForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const session = window.SDC_HEADER?.getSession();
     if (!session?.token) { window.SDC_HEADER?.requireAuth(); return; }
     if (!window.SDC_HEADER?.isAdminSession?.(session)) { window.location.replace('./prescription.html'); return; }
+    statusText.style.color = 'var(--muted)';
     statusText.textContent = 'Fetching...';
     const params = new URLSearchParams({
       action: 'getPrescriptions',
@@ -157,25 +177,37 @@
       mobile: document.getElementById('filterMobile').value.trim(),
       source: document.getElementById('filterSource').value,
     });
-    const res = await fetch(`${window.SDC_HEADER.getEndpoint()}?${params.toString()}`);
-    const data = JSON.parse(await res.text());
-    if (data.result === 'error') { statusText.textContent = data.message || 'Lookup failed.'; return; }
-    const rows = Array.isArray(data.records) ? data.records : [];
-    allRecords = rows.map(row => ({
-      source: row.source || 'Patient Database',
-      timestamp: row.Timestamp || row.timestamp || '',
-      prescriptionId: row.Prescription_ID || row.prescriptionId || '',
-      patientName: row.Patient_Name || row.patientName || '',
-      mobileNumber: String(row.Mobile_Number || row.mobileNumber || '').replace(/\D/g, '').slice(-10),
-      ageGender: row.Age_Gender || row.ageGender || '',
-      patientType: String(row.Patient_Type || row.patientType || 'NEW').toUpperCase(),
-      visitCount: Number(row.Visit_Count || row.visitCount || 1) || 1,
-      treatment: row.Treatment || row.treatment || '',
-      totalCost: Number(row.Total_Cost || row.totalCost || 0) || 0,
-    }));
-    renderTable(allRecords);
-    document.getElementById('lastUpdatedText').textContent = 'Updated: ' + new Date().toLocaleTimeString();
-    statusText.textContent = `Loaded ${allRecords.length} record(s).`;
+    try {
+      const res = await fetch(`${window.SDC_HEADER.getEndpoint()}?${params.toString()}`);
+      const raw = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = JSON.parse(raw);
+      if (data.result === 'error') {
+        statusText.style.color = 'var(--error)';
+        statusText.textContent = data.message || 'Lookup failed.';
+        return;
+      }
+      const rows = Array.isArray(data.records) ? data.records : [];
+      allRecords = rows.map(row => ({
+        source: row.source || 'Patient Database',
+        timestamp: row.Timestamp || row.timestamp || '',
+        prescriptionId: row.Prescription_ID || row.prescriptionId || '',
+        patientName: row.Patient_Name || row.patientName || '',
+        mobileNumber: String(row.Mobile_Number || row.mobileNumber || '').replace(/\D/g, '').slice(-10),
+        ageGender: row.Age_Gender || row.ageGender || '',
+        patientType: String(row.Patient_Type || row.patientType || 'NEW').toUpperCase(),
+        visitCount: Number(row.Visit_Count || row.visitCount || 1) || 1,
+        treatment: row.Treatment || row.treatment || '',
+        totalCost: Number(row.Total_Cost || row.totalCost || 0) || 0,
+      }));
+      renderTable(allRecords);
+      document.getElementById('lastUpdatedText').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+      statusText.style.color = 'var(--success)';
+      statusText.textContent = `Loaded ${allRecords.length} record(s).`;
+    } catch (err) {
+      statusText.style.color = 'var(--error)';
+      statusText.textContent = err.message || 'Lookup failed.';
+    }
   });
 
   document.getElementById('updateForm').addEventListener('submit', async (e) => {
@@ -187,27 +219,40 @@
     const mob = document.getElementById('editMobileInput').value.replace(/\D/g, '').slice(0, 10);
     const cost = Number(document.getElementById('totalCostInput').value || 0);
     const trt = document.getElementById('treatmentInput').value.trim();
-    const res = await fetch(window.SDC_HEADER.getEndpoint(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        action: 'updateTreatmentCost',
-        authToken: session.token,
-        target: activeEdit.source,
-        prescriptionId: activeEdit.prescriptionId,
-        timestamp: activeEdit.timestamp,
-        mobileNumber: mob || activeEdit.mobileNumber,
-        treatment: trt,
-        totalCost: cost,
-      }),
-    });
-    const data = JSON.parse(await res.text());
-    if (!data || data.result !== 'success') { alert(data?.message || 'Update failed.'); return; }
-    activeEdit.mobileNumber = mob || activeEdit.mobileNumber;
-    activeEdit.treatment = trt;
-    activeEdit.totalCost = cost;
-    renderTable(allRecords);
-    updateModal.classList.remove('open');
+    const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const res = await fetch(window.SDC_HEADER.getEndpoint(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'updateTreatmentCost',
+          authToken: session.token,
+          target: activeEdit.source,
+          prescriptionId: activeEdit.prescriptionId,
+          timestamp: activeEdit.timestamp,
+          mobileNumber: mob || activeEdit.mobileNumber,
+          treatment: trt,
+          totalCost: cost,
+        }),
+      });
+      const raw = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = JSON.parse(raw);
+      if (!data || data.result !== 'success') {
+        alert(data?.message || 'Update failed.');
+        return;
+      }
+      activeEdit.mobileNumber = mob || activeEdit.mobileNumber;
+      activeEdit.treatment = trt;
+      activeEdit.totalCost = cost;
+      renderTable(allRecords);
+      updateModal.classList.remove('open');
+    } catch (err) {
+      alert(err.message || 'Could not update record.');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
   document.getElementById('closeModalBtn').addEventListener('click', () => updateModal.classList.remove('open'));

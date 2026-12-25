@@ -164,12 +164,23 @@
   document.querySelectorAll('#receiptForm input, #receiptForm select').forEach(el => {
     el.addEventListener('input', updateReceipt); el.addEventListener('change', updateReceipt);
   });
+  
+  document.getElementById('receiptForm').addEventListener('reset', () => {
+  setTimeout(() => {
+    document.getElementById('balance').value = 'Nil';
+    document.getElementById('transaction').value = 'NA';
+    document.getElementById('statusText').textContent = '';
+    updateReceipt();
+  }, 0);
+});
 
   document.getElementById('printBtn').addEventListener('click', async () => {
     if (isSavingReceipt) return;
-    const statusEl = document.getElementById('statusText');
+	const statusEl = document.getElementById('statusText');
     const paid = parseFloat(document.getElementById('amount').value);
     const session = window.SDC_HEADER?.getSession();
+	statusEl.style.color = 'var(--teal)';
+	statusEl.textContent = 'Saving receipt...';
     if (!session?.token) { window.SDC_HEADER?.requireAuth(); return; }
     if (!Number.isFinite(paid) || paid <= 0) { statusEl.textContent = 'Enter a valid amount.'; return; }
     isSavingReceipt = true;
@@ -189,18 +200,23 @@
       const res = await fetch(window.SDC_HEADER.getEndpoint(), {
         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload),
       });
-      const data = JSON.parse(await res.text());
-      if (!data || (data.result !== 'success' && data.result !== 'duplicate')) throw new Error(data?.message || 'Receipt save failed.');
+	 const rawText = await res.text();
+	if (!res.ok) {
+	  throw new Error(`Request failed (${res.status}): ${rawText.slice(0, 120)}`);
+	}
+	const data = JSON.parse(rawText);if (!data || (data.result !== 'success' && data.result !== 'duplicate')) throw new Error(data?.message || 'Receipt save failed.');
       usedReceiptNumbers.add(payload.receiptNo);
       window.print();
     } catch (e) {
       statusEl.textContent = e.message || 'Failed to save receipt.';
+	  statusEl.style.color = 'var(--danger)'
     } finally {
       isSavingReceipt = false;
     }
   });
 
   const now = new Date();
+
   document.getElementById('date').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
   document.getElementById('generateBtn').click();
   updateReceipt();

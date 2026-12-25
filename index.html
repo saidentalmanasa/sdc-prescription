@@ -410,7 +410,9 @@
   <script>
     const SESSION_KEY = 'sdc_auth_session';
     const LOCK_KEY = 'sdc_login_lock';
-    const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxPSKscHW-2IKWpd0m-EUIlrlTgFMquuZMu4gg0tJBd1VQCp9SnQlnEpuKHlWj5y32yDw/exec';
+    const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbz0YlOJzLhQgYayEXDu_oFGLwZTS6GBVQ5u7an3ckck6lGU8r4r-6D1mTwaLLNjbBbBBg/exec';
+	
+	
 
     const form = document.getElementById('loginForm');
     const userEl = document.getElementById('username');
@@ -419,6 +421,18 @@
     const loginBtn = document.getElementById('loginBtn');
     const togglePwd = document.getElementById('togglePwd');
 
+
+	async function resolveEndpoint() {
+	  const fallback = getEndpoint();
+	  if (typeof window.SDC_LOAD_SHEET_SCRIPT_URL !== 'function') return fallback;
+	  try {
+		const sheetUrl = await window.SDC_LOAD_SHEET_SCRIPT_URL();
+		if (sheetUrl && /^https:\/\//i.test(sheetUrl)) {
+		  return sheetUrl.trim();
+		}
+	  } catch (_) {}
+	  return fallback;
+	}
     function getEndpoint() {
       try {
         const u = (sessionStorage.getItem('sdc_script_url') || '').trim();
@@ -480,12 +494,14 @@
 
       setLoading(true);
       try {
-        const res = await fetch(getEndpoint(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'login', username, password }),
-        });
-        const data = await res.json();
+	  
+		const endpoint = await resolveEndpoint();
+		const res = await fetch(endpoint, {
+		  method: 'POST',
+		  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+		  body: JSON.stringify({ action: 'login', username, password }),
+		});
+       const data = await res.json();
         if (!res.ok || !data || data.result !== 'success' || !data.token) {
           const fails = lock.fails + 1;
           writeLock({ fails, until: fails >= 5 ? now + 60000 : 0 });

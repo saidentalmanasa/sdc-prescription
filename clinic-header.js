@@ -115,6 +115,69 @@
     return /^\d{4,20}$/.test(String(pwd || ''));
   }
 
+  const SDC_BLOCKER = (() => {
+    let depth = 0;
+    let el = null;
+    let textEl = null;
+
+    function ensureEl() {
+      if (el) return el;
+      el = document.createElement('div');
+      el.id = 'sdcGlobalBlocker';
+      el.className = 'sdc-global-blocker';
+      el.setAttribute('role', 'alertdialog');
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-live', 'assertive');
+      el.innerHTML =
+        '<div class="sdc-global-blocker-card">' +
+          '<span class="sdc-global-spinner" aria-hidden="true"></span>' +
+          '<span id="sdcGlobalBlockerText">Working...</span>' +
+        '</div>';
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      document.body.appendChild(el);
+      textEl = el.querySelector('#sdcGlobalBlockerText');
+      return el;
+    }
+
+    function isBlocking() {
+      return depth > 0;
+    }
+
+    function block(message) {
+      ensureHeaderStyles();
+      ensureEl();
+      depth += 1;
+      if (textEl && message) textEl.textContent = message;
+      el.classList.add('open');
+      document.documentElement.classList.add('sdc-screen-locked');
+      document.body.classList.add('sdc-screen-locked');
+    }
+
+    function unblock() {
+      depth = Math.max(0, depth - 1);
+      if (depth > 0 || !el) return;
+      el.classList.remove('open');
+      document.documentElement.classList.remove('sdc-screen-locked');
+      document.body.classList.remove('sdc-screen-locked');
+    }
+
+    async function run(message, fn) {
+      block(message);
+      try {
+        return await fn();
+      } finally {
+        unblock();
+      }
+    }
+
+    return { block, unblock, run, isBlocking };
+  })();
+
+  window.SDC_BLOCKER = SDC_BLOCKER;
+
   function setBtnLoading(btn, isLoading, loadingText, idleText) {
     if (!btn) return;
     if (isLoading) {
@@ -196,8 +259,13 @@
       .sdc-field-loading { position: relative; }
       .sdc-field-loading::after { content: ''; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; border: 2px solid rgba(0,86,90,0.25); border-top-color: #00565a; border-radius: 50%; animation: sdc-spin 0.7s linear infinite; pointer-events: none; }
       .sdc-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: sdc-spin 0.7s linear infinite; display: inline-block; }
+      html.sdc-screen-locked, body.sdc-screen-locked { overflow: hidden !important; pointer-events: none !important; user-select: none !important; }
+      .sdc-global-blocker { display: none; position: fixed; inset: 0; z-index: 2147483647; background: rgba(10,29,31,0.62); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 16px; pointer-events: all !important; cursor: wait; }
+      .sdc-global-blocker.open { display: flex; }
+      .sdc-global-blocker-card { background: #fff; color: #003d40; border: 1px solid #c6e0e2; border-radius: 12px; padding: 18px 24px; display: inline-flex; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; box-shadow: 0 18px 46px rgba(0,0,0,0.34); }
+      .sdc-global-spinner { width: 22px; height: 22px; border: 3px solid #e6f2f2; border-top-color: #00565a; border-radius: 50%; animation: sdc-spin 0.75s linear infinite; display: inline-block; }
       @keyframes sdc-spin { to { transform: rotate(360deg); } }
-      @media print { .topbar, .sdc-modal-backdrop { display: none !important; } }
+      @media print { .topbar, .sdc-modal-backdrop, .sdc-global-blocker { display: none !important; } }
     `;
     document.head.appendChild(style);
   }
@@ -236,7 +304,10 @@
       </div>`;
     document.body.appendChild(backdrop);
 
-    const close = () => backdrop.classList.remove('open');
+    const close = () => {
+      if (SDC_BLOCKER.isBlocking()) return;
+      backdrop.classList.remove('open');
+    };
     document.getElementById('sdcCloseEpBtn').addEventListener('click', close);
     document.getElementById('sdcCancelEpBtn').addEventListener('click', close);
     backdrop.addEventListener('click', e => { if (e.target === backdrop) close(); });
@@ -260,31 +331,34 @@
         err.style.display = 'block';
         return;
       }
-      setModalLoading('sdcEpLoading', true, 'Saving endpoint settings...', ['sdcModalScriptUrl', 'sdcModalLookupAction', 'sdcCancelEpBtn']);
+      const lockIds = ['sdcModalScriptUrl', 'sdcModalLookupAction', 'sdcCancelEpBtn', 'sdcCloseEpBtn'];
+      setModalLoading('sdcEpLoading', true, 'Saving endpoint settings...', lockIds);
       setBtnLoading(saveBtn, true, 'Saving...', 'Save');
       try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'updateConfig', authToken: session.token, config: { scriptUrl: url, lookupAction: act } }),
+        await SDC_BLOCKER.run('Saving endpoint settings...', async () => {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'updateConfig', authToken: session.token, config: { scriptUrl: url, lookupAction: act } }),
+          });
+          const data = await parseJsonSafe(res);
+          if (!data || data.result !== 'success') {
+            err.style.color = '#c93b3b';
+            err.textContent = data?.message || 'Save failed.';
+            err.style.display = 'block';
+            return;
+          }
+          sessionStorage.setItem(SCRIPT_URL_KEY, url);
+          sessionStorage.setItem(LOOKUP_ACTION_KEY, act);
+          backdrop.classList.remove('open');
         });
-        const data = await parseJsonSafe(res);
-        if (!data || data.result !== 'success') {
-          err.style.color = '#c93b3b';
-          err.textContent = data?.message || 'Save failed.';
-          err.style.display = 'block';
-          return;
-        }
-        sessionStorage.setItem(SCRIPT_URL_KEY, url);
-        sessionStorage.setItem(LOOKUP_ACTION_KEY, act);
-        close();
       } catch (e) {
         err.style.color = '#c93b3b';
         err.textContent = e.message || 'Could not save endpoint settings.';
         err.style.display = 'block';
       } finally {
         setBtnLoading(saveBtn, false, '', 'Save');
-        setModalLoading('sdcEpLoading', false, '', ['sdcModalScriptUrl', 'sdcModalLookupAction', 'sdcCancelEpBtn']);
+        setModalLoading('sdcEpLoading', false, '', lockIds);
       }
     });
     return backdrop;
@@ -327,7 +401,7 @@
       return;
     }
     const targetNorm = normalizeUser(selectedUsername);
-	select.innerHTML = buildUserOptionHtml(cachedUsers);
+    select.innerHTML = buildUserOptionHtml(cachedUsers);
     if (targetNorm) {
       const match = cachedUsers.find(u => normalizeUser(u.username) === targetNorm);
       if (match) select.value = match.username;
@@ -390,6 +464,7 @@
     document.body.appendChild(backdrop);
 
     const close = () => {
+      if (SDC_BLOCKER.isBlocking()) return;
       backdrop.classList.remove('open');
       document.getElementById('sdcNewPasswordInput').value = '';
       document.getElementById('sdcConfirmPasswordInput').value = '';
@@ -413,32 +488,33 @@
       if (msgEl) msgEl.style.display = 'none';
       if (!isAdminSession(session) || !targetUsername) return;
 
-      setModalLoading('sdcUsersLoading', true, 'Saving permissions...', ['sdcTargetUserSelect', 'sdcPermSettings', 'sdcPermUsers', 'sdcSavePasswordBtn', 'sdcCancelUsersBtn']);
+      const lockIds = ['sdcTargetUserSelect', 'sdcNewPasswordInput', 'sdcConfirmPasswordInput', 'sdcPermSettings', 'sdcPermUsers', 'sdcSavePasswordBtn', 'sdcCancelUsersBtn', 'sdcCloseUsersBtn'];
+      setModalLoading('sdcUsersLoading', true, 'Saving permissions...', lockIds);
       setBtnLoading(savePermBtn, true, 'Saving...', 'Save Permissions');
       try {
-        const res = await fetch(getEndpoint(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'adminSetUserPermissions', authToken: session.token, targetUsername, permissions }),
+        await SDC_BLOCKER.run('Saving permissions...', async () => {
+          const res = await fetch(getEndpoint(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'adminSetUserPermissions', authToken: session.token, targetUsername, permissions }),
+          });
+          const data = await parseJsonSafe(res);
+          if (!data || data.result !== 'success') {
+            showUsersMessage(data?.message || 'Could not update permissions.', true);
+            return;
+          }
+          const rec = cachedUsers.find(u => normalizeUser(u.username) === normalizeUser(targetUsername));
+          if (rec) rec.permissions = data.permissions || permissions;
+          showUsersMessage(data.message || `Permissions updated for ${targetUsername}.`, false);
         });
-        const data = await parseJsonSafe(res);
-        if (!data || data.result !== 'success') {
-          showUsersMessage(data?.message || 'Could not update permissions.', true);
-          return;
-        }
-        const rec = cachedUsers.find(u => normalizeUser(u.username) === normalizeUser(targetUsername));
-        if (rec) rec.permissions = data.permissions || permissions;
-        showUsersMessage(data.message || `Permissions updated for ${targetUsername}.`, false);
       } catch (e) {
         showUsersMessage(e.message || 'Could not save permissions.', true);
       } finally {
         setBtnLoading(savePermBtn, false, '', 'Save Permissions');
-        setModalLoading('sdcUsersLoading', false, '', ['sdcTargetUserSelect', 'sdcPermSettings', 'sdcPermUsers', 'sdcSavePasswordBtn', 'sdcCancelUsersBtn']);
+        setModalLoading('sdcUsersLoading', false, '', lockIds);
         syncPermissionCheckboxes();
       }
     });
-
-   
 
     document.getElementById('sdcSavePasswordBtn').addEventListener('click', async () => {
       const saveBtn = document.getElementById('sdcSavePasswordBtn');
@@ -466,32 +542,35 @@
         return;
       }
 
-      setModalLoading('sdcUsersLoading', true, 'Updating password...', ['sdcTargetUserSelect', 'sdcNewPasswordInput', 'sdcConfirmPasswordInput', 'sdcSavePermBtn', 'sdcCancelUsersBtn']);
+      const lockIds = ['sdcTargetUserSelect', 'sdcNewPasswordInput', 'sdcConfirmPasswordInput', 'sdcPermSettings', 'sdcPermUsers', 'sdcSavePermBtn', 'sdcCancelUsersBtn', 'sdcCloseUsersBtn'];
+      setModalLoading('sdcUsersLoading', true, 'Updating password...', lockIds);
       setBtnLoading(saveBtn, true, 'Updating...', 'Update Password');
       try {
-        const res = await fetch(getEndpoint(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'adminSetUserPassword',
-            authToken: session.token,
-            targetUsername,
-            newPassword,
-          }),
+        await SDC_BLOCKER.run('Updating password...', async () => {
+          const res = await fetch(getEndpoint(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'adminSetUserPassword',
+              authToken: session.token,
+              targetUsername,
+              newPassword,
+            }),
+          });
+          const data = await parseJsonSafe(res);
+          if (!data || data.result !== 'success') {
+            showUsersMessage(data?.message || 'Password update failed.', true);
+            return;
+          }
+          document.getElementById('sdcNewPasswordInput').value = '';
+          document.getElementById('sdcConfirmPasswordInput').value = '';
+          showUsersMessage(data.message || `Password updated for ${targetUsername}.`, false);
         });
-        const data = await parseJsonSafe(res);
-        if (!data || data.result !== 'success') {
-          showUsersMessage(data?.message || 'Password update failed.', true);
-          return;
-        }
-        document.getElementById('sdcNewPasswordInput').value = '';
-        document.getElementById('sdcConfirmPasswordInput').value = '';
-        showUsersMessage(data.message || `Password updated for ${targetUsername}.`, false);
       } catch (e) {
         showUsersMessage(e.message || 'Could not update password.', true);
       } finally {
         setBtnLoading(saveBtn, false, '', 'Update Password');
-        setModalLoading('sdcUsersLoading', false, '', ['sdcTargetUserSelect', 'sdcNewPasswordInput', 'sdcConfirmPasswordInput', 'sdcSavePermBtn', 'sdcCancelUsersBtn']);
+        setModalLoading('sdcUsersLoading', false, '', lockIds);
         syncPermissionCheckboxes();
       }
     });
@@ -506,22 +585,25 @@
     const manageSelect = document.getElementById('sdcManageTargetUserSelect');
     const barId = options.barId || null;
     const lockIds = options.lockIds || [];
+    const blockerText = options.blockerText || options.loadingText || 'Loading users...';
     if (barId) setModalLoading(barId, true, options.loadingText || 'Loading users...', lockIds);
     try {
-      const url = `${getEndpoint()}?action=listUsers&authToken=${encodeURIComponent(session.token)}`;
-      const res = await fetch(url);
-      const data = await parseJsonSafe(res);
-      if (!data || data.result !== 'success' || !Array.isArray(data.users)) {
-        if (select) select.innerHTML = '';
-        if (manageSelect) manageSelect.innerHTML = '';
-        const errText = data?.message || 'Failed to load users.';
-        showUsersMessage(errText, true);
-        showManageUsersMessage(errText, true);
-        return;
-      }
-      cachedUsers = data.users;
-      renderUserSelectOptions(preferredUsername || (select ? select.value : ''));
-      syncManageUserSelect(preferredUsername);
+      await SDC_BLOCKER.run(blockerText, async () => {
+        const url = `${getEndpoint()}?action=listUsers&authToken=${encodeURIComponent(session.token)}`;
+        const res = await fetch(url);
+        const data = await parseJsonSafe(res);
+        if (!data || data.result !== 'success' || !Array.isArray(data.users)) {
+          if (select) select.innerHTML = '';
+          if (manageSelect) manageSelect.innerHTML = '';
+          const errText = data?.message || 'Failed to load users.';
+          showUsersMessage(errText, true);
+          showManageUsersMessage(errText, true);
+          return;
+        }
+        cachedUsers = data.users;
+        renderUserSelectOptions(preferredUsername || (select ? select.value : ''));
+        syncManageUserSelect(preferredUsername);
+      });
     } finally {
       if (barId) setModalLoading(barId, false, '', lockIds);
     }
@@ -541,7 +623,8 @@
       await refreshUsersList(null, {
         barId: 'sdcUsersLoading',
         loadingText: 'Loading users...',
-        lockIds: ['sdcTargetUserSelect', 'sdcSavePasswordBtn', 'sdcSavePermBtn', 'sdcCancelUsersBtn']
+        blockerText: 'Loading users...',
+        lockIds: ['sdcTargetUserSelect', 'sdcNewPasswordInput', 'sdcConfirmPasswordInput', 'sdcSavePasswordBtn', 'sdcSavePermBtn', 'sdcCancelUsersBtn', 'sdcCloseUsersBtn']
       });
     } catch (e) {
       select.innerHTML = '';
@@ -568,8 +651,8 @@
       return;
     }
     const targetNorm = normalizeUser(selectedUsername || select.value);
-	select.innerHTML = buildUserOptionHtml(cachedUsers);
-    
+    select.innerHTML = buildUserOptionHtml(cachedUsers);
+
     if (targetNorm) {
       const match = cachedUsers.find(u => normalizeUser(u.username) === targetNorm);
       if (match) select.value = match.username;
@@ -603,17 +686,34 @@
     if (addPanel) addPanel.hidden = normalized !== 'add';
     if (removePanel) removePanel.hidden = normalized !== 'remove';
     if (msgEl) msgEl.style.display = 'none';
+	resetManageUsersForm();
   }
-  
-  function buildUserOptionHtml(users) {
-  return users.map(u => {
-    const status = String(u.status || 'active').toLowerCase();
-    const suffix = status === 'disabled' ? ' [disabled]' : '';
-    const label = `${u.username} (${u.role}${suffix})`;
-    return `<option value="${escapeHtml(u.username)}">${escapeHtml(label)}</option>`;
-  }).join('');
-}
 
+  function isActiveUser(user) {
+    return String((user && user.status) || 'active').trim().toLowerCase() === 'active';
+  }
+
+  function buildUserOptionHtml(users) {
+    const activeUsers = (Array.isArray(users) ? users : []).filter(isActiveUser);
+    return activeUsers.map(u => {
+      const label = `${u.username} (${u.role})`;
+      return `<option value="${escapeHtml(u.username)}">${escapeHtml(label)}</option>`;
+    }).join('');
+  }
+
+	function resetManageUsersForm() {
+	  const userEl = document.getElementById('sdcNewUsername');
+	  const roleEl = document.getElementById('sdcNewUserRole');
+	  const pinEl = document.getElementById('sdcNewUserPin');
+	  const msgEl = document.getElementById('sdcManageUsersMsg');
+	  if (userEl) userEl.value = '';
+	  if (roleEl) roleEl.value = 'STAFF';
+	  if (pinEl) pinEl.value = '';
+	  if (msgEl) {
+		msgEl.textContent = '';
+		msgEl.style.display = 'none';
+	  }
+	}
   function ensureManageUsersModal() {
     let backdrop = document.getElementById('sdcManageUsersModal');
     if (backdrop) return backdrop;
@@ -678,11 +778,13 @@
       </div>`;
     document.body.appendChild(backdrop);
 
-    const close = () => {
-      backdrop.classList.remove('open');
-      const newPinEl = document.getElementById('sdcNewUserPin');
-      if (newPinEl) newPinEl.value = '';
-    };
+  
+	const close = () => {
+	  if (window.SDC_BLOCKER && window.SDC_BLOCKER.isBlocking()) return;
+	  backdrop.classList.remove('open');
+	  resetManageUsersForm();
+	};
+
     document.getElementById('sdcCloseManageUsersBtn').addEventListener('click', close);
     document.getElementById('sdcCancelManageUsersBtn').addEventListener('click', close);
     backdrop.addEventListener('click', e => { if (e.target === backdrop) close(); });
@@ -708,38 +810,53 @@
         showManageUsersMessage('Enter a username.', true);
         return;
       }
+	  if (/\s/.test(username)) {
+        showManageUsersMessage('Username cannot contain spaces (use e.g. shivam.sen or shivam_sen).', true);
+        return;
+      }
+      if (!validateNumericPassword(password)) {
+        showManageUsersMessage('Initial PIN must be 4-20 digits only.', true);
+        return;
+      }
       if (!validateNumericPassword(password)) {
         showManageUsersMessage('Initial PIN must be 4-20 digits only.', true);
         return;
       }
 
+      const lockIds = ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcNewUsername', 'sdcNewUserRole', 'sdcNewUserPin', 'sdcManageTargetUserSelect', 'sdcRemoveUserBtn', 'sdcCancelManageUsersBtn', 'sdcCloseManageUsersBtn'];
+      setModalLoading('sdcManageUsersLoading', true, 'Saving user...', lockIds);
       setBtnLoading(addBtn, true, 'Adding...', 'Add User');
       try {
-        const res = await fetch(getEndpoint(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'adminAddUser',
-            authToken: session.token,
-            username,
-            role,
-            password,
-          }),
+        let addedMsg = '';
+        await SDC_BLOCKER.run('Saving user...', async () => {
+          const res = await fetch(getEndpoint(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'adminAddUser',
+              authToken: session.token,
+              username,
+              role,
+              password,
+            }),
+          });
+          const data = await parseJsonSafe(res);
+          if (!data || data.result !== 'success') {
+            showManageUsersMessage(data?.message || 'Could not add user.', true);
+            return;
+          }
+          addedMsg = data.message || `User ${username} added.`;
+          document.getElementById('sdcNewUsername').value = '';
+          document.getElementById('sdcNewUserPin').value = '';
+          await refreshUsersList(username, { blockerText: 'Refreshing users...' });
+          syncManageUserSelect(username);
+          showManageUsersMessage(addedMsg, false);
         });
-        const data = await parseJsonSafe(res);
-        if (!data || data.result !== 'success') {
-          showManageUsersMessage(data?.message || 'Could not add user.', true);
-          return;
-        }
-        document.getElementById('sdcNewUsername').value = '';
-        document.getElementById('sdcNewUserPin').value = '';
-        await refreshUsersList(username);
-        syncManageUserSelect(username);
-        showManageUsersMessage(data.message || `User ${username} added.`, false);
       } catch (e) {
         showManageUsersMessage(e.message || 'Could not add user.', true);
       } finally {
         setBtnLoading(addBtn, false, '', 'Add User');
+        setModalLoading('sdcManageUsersLoading', false, '', lockIds);
       }
     });
 
@@ -763,29 +880,36 @@
         return;
       }
 
+      const lockIds = ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcNewUsername', 'sdcNewUserRole', 'sdcNewUserPin', 'sdcManageTargetUserSelect', 'sdcAddUserBtn', 'sdcCancelManageUsersBtn', 'sdcCloseManageUsersBtn'];
+      setModalLoading('sdcManageUsersLoading', true, 'Deleting user...', lockIds);
       setBtnLoading(removeBtn, true, 'Disabling...', 'Disable Selected User');
       try {
-        const res = await fetch(getEndpoint(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'adminRemoveUser',
-            authToken: session.token,
-            targetUsername,
-          }),
+        let removedMsg = '';
+        await SDC_BLOCKER.run('Deleting user...', async () => {
+          const res = await fetch(getEndpoint(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'adminRemoveUser',
+              authToken: session.token,
+              targetUsername,
+            }),
+          });
+          const data = await parseJsonSafe(res);
+          if (!data || data.result !== 'success') {
+            showManageUsersMessage(data?.message || 'Could not disable user.', true);
+            return;
+          }
+          removedMsg = data.message || `Disabled user ${targetUsername}.`;
+          await refreshUsersList(targetUsername, { blockerText: 'Refreshing users...' });
+          syncManageUserSelect(targetUsername);
+          showManageUsersMessage(removedMsg, false);
         });
-        const data = await parseJsonSafe(res);
-        if (!data || data.result !== 'success') {
-          showManageUsersMessage(data?.message || 'Could not disable user.', true);
-          return;
-        }
-        await refreshUsersList(targetUsername);
-        syncManageUserSelect(targetUsername);
-        showManageUsersMessage(data.message || `Disabled user ${targetUsername}.`, false);
       } catch (e) {
         showManageUsersMessage(e.message || 'Could not disable user.', true);
       } finally {
         setBtnLoading(removeBtn, false, '', 'Disable Selected User');
+        setModalLoading('sdcManageUsersLoading', false, '', lockIds);
       }
     });
 
@@ -797,6 +921,7 @@
     if (!canAddOrRemoveUsers(session)) return;
     const modal = ensureManageUsersModal();
     setManageUsersTab('add');
+	resetManageUsersForm();
     const select = document.getElementById('sdcManageTargetUserSelect');
     const msgEl = document.getElementById('sdcManageUsersMsg');
     if (msgEl) msgEl.style.display = 'none';
@@ -807,7 +932,8 @@
       await refreshUsersList(null, {
         barId: 'sdcManageUsersLoading',
         loadingText: 'Loading users...',
-        lockIds: ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcManageTargetUserSelect', 'sdcAddUserBtn', 'sdcRemoveUserBtn', 'sdcCancelManageUsersBtn']
+        blockerText: 'Loading users...',
+        lockIds: ['sdcTabAddUser', 'sdcTabRemoveUser', 'sdcNewUsername', 'sdcNewUserRole', 'sdcNewUserPin', 'sdcManageTargetUserSelect', 'sdcAddUserBtn', 'sdcRemoveUserBtn', 'sdcCancelManageUsersBtn', 'sdcCloseManageUsersBtn']
       });
       syncManageUserSelect();
     } catch (e) {
@@ -881,6 +1007,13 @@
       if (menu && !menu.contains(e.target) && e.target !== settingsBtn) closeMenu();
     });
 
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && SDC_BLOCKER.isBlocking()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
     document.getElementById('sdcPrintBtn')?.addEventListener('click', () => {
       if (typeof window.SDC_HEADER_ON_PRINT === 'function') window.SDC_HEADER_ON_PRINT();
       else window.print();
@@ -906,5 +1039,5 @@
   const mount = document.getElementById('clinicHeaderMount');
   if (mount && activeSession) renderHeader(mount);
 
-  window.SDC_HEADER = { getEndpoint, getSession, isAdminSession, canAccessSettings, canManageUsers, canAddOrRemoveUsers, requireAuth, logout, renderHeader };
+  window.SDC_HEADER = { getEndpoint, getSession, isAdminSession, canAccessSettings, canManageUsers, canAddOrRemoveUsers, requireAuth, logout, renderHeader, blocker: SDC_BLOCKER };
 })();

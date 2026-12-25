@@ -119,8 +119,8 @@ function parseRecordIsoDate_(tsRaw, tsDisplay, tz) {
   return "";
 }
 
-function getPrescriptionRecords_(params) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+function getPrescriptionRecords_(params,ssArg) {
+  var ss = ssArg || SpreadsheetApp.getActiveSpreadsheet();
   var sourceFilter = (params.source || "ALL").toString().trim();
   var nameFilter = (params.name || "").toString().trim().toUpperCase();
   var rxFilter = (params.rxId || "").toString().trim().toUpperCase();

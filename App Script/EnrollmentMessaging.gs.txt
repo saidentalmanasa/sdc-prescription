@@ -1,17 +1,23 @@
 const WA_GRAPH_VERSION = 'v20.0';
 
 function sendWhatsAppEnrollment_(props, phone10, entry) {
-  const phoneNumberId = (props.getProperty('WA_PHONE_NUMBER_ID') || '').trim();
-  const accessToken = (props.getProperty('WA_ACCESS_TOKEN') || '').trim();
+  var store = props || PropertiesService.getScriptProperties();
+  var phoneNumberId = (store.getProperty('WA_PHONE_NUMBER_ID') || '').trim();
+  var accessToken = (store.getProperty('WA_ACCESS_TOKEN') || '').trim();
   if (!phoneNumberId || !accessToken) {
     return { sent: false, status: 'Queued_Background', note: 'WA sender not configured; logged only' };
   }
 
-  const templateName = (props.getProperty('WA_TEMPLATE_NAME') || 'welcome_clinic').trim();
-  const templateLang = (props.getProperty('WA_TEMPLATE_LANG') || 'en').trim();
-  const url = 'https://graph.facebook.com/' + WA_GRAPH_VERSION + '/' + encodeURIComponent(phoneNumberId) + '/messages';
+  var templateName = (store.getProperty('WA_TEMPLATE_NAME') || 'clinic_welcome_test').trim();
+  var templateLang = (store.getProperty('WA_TEMPLATE_LANG') || 'en_IN').trim();
+  var url = 'https://graph.facebook.com/' + WA_GRAPH_VERSION + '/' + encodeURIComponent(phoneNumberId) + '/messages';
 
-  const payload = {
+  var doctorLabel = String((entry && entry.doctorName) || 'with Dr. Dipansh Joshi').trim() || 'with Dr. Dipansh Joshi';
+  var scheduleLabel = (entry && entry.appointmentText)
+    ? String(entry.appointmentText).trim()
+    : Utilities.formatDate(new Date(), 'Asia/Kolkata', "dd MMM yyyy 'at' hh:mm a");
+
+  var payload = {
     messaging_product: 'whatsapp',
     to: '91' + phone10,
     type: 'template',
@@ -21,73 +27,139 @@ function sendWhatsAppEnrollment_(props, phone10, entry) {
       components: [{
         type: 'body',
         parameters: [
-          { type: 'text', text: String(entry.patientName || 'PATIENT').trim().toUpperCase() },
-          { type: 'text', text: String(entry.rxId || '').trim() || 'NA' }
+          { type: 'text', text: doctorLabel },
+          { type: 'text', text: scheduleLabel }
         ]
       }]
     }
   };
 
   try {
-    const res = UrlFetchApp.fetch(url, {
+    var res = UrlFetchApp.fetch(url, {
       method: 'post',
       contentType: 'application/json',
       headers: { Authorization: 'Bearer ' + accessToken },
       payload: JSON.stringify(payload),
       muteHttpExceptions: true
     });
-    const code = res.getResponseCode();
-    if (code >= 200 && code < 300) return { sent: true, status: 'Sent', note: 'WA API 200 OK' };
-    return { sent: false, status: 'Failed', note: 'WA API ' + code + ': ' + res.getContentText().slice(0, 140) };
+    var code = res.getResponseCode();
+    var bodyText = res.getContentText();
+    Logger.log('WA raw response (' + code + '): ' + bodyText);
+
+    if (code >= 200 && code < 300) {
+      var parsed = {};
+      try { parsed = JSON.parse(bodyText); } catch (e) {}
+      var wamid = (parsed.messages && parsed.messages[0] && parsed.messages[0].id) || '';
+      return { sent: true, status: 'Sent', note: 'WA API 200 OK' + (wamid ? ' | ' + wamid : '') };
+    }
+    return { sent: false, status: 'Failed', note: 'WA API ' + code + ': ' + bodyText.slice(0, 140) };
   } catch (err) {
     return { sent: false, status: 'Failed', note: 'WA error: ' + err.message };
   }
 }
 
-function sendWhatsAppTest() {
-  const props = PropertiesService.getScriptProperties();
-  const phoneNumberId = (props.getProperty('WA_PHONE_NUMBER_ID') || '').trim();
-  const token = (props.getProperty('WA_ACCESS_TOKEN') || '').trim();
-  const templateName = (props.getProperty('WA_TEMPLATE_NAME') || 'welcome_clinic').trim();
-  const templateLang = (props.getProperty('WA_TEMPLATE_LANG') || 'en_US').trim();
-  const recipientPhone = '918884735058';
+function logEnrollmentMessage_(ss, payload) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var book = ss || SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = book.getSheetByName("Enrollment_Messages");
+    if (!sheet) return;
 
-  if (!phoneNumberId || !token) {
-    Logger.log('Missing WA_PHONE_NUMBER_ID or WA_ACCESS_TOKEN in Script Properties.');
-    return;
-  }
+    var tz = (typeof getClinicTimeZone_ === "function" && getClinicTimeZone_(book)) || "Asia/Kolkata";
+    var fmt = (typeof CLINIC_CONFIG !== "undefined" && CLINIC_CONFIG.TIMESTAMP_FORMAT) || "dd/MMM/yy HH:mm:ss";
+    var now = new Date();
+    var stamp = Utilities.formatDate(now, tz, fmt);
 
-  const url = 'https://graph.facebook.com/' + WA_GRAPH_VERSION + '/' + encodeURIComponent(phoneNumberId) + '/messages';
-  const payload = {
-    messaging_product: 'whatsapp',
-    to: recipientPhone,
-    type: 'template',
-    template: {
-      name: templateName,
-      language: { code: templateLang },
-      components: [
-        {
-          type: 'body',
-          parameters: [
-            { type: 'text', text: 'with Dr. Joshi' },
-            { type: 'text', text: '24 Dec 2026 at 11:00 AM' }
-          ]
-        }
-      ]
+    var startRow = Math.max(5, sheet.getLastRow() + 1);
+    var sentAt = payload.sent ? stamp : "";
+    var rowAJ = [[
+      stamp,
+      payload.rxId || "",
+      payload.patientName || "",
+      payload.phone10 || "",
+      payload.channel || "WhatsApp",
+      payload.status || "",
+      payload.templateKey || "",
+      sentAt,
+      payload.staffRef || "",
+      payload.messagePreview || ""
+    ]];
+
+    sheet.getRange(startRow, 1, 1, 10).setValues(rowAJ);
+    sheet.getRange(startRow, 4).setNumberFormat("@");
+
+    if (payload.note) {
+      sheet.getRange(startRow, 12).setValue(payload.note);
     }
+  } finally {
+    lock.releaseLock();
+  }
+}
+function testEnrollmentWhatsApp() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var props = PropertiesService.getScriptProperties();
+
+  // Replace with your 10-digit test number (no +91)
+  var testPhone10 = "8884735058";
+  var rxId = "RX-TEST-" + Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyyMMdd-HHmmss");
+
+  var testData = {
+    target: "Patient Database",
+    prescriptionId: rxId,
+    patientName: "TEST PATIENT",
+    age: "30",
+    gender: "M",
+    doctorName: "Dr. Dipansh Joshi",
+    patientType: "NEW",
+    visitType: "NEW",
+    mobileNumber: testPhone10,
+    appointmentText: "24 Dec 2026 at 02:00 PM",
+    username: "test_runner"
   };
 
-  try {
-    const response = UrlFetchApp.fetch(url, {
-      method: 'post',
-      contentType: 'application/json',
-      headers: { Authorization: 'Bearer ' + token },
-      payload: JSON.stringify(payload),
-      muteHttpExceptions: true
+  Logger.log("Scope check -> savePatientDatabaseRecord: " + (typeof savePatientDatabaseRecord === "function"));
+  Logger.log("Scope check -> sendWhatsAppEnrollment_: " + (typeof sendWhatsAppEnrollment_ === "function"));
+  Logger.log("Scope check -> logEnrollmentMessage_: " + (typeof logEnrollmentMessage_ === "function"));
+
+  var saved = (typeof savePatientDatabaseRecord === "function")
+    ? savePatientDatabaseRecord(ss, testData)
+    : { result: "error", status: "fn_missing", prescriptionId: rxId };
+  Logger.log("Saved result: " + JSON.stringify(saved));
+
+  var phone10 = String(testData.mobileNumber || "").replace(/\D/g, "").slice(-10);
+  var waReady = (typeof sendWhatsAppEnrollment_ === "function");
+  var waResult = null;
+
+  if (phone10.length === 10 && waReady) {
+    waResult = sendWhatsAppEnrollment_(props, phone10, {
+      doctorName: testData.doctorName,
+      appointmentText: testData.appointmentText,
+      rxId: saved.prescriptionId || rxId
     });
-    Logger.log('Status: ' + response.getResponseCode());
-    Logger.log('Body: ' + response.getContentText());
-  } catch (err) {
-    Logger.log('Exception: ' + err.message);
+  } else {
+    waResult = {
+      sent: false,
+      status: phone10.length !== 10 ? "Invalid_Phone" : "Fn_Missing",
+      note: phone10.length !== 10 ? "Invalid 10-digit phone" : "sendWhatsAppEnrollment_ not in scope"
+    };
   }
+  Logger.log("WA result: " + JSON.stringify(waResult));
+
+  if (typeof logEnrollmentMessage_ === "function") {
+    var tplName = (props.getProperty("WA_TEMPLATE_NAME") || "clinic_welcome_test").trim();
+    logEnrollmentMessage_(ss, {
+      rxId: saved.prescriptionId || rxId,
+      patientName: testData.patientName,
+      phone10: phone10,
+      channel: "WhatsApp",
+      status: waResult.status || "Unknown",
+      templateKey: tplName,
+      sent: Boolean(waResult.sent),
+      staffRef: testData.username,
+      messagePreview: "Appointment " + testData.doctorName + " for " + testData.appointmentText,
+      note: waResult.note || ""
+    });
+  }
+  
 }

@@ -71,13 +71,13 @@ function syncFlagsAcrossSheets_(ss, rxId, flags) {
   });
 }
 
-function attachFlagsToRecords_(sheetOrRecords, maybeRecords) {
+function attachFlagsToRecords_(sheetOrRecords, maybeRecords, ssArg) {
   var hasSheetArg = Array.isArray(maybeRecords);
   var sheet = hasSheetArg ? sheetOrRecords : null;
   var records = hasSheetArg ? maybeRecords : sheetOrRecords;
   if (!Array.isArray(records) || !records.length) return [];
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = ssArg || SpreadsheetApp.getActiveSpreadsheet();
   var flagMapByRx = buildFlagsMapFromSheet_(sheet) ;
 
   // If searching ALL (or missing from primary sheet), also index Archive & Patient Database

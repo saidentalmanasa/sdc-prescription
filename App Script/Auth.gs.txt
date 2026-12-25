@@ -1,0 +1,170 @@
+var AUTH_USERS_KEY = "AUTH_USERS_JSON";
+
+function getAuthTokenTtlMs_() {
+  return (typeof CLINIC_CONFIG !== "undefined" && CLINIC_CONFIG.AUTH_TOKEN_TTL_MS)
+    ? CLINIC_CONFIG.AUTH_TOKEN_TTL_MS
+    : 8 * 60 * 60 * 1000;
+}
+
+function hashPassword_(password, salt) {
+  var bytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(salt || "") + ":" + String(password || ""),
+    Utilities.Charset.UTF_8
+  );
+  return bytes.map(function (b) {
+    var v = (b < 0 ? b + 256 : b).toString(16);
+    return v.length === 1 ? "0" + v : v;
+  }).join("");
+}
+
+function isStrongPassword_(pwd) {
+  return /^\d{4,20}$/.test(String(pwd || ""));
+}
+
+function normalizePermissions_(role, perms) {
+  var isAdmin = String(role || "").toUpperCase() === "ADMIN";
+  var p = perms && typeof perms === "object" ? perms : {};
+  return {
+    canSettings: isAdmin ? true : Boolean(p.canSettings),
+    canManageUsers: isAdmin ? true : Boolean(p.canManageUsers)
+  };
+}
+
+function issueAuthToken_(username, role, permissions) {
+  var ttlMs = getAuthTokenTtlMs_();
+  var token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+  var expiresAt = Date.now() + ttlMs;
+  var cleanUser = String(username || "").trim().toLowerCase();
+  var cleanRole = String(role || "STAFF").toUpperCase();
+  var normPerms = normalizePermissions_(cleanRole, permissions);
+  var cache = CacheService.getScriptCache();
+
+  cache.put(
+    "SDC_AUTH_" + token,
+    JSON.stringify({
+      user: cleanUser,
+      username: cleanUser,
+      role: cleanRole,
+      permissions: normPerms,
+      expiresAt: expiresAt
+    }),
+    Math.floor(ttlMs / 1000)
+  );
+  return { token: token, expiresAt: expiresAt, permissions: normPerms };
+}
+
+function hasPermission_(session, permKey) {
+  if (!session) return false;
+  if (String(session.role || "").toUpperCase() === "ADMIN") return true;
+  var perms = session.permissions || {};
+  return Boolean(perms[permKey]);
+}
+
+function handleLogin_(body, ss) {
+  var username = String((body && (body.username || body.email)) || "").trim().toLowerCase();
+  var password = String((body && (body.password || body.pin)) || "").trim();
+
+  if (!/^[a-z0-9._@-]{3,40}$/.test(username) || !isStrongPassword_(password)) {
+    return { result: "error", message: "Invalid username or password format (4-20 digits)." };
+  }
+
+  var book = ss || (typeof getLedgerSpreadsheet_ === "function"
+    ? getLedgerSpreadsheet_()
+    : SpreadsheetApp.getActiveSpreadsheet());
+
+  var rec = typeof findUserRecord_ === "function" ? findUserRecord_(book, username) : null;
+
+  if (!rec && typeof seedInitialUsersFromConfig_ === "function") {
+    try {
+      seedInitialUsersFromConfig_(book);
+    } catch (_) {
+      seedInitialUsersFromConfig_();
+    }
+    rec = typeof findUserRecord_ === "function" ? findUserRecord_(book, username) : null;
+  }
+
+  if (!rec) {
+    Logger.log("Login failed: user not found -> " + username);
+    return { result: "error", message: "Invalid username or password." };
+  }
+
+  var pinHash = String(rec.pinHash || "").trim();
+  var salt = String(rec.salt || "").trim();
+  if (!pinHash || !salt) {
+    Logger.log("Login failed: missing PinHash/Salt -> " + username);
+    return { result: "error", message: "Invalid username or password." };
+  }
+
+  if (String(rec.status || "active").trim().toLowerCase() === "disabled") {
+    return { result: "error", message: "Account is disabled. Contact administrator." };
+  }
+
+  var candidate = hashPassword_(password, salt);
+  if (candidate !== pinHash) {
+    Logger.log("Login failed: hash mismatch -> " + username);
+    return { result: "error", message: "Invalid username or password." };
+  }
+
+  var role = String(rec.role || "STAFF").trim().toUpperCase();
+  var perms = normalizePermissions_(role, rec.permissions);
+  var issued = issueAuthToken_(username, role, perms);
+
+  return {
+    result: "success",
+    user: username,
+    role: role,
+    permissions: issued.permissions,
+    token: issued.token,
+    expiresAt: issued.expiresAt
+  };
+}
+
+function listAuthUsers_(ss) {
+  if (typeof readUsersFromSheet_ === "function") {
+    return readUsersFromSheet_(ss);
+  }
+  return [];
+}
+
+function handleAdminListUsers_(session, ss) {
+  if (!hasPermission_(session, "canManageUsers")) {
+    return { result: "error", message: "Permission denied." };
+  }
+  return { result: "success", users: listAuthUsers_(ss) };
+}
+
+function handleAdminSetUserPassword_(body, session, ss) {
+  if (!hasPermission_(session, "canManageUsers")) {
+    return { result: "error", message: "Permission denied." };
+  }
+  var targetUser = String((body && body.targetUsername) || "").trim().toLowerCase();
+  var newPassword = String((body && body.newPassword) || "").trim();
+
+  if (!/^[a-z0-9._@-]{3,40}$/.test(targetUser)) {
+    return { result: "error", message: "Invalid target username." };
+  }
+  if (!isStrongPassword_(newPassword)) {
+    return { result: "error", message: "Password must be 4-20 digits with no spaces." };
+  }
+  if (typeof updateUserPasswordInSheet_ !== "function") {
+    return { result: "error", message: "Users sheet password handler missing." };
+  }
+
+  return updateUserPasswordInSheet_(ss, targetUser, newPassword);
+}
+
+function handleAdminSetUserPermissions_(body, session, ss) {
+  if (!session || String(session.role || "").toUpperCase() !== "ADMIN") {
+    return { result: "error", message: "Admin session required." };
+  }
+  var targetUser = String((body && body.targetUsername) || "").trim().toLowerCase();
+  if (!/^[a-z0-9._@-]{3,40}$/.test(targetUser)) {
+    return { result: "error", message: "Invalid target username." };
+  }
+  if (typeof updateUserPermissionsInSheet_ !== "function") {
+    return { result: "error", message: "Users sheet permissions handler missing." };
+  }
+
+  return updateUserPermissionsInSheet_(ss, targetUser, body && body.permissions);
+}

@@ -11,18 +11,22 @@ function parseReceiptDate_(dateInput) {
 }
 
 function saveReceiptRecord_(ss, data) {
+  var receiptNo = String(data.receiptNo || "").trim();
   var sheet = ss.getSheetByName(CLINIC_CONFIG.RECEIPT_TAB) || ss.getSheets()[0];
 
-  if (data.receiptNo && sheet.getLastRow() > 1) {
+  if (!sheet) {
+    return { result: "error", message: "Receipt tab not found: " + CLINIC_CONFIG.RECEIPT_TAB };
+  }
+  if (receiptNo && sheet.getLastRow() > 1) {
     var existingReceipts = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues().flat().map(String);
-    if (existingReceipts.indexOf(String(data.receiptNo)) !== -1) {
+    if (existingReceipts.indexOf(String(receiptNo)) !== -1) {
       return { result: "duplicate" };
     }
   }
 
   var parsedDate = parseReceiptDate_(data.date);
   sheet.appendRow([
-    data.receiptNo,
+    receiptNo,
     parsedDate || data.date || "",
     data.patient,
     data.towards,

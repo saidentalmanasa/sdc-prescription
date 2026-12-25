@@ -1,17 +1,3 @@
-function getEffectiveAdminPin_(ss) {
-  var fromSheet = String(getConfigValueFromSheet_("ADMIN_PIN", "") || "").trim();
-  if (/^\d{4}$/.test(fromSheet)) return fromSheet;
-
-  try {
-    var fromProps = String(
-      PropertiesService.getScriptProperties().getProperty("ADMIN_PIN") || ""
-    ).trim();
-    if (/^\d{4}$/.test(fromProps)) return fromProps;
-  } catch (e) {}
-
-  return String((CLINIC_CONFIG && CLINIC_CONFIG.ADMIN_PIN) || "").trim();
-}
-
 function getConfigValueFromSheet_(key, fallbackVal) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -65,19 +51,16 @@ function handleGetConfig_() {
   };
 }
 
-function handleUpdateConfig_(body) {
+function handleUpdateConfig_(body, session) {
+  if (!session || String(session.role || "").toUpperCase() !== "ADMIN") {
+    return { result: "error", message: "Admin session required to update endpoint config." };
+  }
   var cfg = (body && body.config) || {};
   var scriptUrl = String(cfg.scriptUrl || "").trim();
   var lookupAction = String(cfg.lookupAction || "getPrescriptions").trim() || "getPrescriptions";
 
   if (!/^https:\/\//i.test(scriptUrl)) {
     return { result: "error", message: "scriptUrl must start with https://" };
-  }
-
-  var adminPin = String((body && body.adminPin) || "").trim();
-  var expectedAdminPin = getEffectiveAdminPin_(SpreadsheetApp.getActiveSpreadsheet());
-  if (expectedAdminPin && adminPin !== expectedAdminPin) {
-    return { result: "error", message: "Admin PIN verification failed." };
   }
 
   var ss = SpreadsheetApp.getActiveSpreadsheet();

@@ -1,25 +1,52 @@
 function doGet(e) {
   try {
     var params = (e && e.parameter) || {};
-    var action = String(params.action || "").trim();
     var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var action = String(params.action || "").trim();
 
+    if (action === "getConfigValue") {
+      return jsonResponse_(handleGetConfigValue_(e, ss));
+    }
     if (action === "getConfig") {
       return jsonResponse_(handleGetConfig_());
     }
 
-    if (action === "getPrescriptions") {
-      var lookupPin = params.lookupPin || params.pin || "";
-      if (!isValidLookupPin_(lookupPin)) {
-        return jsonResponse_({ result: "error", message: "Invalid Lookup PIN" });
+    var session = verifyAuthToken_(params.authToken || "");
+    if (!session) {
+      return jsonResponse_({ result: "error", message: "Unauthorized session." });
+    }
+
+    if (action === "listUsers") {
+      if (typeof handleAdminListUsers_ === "function") {
+        return jsonResponse_(handleAdminListUsers_(session, ss));
       }
-      var res = getPrescriptionRecords_(params);
+      if (typeof handleListUsers_ === "function") {
+        return jsonResponse_(handleListUsers_(params.authToken, session, ss));
+      }
+      return jsonResponse_({ result: "error", message: "listUsers handler not found." });
+    }
+
+    if (action === "getPrescriptions") {
+      var auth = requireAdmin_(params.authToken);
+      if (!auth.ok) {
+        return jsonResponse_({ result: "error", message: auth.message });
+      }
+
+      var queryParams = {
+        rxId: String(params.rxId || "").trim().toUpperCase(),
+        date: String(params.date || "").trim(),
+        name: String(params.name || "").trim().toUpperCase(),
+        mobile: String(params.mobile || "").replace(/\D/g, "").slice(-10),
+        source: String(params.source || "ALL").trim()
+      };
+
+      var res = getPrescriptionRecords_(queryParams, ss);
       if (res && Array.isArray(res.records)) {
-        var srcName = params.source || "Patient Database";
+        var srcName = queryParams.source || "Patient Database";
         var sheet = srcName === "ALL"
           ? (ss.getSheetByName(CLINIC_CONFIG.RX_ACTIVE_TAB) || ss.getSheetByName(CLINIC_CONFIG.RX_ARCHIVE_TAB))
           : ss.getSheetByName(srcName);
-        if (sheet) {
+        if (sheet && typeof attachFlagsToRecords_ === "function") {
           res.records = attachFlagsToRecords_(sheet, res.records);
         }
       }
@@ -40,8 +67,6 @@ function doGet(e) {
 }
 
 function doPost(e) {
-  var lock = LockService.getScriptLock();
-  lock.waitLock(CLINIC_CONFIG.LOCK_TIMEOUT_MS);
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var data = {};
@@ -51,47 +76,142 @@ function doPost(e) {
       return jsonResponse_({ result: "error", message: "Invalid JSON payload." });
     }
 
-    if (data.action === "updateConfig") {
-      return jsonResponse_(handleUpdateConfig_(data));
+    if (data.action === "login") {
+      return jsonResponse_(handleLogin_(data, ss));
     }
 
-    if (data.action === "updatePins") {
-      if (typeof handleUpdatePins_ !== "function") {
-        return jsonResponse_({ result: "error", message: "updatePins handler not found." });
+    var session = verifyAuthToken_(data.authToken || "");
+    if (!session) {
+      return jsonResponse_({ result: "error", message: "Unauthorized session." });
+    }
+
+    var lock = LockService.getScriptLock();
+    lock.waitLock(CLINIC_CONFIG.LOCK_TIMEOUT_MS);
+    try {
+      if (data.action === "adminAddUser") {
+        if (String(session.role || "").toUpperCase() !== "ADMIN") {
+          return jsonResponse_({ result: "error", message: "Access denied: ADMIN role required." });
+        }
+        return jsonResponse_(typeof handleAdminAddUser_ === "function"
+          ? handleAdminAddUser_(data, session, ss)
+          : { result: "error", message: "adminAddUser handler not found." });
       }
-      var pinRes = handleUpdatePins_(ss, data);
-      return jsonResponse_(pinRes);
-    }
 
-    if (!isValidClinicPin_(data.pin)) {
-      return jsonResponse_({ result: "error", message: "Invalid Staff PIN" });
-    }
-
-    if (data.action === "updateTreatmentCost") {
-      var upd = updateTreatmentCostRecord_(ss, data);
-      if (upd && upd.result === "success" && Array.isArray(data.flags) && data.prescriptionId) {
-        syncFlagsAcrossSheets_(ss, data.prescriptionId, data.flags);
+      if (data.action === "adminRemoveUser") {
+        if (String(session.role || "").toUpperCase() !== "ADMIN") {
+          return jsonResponse_({ result: "error", message: "Access denied: ADMIN role required." });
+        }
+        return jsonResponse_(typeof handleAdminRemoveUser_ === "function"
+          ? handleAdminRemoveUser_(data, session, ss)
+          : { result: "error", message: "adminRemoveUser handler not found." });
       }
-      return jsonResponse_(upd);
-    }
+
+      if (data.action === "adminSetUserPassword") {
+        return jsonResponse_(typeof handleAdminSetUserPassword_ === "function"
+          ? handleAdminSetUserPassword_(data, session, ss)
+          : { result: "error", message: "adminSetUserPassword handler not found." });
+      }
+
+      if (data.action === "adminSetUserPermissions") {
+        return jsonResponse_(typeof handleAdminSetUserPermissions_ === "function"
+          ? handleAdminSetUserPermissions_(data, session, ss)
+          : { result: "error", message: "adminSetUserPermissions handler not found." });
+      }
+
+      if (data.action === "updateConfig") {
+        return jsonResponse_(handleUpdateConfig_(data, session));
+      }
+
+      if (data.action === "updateTreatmentCost") {
+        if (String(session.role || "").toUpperCase() !== "ADMIN") {
+          return jsonResponse_({ result: "error", message: "Access denied: ADMIN role required." });
+        }
+        var upd = updateTreatmentCostRecord_(ss, data);
+        if (upd && upd.result === "success" && Array.isArray(data.flags) && data.prescriptionId) {
+          syncFlagsAcrossSheets_(ss, data.prescriptionId, data.flags);
+        }
+        return jsonResponse_(upd);
+      }
 
     if (data.target === "Patient Database") {
-      var saved = savePatientDatabaseRecord(ss, data);
-      if (saved && saved.result === "success" && Array.isArray(data.flags) && data.prescriptionId) {
-        syncFlagsAcrossSheets_(ss, data.prescriptionId, data.flags);
+  var saved = savePatientDatabaseRecord(ss, data);
+  var waResult = null;
+
+  if (saved && saved.result === "success" && saved.status !== "duplicate_ignored") {
+    if (Array.isArray(data.flags) && data.prescriptionId) {
+      syncFlagsAcrossSheets_(ss, data.prescriptionId, data.flags);
+    }
+
+    var phone10 = String(data.mobileNumber || "").replace(/\D/g, "").slice(-10);
+    var waFnReady = (typeof sendWhatsAppEnrollment_ === "function");
+    var props = PropertiesService.getScriptProperties();
+
+    if (phone10.length === 10 && waFnReady) {
+      try {
+        var appointmentText = String(
+          data.appointmentText || data.appointmentSlot || data.appointmentDate || ""
+        ).trim();
+        waResult = sendWhatsAppEnrollment_(props, phone10, {
+          doctorName: data.doctorName || "",
+          appointmentText: appointmentText,
+          rxId: saved.prescriptionId || data.prescriptionId || ""
+        });
+        Logger.log("Enrollment WA result: " + JSON.stringify(waResult));
+      } catch (waErr) {
+        waResult = { sent: false, status: "Failed", note: "WA exception: " + waErr.message };
+        Logger.log("Enrollment WA exception: " + waErr);
       }
-      return jsonResponse_(saved);
     }
 
-    if (typeof handleEnrollmentMessagingPost_ === "function") {
-      var msgRes = handleEnrollmentMessagingPost_(data);
-      if (msgRes && msgRes.handled) return msgRes.response;
-    }
+    if (typeof logEnrollmentMessage_ === "function") {
+      try {
+        var tplName = (props.getProperty("WA_TEMPLATE_NAME") || "welcome_clinic").trim();
+        var doctorLabel = String(data.doctorName || "Dr. Joshi").trim() || "Dr. Joshi";
+        var scheduleLabel = String(
+          data.appointmentText || data.appointmentSlot || data.appointmentDate || ""
+        ).trim();
 
-    return jsonResponse_(saveReceiptRecord_(ss, data));
+        var logStatus = waResult
+          ? waResult.status
+          : (phone10.length !== 10 ? "Invalid_Phone" : (!waFnReady ? "Fn_Missing" : "Skipped"));
+        var logNote = waResult
+          ? waResult.note
+          : (phone10.length !== 10
+              ? "Missing/invalid 10-digit phone"
+              : (!waFnReady ? "sendWhatsAppEnrollment_ not in scope" : ""));
+
+        logEnrollmentMessage_(ss, {
+          rxId: saved.prescriptionId || data.prescriptionId || "",
+          patientName: data.patientName || "",
+          phone10: phone10,
+          channel: "WhatsApp",
+          status: logStatus,
+          templateKey: tplName,
+          sent: Boolean(waResult && waResult.sent),
+          staffRef: (data.username || data.user || "").toString(),
+          messagePreview: "Appointment " + doctorLabel + (scheduleLabel ? " for " + scheduleLabel : ""),
+          note: logNote
+        });
+      } catch (logErr) {
+        Logger.log("Enrollment_Messages log error: " + logErr);
+      }
+    }
+  }
+
+  if (waResult) saved.whatsapp = waResult;
+  return jsonResponse_(saved);
+}
+
+      if (typeof handleEnrollmentMessagingPost_ === "function") {
+        var msgRes = handleEnrollmentMessagingPost_(data);
+        if (msgRes && msgRes.handled) return msgRes.response;
+      }
+
+      return jsonResponse_(saveReceiptRecord_(ss, data));
+    } finally {
+      lock.releaseLock();
+    }
   } catch (err) {
     return jsonResponse_({ result: "error", message: err.toString() });
-  } finally {
-    lock.releaseLock();
   }
 }

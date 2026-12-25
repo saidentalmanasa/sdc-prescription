@@ -72,8 +72,7 @@
   .stat-value { font-size: 22px; font-weight: 800; color: var(--teal-dark); margin-top: 2px; }
   .stat-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--teal-light); color: var(--teal); display: grid; place-items: center; font-size: 17px; }
   .card { position: relative; background: var(--card); border: 1px solid rgba(0,86,90,0.08); border-radius: var(--radius); box-shadow: var(--shadow-md); margin-bottom: 16px; overflow: hidden; }
-  .search-loading { display: none; position: absolute; inset: 0; background: rgba(255,255,255,0.88); z-index: 15; align-items: center; justify-content: center; flex-direction: column; gap: 8px; font-weight: 700; color: var(--teal-dark); font-size: 13px; }
-  .search-loading.active { display: flex; }
+
   .field-error { display: none; color: var(--error); font-size: 11px; font-weight: 600; margin-top: 4px; }
   .card-header { padding: 14px 20px; border-bottom: 1px solid var(--border-light); background: linear-gradient(180deg, #fcfefe 0%, #f5f9f9 100%); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
   .card-title { font-size: 15.5px; font-weight: 700; color: var(--teal); }
@@ -177,7 +176,6 @@
   </section>
 
   <section class="card">
-    <div class="search-loading" id="searchLoading"><div class="spinner" aria-hidden="true"></div><span id="searchLoadingText">Fetching patient records...</span></div>
     <div class="card-header"><div class="card-title">Prescription, Treatment &amp; Cost Ledger</div><div class="card-subtitle" id="lastUpdatedText">No search executed yet</div></div>
     <div class="table-wrap">
       <table>
@@ -198,7 +196,6 @@
 
 <div class="modal-backdrop" id="updateModal" role="dialog" aria-modal="true">
   <div class="modal-card">
-    <div class="modal-loading" id="modalLoading"><div class="spinner" aria-hidden="true"></div><span id="modalLoadingText">Updating record...</span></div>
     <div class="modal-header"><h2 style="font-size:15.5px;">Update Patient Record &amp; Flags</h2><button type="button" class="modal-close" id="closeModalBtn">&times;</button></div>
     <form id="updateForm" novalidate>
       <div class="modal-body">
@@ -214,12 +211,7 @@
     </form>
   </div>
 </div>
-<div class="modal-backdrop" id="fullPageLoading" style="z-index:10000;" aria-hidden="true">
-  <div style="background:#fff;padding:18px 24px;border-radius:12px;display:flex;align-items:center;gap:12px;font-weight:700;color:var(--teal-dark);box-shadow:0 14px 36px rgba(0,0,0,0.28);">
-    <div class="spinner" aria-hidden="true"></div>
-    <span id="fullPageLoadingText">Updating patient record...</span>
-  </div>
-</div>
+
 <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
   <div class="modal-card" style="max-width:480px;">
     <input type="hidden" id="scriptUrlInput" value="">
@@ -547,18 +539,11 @@
       </tr>`).join('');
     resultsBody.querySelectorAll('.btn-edit').forEach(btn => btn.addEventListener('click', () => openUpdateModal(currentFilteredRecords[Number(btn.dataset.idx)])));
   }
-  function setFullPageLoading_(active, text) {
-    const overlay = document.getElementById('fullPageLoading');
-    const label = document.getElementById('fullPageLoadingText');
-    if (label && text) label.textContent = text;
-    if (!overlay) return;
-    overlay.classList.toggle('open', Boolean(active));
-    overlay.setAttribute('aria-hidden', active ? 'false' : 'true');
-  }
   function isAnyUpdateLoading_() {
-    return (
-      document.getElementById('modalLoading')?.classList.contains('active') ||
-      document.getElementById('fullPageLoading')?.classList.contains('open')
+    return Boolean(
+      window.SDC_BLOCKER &&
+      typeof window.SDC_BLOCKER.isBlocking === 'function' &&
+      window.SDC_BLOCKER.isBlocking()
     );
   }
   function getAuthTokenSafe_() {
@@ -602,7 +587,7 @@
   document.getElementById('updateForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!activeEditRecord) return;
-    const mob = document.getElementById('editMobileInput').value.replace(/\D/g,'').slice(0,10);
+    const mob = document.getElementById('editMobileInput').value.replace(/\D/g, '').slice(0, 10);
     const trt = document.getElementById('treatmentInput').value.trim();
     const costRaw = document.getElementById('totalCostInput').value.trim();
     const cost = costRaw === '' ? 0 : Number(costRaw);
@@ -618,62 +603,73 @@
       modalErr = true;
     }
     if (modalErr) return;
+
     const flags = readFlagEditor('modalFlagEditor');
     setPatientFlags(activeEditRecord.prescriptionId, activeEditRecord.patientName, flags);
     activeEditRecord.flags = flags;
-    const modalLoading = document.getElementById('modalLoading');
+
     const saveBtn = document.getElementById('saveUpdateBtn');
     const cancelBtn = document.getElementById('cancelModalBtn');
     const closeBtn = document.getElementById('closeModalBtn');
-    modalLoading.classList.add('active');
-    setFullPageLoading_(true, 'Updating patient record...');
     saveBtn.disabled = true; cancelBtn.disabled = true; closeBtn.disabled = true;
     statusText.style.color = 'var(--teal)';
     statusText.textContent = 'Saving update...';
-    try {
-      const authToken = getAuthTokenSafe_();
-      const payload = {
-        action: 'updateTreatmentCost',
-        authToken,
-        target: activeEditRecord.source,
-        prescriptionId: activeEditRecord.prescriptionId,
-        timestamp: activeEditRecord.timestamp,
-        mobileNumber: mob || activeEditRecord.mobileNumber,
-        treatment: trt,
-        totalCost: cost,
-        flags
-      };
-      hydrateEndpointFromSession_();
-      const endpoint = document.getElementById('scriptUrlInput').value.trim();
-      if (!/^https:\/\//i.test(endpoint)) {
-        throw new Error('No Apps Script endpoint in session. Open Settings -> Endpoint once to load from Clinic_Config.');
-      }
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 20000);
+
+    const executeUpdate = async () => {
       try {
-        const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), signal: ctrl.signal });
-        const data = await parseJsonResponseSafe_(res);
-        if (!data || data.result !== 'success') throw new Error(data.message || 'Update failed');
-        resetAllPinInputsAfterUpdate_(true);
-        activeEditRecord.mobileNumber = data.mobileNumber || mob || activeEditRecord.mobileNumber;
-        activeEditRecord.treatment = data.treatment ?? trt;
-        activeEditRecord.totalCost = data.totalCost ?? cost;
-        renderTable(applyFilters(allFetchedRecords));
-        modalLoading.classList.remove('active');
-        setFullPageLoading_(false);
-        closeUpdateModal();
-        statusText.style.color = 'var(--success)';
-        statusText.textContent = 'Updated record & flags.';
-      } finally { clearTimeout(timer); }
-    } catch (err) {
-      const msg = err && err.name === 'AbortError' ? 'Update timed out. Flags kept locally.' : (err.message || 'Update failed.');
-      alert(msg);
-      statusText.style.color = 'var(--error)';
-      statusText.textContent = 'Update failed: ' + msg;
-    } finally {
-      modalLoading.classList.remove('active');
-      setFullPageLoading_(false);
-      saveBtn.disabled = false; cancelBtn.disabled = false; closeBtn.disabled = false;
+        const authToken = getAuthTokenSafe_();
+        const payload = {
+          action: 'updateTreatmentCost',
+          authToken,
+          target: activeEditRecord.source,
+          prescriptionId: activeEditRecord.prescriptionId,
+          timestamp: activeEditRecord.timestamp,
+          mobileNumber: mob || activeEditRecord.mobileNumber,
+          treatment: trt,
+          totalCost: cost,
+          flags
+        };
+        hydrateEndpointFromSession_();
+        const endpoint = document.getElementById('scriptUrlInput').value.trim();
+        if (!/^https:\/\//i.test(endpoint)) {
+          throw new Error('No Apps Script endpoint in session. Open Settings -> Endpoint once to load from Clinic_Config.');
+        }
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 20000);
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+            signal: ctrl.signal
+          });
+          const data = await parseJsonResponseSafe_(res);
+          if (!data || data.result !== 'success') throw new Error(data.message || 'Update failed');
+          resetAllPinInputsAfterUpdate_(true);
+          activeEditRecord.mobileNumber = data.mobileNumber || mob || activeEditRecord.mobileNumber;
+          activeEditRecord.treatment = data.treatment ?? trt;
+          activeEditRecord.totalCost = data.totalCost ?? cost;
+          renderTable(applyFilters(allFetchedRecords));
+          closeUpdateModal();
+          statusText.style.color = 'var(--success)';
+          statusText.textContent = 'Updated record & flags.';
+        } finally {
+          clearTimeout(timer);
+        }
+      } catch (err) {
+        const msg = err && err.name === 'AbortError' ? 'Update timed out. Flags kept locally.' : (err.message || 'Update failed.');
+        alert(msg);
+        statusText.style.color = 'var(--error)';
+        statusText.textContent = 'Update failed: ' + msg;
+      } finally {
+        saveBtn.disabled = false; cancelBtn.disabled = false; closeBtn.disabled = false;
+      }
+    };
+
+    if (window.SDC_BLOCKER && typeof window.SDC_BLOCKER.run === 'function') {
+      await window.SDC_BLOCKER.run('Updating patient record...', executeUpdate);
+    } else {
+      await executeUpdate();
     }
   });
   function setFieldError(inputId, errorId, msg) {
@@ -702,10 +698,14 @@
 
   document.getElementById('searchForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    ['filterRxId','filterDate','filterName','filterMobile'].forEach(id => {
-      const errMap = { filterRxId:'filterRxError', filterDate:'filterDateError', filterName:'filterNameError', filterMobile:'filterMobileError' };
-      clearFieldError(id, errMap[id]);
-    });
+    const errMap = {
+      filterRxId: 'filterRxError',
+      filterDate: 'filterDateError',
+      filterName: 'filterNameError',
+      filterMobile: 'filterMobileError'
+    };
+    Object.keys(errMap).forEach(id => clearFieldError(id, errMap[id]));
+
     const rxVal = document.getElementById('filterRxId').value.trim().toUpperCase();
     const mobVal = document.getElementById('filterMobile').value.replace(/\D/g, '');
     let hasErr = false;
@@ -722,45 +722,62 @@
       statusText.textContent = 'Fix the highlighted filter fields.';
       return;
     }
+
     const searchBtnEl = document.getElementById('searchBtn');
-    const searchLoading = document.getElementById('searchLoading');
     searchBtnEl.disabled = true;
-    if (searchLoading) searchLoading.classList.add('active');
     statusText.style.color = 'var(--teal)';
     statusText.textContent = 'Fetching...';
+
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 15000);
-    try {
-      hydrateEndpointFromSession_();
-      const endpoint = document.getElementById('scriptUrlInput').value.trim();
-      if (!/^https:\/\//i.test(endpoint)) throw new Error('Apps Script URL must start with https://');
-      const authToken = getAuthTokenSafe_();
-      const params = new URLSearchParams({
-        action: document.getElementById('lookupActionInput').value.trim() || 'getPrescriptions',
-        rxId: document.getElementById('filterRxId').value.trim().toUpperCase(),
-        date: document.getElementById('filterDate').value.trim(),
-        name: document.getElementById('filterName').value.trim(),
-        mobile: document.getElementById('filterMobile').value.trim(),
-        source: document.getElementById('filterSource').value
-      });
-      if (authToken) params.set('authToken', authToken);
-      const res = await fetch(`${endpoint}?${params.toString()}`, { signal: ctrl.signal });
-      const data = await parseJsonResponseSafe_(res);
-      if (data.result === 'error' || data.status === 'error') throw new Error(data.message || 'Lookup rejected.');
-      const rows = Array.isArray(data.records) ? data.records : (Array.isArray(data.data) ? data.data : []);
-      allFetchedRecords = rows.map(r => normalizeRecord(r));
-      renderTable(applyFilters(allFetchedRecords));
-      document.getElementById('lastUpdatedText').textContent = 'Last fetched: ' + new Date().toLocaleTimeString();
-      statusText.style.color = 'var(--success)';
-      statusText.textContent = `Loaded ${currentFilteredRecords.length} record(s).`;
-    } catch (err) {
-      const msg = err && err.name === 'AbortError' ? 'Lookup timed out. Please retry.' : (err.message || 'Lookup failed.');
-      statusText.style.color = 'var(--error)';
-      statusText.textContent = 'Error: ' + msg;
-    } finally {
-      clearTimeout(timer);
-      if (searchLoading) searchLoading.classList.remove('active');
-      searchBtnEl.disabled = false;
+
+    const executeFetch = async () => {
+      try {
+        hydrateEndpointFromSession_();
+        const endpoint = document.getElementById('scriptUrlInput').value.trim();
+        if (!/^https:\/\//i.test(endpoint)) throw new Error('Apps Script URL must start with https://');
+
+        const authToken = getAuthTokenSafe_();
+        const params = new URLSearchParams({
+          action: document.getElementById('lookupActionInput').value.trim() || 'getPrescriptions',
+          rxId: rxVal,
+          date: document.getElementById('filterDate').value.trim(),
+          name: document.getElementById('filterName').value.trim(),
+          mobile: document.getElementById('filterMobile').value.trim(),
+          source: document.getElementById('filterSource').value
+        });
+        if (authToken) params.set('authToken', authToken);
+
+        const res = await fetch(`${endpoint}?${params.toString()}`, { signal: ctrl.signal });
+        const data = await parseJsonResponseSafe_(res);
+        if (data.result === 'error' || data.status === 'error') {
+          throw new Error(data.message || 'Lookup rejected.');
+        }
+
+        const rows = Array.isArray(data.records)
+          ? data.records
+          : (Array.isArray(data.data) ? data.data : []);
+        allFetchedRecords = rows.map(r => normalizeRecord(r));
+        renderTable(applyFilters(allFetchedRecords));
+        document.getElementById('lastUpdatedText').textContent = 'Last fetched: ' + new Date().toLocaleTimeString();
+        statusText.style.color = 'var(--success)';
+        statusText.textContent = `Loaded ${currentFilteredRecords.length} record(s).`;
+      } catch (err) {
+        const msg = err && err.name === 'AbortError'
+          ? 'Lookup timed out. Please retry.'
+          : (err.message || 'Lookup failed.');
+        statusText.style.color = 'var(--error)';
+        statusText.textContent = 'Error: ' + msg;
+      } finally {
+        clearTimeout(timer);
+        searchBtnEl.disabled = false;
+      }
+    };
+
+    if (window.SDC_BLOCKER && typeof window.SDC_BLOCKER.run === 'function') {
+      await window.SDC_BLOCKER.run('Fetching patient records...', executeFetch);
+    } else {
+      await executeFetch();
     }
   });
   document.getElementById('filterFlag').addEventListener('change', () => { if (allFetchedRecords.length) renderTable(applyFilters(allFetchedRecords)); });

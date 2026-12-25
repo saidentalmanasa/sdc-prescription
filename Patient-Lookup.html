@@ -39,6 +39,45 @@
     pointer-events: none;
     display: none;
   }
+  .sdc-toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 2147483647;
+    background: var(--teal-dark);
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .sdc-toast.open {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  
+  .sdc-toast.success { background: var(--success); }
+  .sdc-toast.error { background: var(--error); }
+  input[type="date"].picker-full {
+    position: relative;
+    cursor: pointer;
+  }
+  input[type="date"].picker-full::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    opacity: 0;
+    cursor: pointer;
+  }
   .flag-popover strong { display: block; font-size: 12px; margin-bottom: 2px; color: #fff; }
   .flag-popover .fp-meta { font-size: 10.5px; color: #cbd5e1; margin-top: 3px; }
   .flag-editor {
@@ -159,7 +198,7 @@
       <form id="searchForm" novalidate>
         <div class="filters-grid">
           <div class="field-group"><label for="filterRxId">RX ID</label><input type="text" id="filterRxId" class="uppercase-input" placeholder="e.g. RX-174555"><div id="filterRxError" class="field-error">Invalid RX ID format.</div></div>
-          <div class="field-group"><label for="filterDate">Visit Date</label><input type="date" id="filterDate" placeholder="YYYY-MM-DD"><div id="filterDateError" class="field-error">Enter valid date.</div></div>
+          <div class="field-group"><label for="filterDate">Visit Date</label><input type="date" id="filterDate" class="picker-full" placeholder="YYYY-MM-DD"><div id="filterDateError" class="field-error">Enter valid date.</div></div>
           <div class="field-group"><label for="filterName">Patient Name</label><input type="text" id="filterName" class="uppercase-input" placeholder="e.g. RAMESH"><div id="filterNameError" class="field-error">Use letters only.</div></div>
           <div class="field-group"><label for="filterMobile">Mobile</label><input type="tel" id="filterMobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile"><div id="filterMobileError" class="field-error">Enter 10 digits.</div></div>
           <div class="field-group"><label for="filterSource">Tab Source</label><select id="filterSource"><option value="ALL">All</option><option value="Patient Database">Patient Database</option><option value="Archive">Archive</option></select></div>
@@ -295,6 +334,59 @@
   const SDC_FLAGS_STORAGE_KEY = 'sdc_patient_flags_v1';
 
   let sdcMemoryFlagsStore_ = {};
+  let sdcToastTimer_ = null;
+  function showToast_(message, variant = 'success', durationMs = 2800) {
+    let el = document.getElementById('sdcToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'sdcToast';
+      el.className = 'sdc-toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.textContent = message;
+    el.className = `sdc-toast ${variant} open`;
+    clearTimeout(sdcToastTimer_);
+    sdcToastTimer_ = setTimeout(() => {
+      el.classList.remove('open');
+    }, durationMs);
+  }
+  function getLocalIsoDate_(d = new Date()) {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+	const filterDateEl = document.getElementById('filterDate');
+	function syncFilterDateMax_(notify = false) {
+	  if (!filterDateEl) return;
+	  const today = getLocalIsoDate_();
+	  filterDateEl.setAttribute('max', today);
+	  filterDateEl.max = today;
+	  if (!filterDateEl.value) filterDateEl.value = today;
+	  if (filterDateEl.value > today) {
+		filterDateEl.value = today;
+		setFieldError('filterDate', 'filterDateError', 'Future dates are not allowed.');
+		if (notify && typeof showToast_ === 'function') {
+		  showToast_('Future dates are not allowed.', 'error');
+		}
+	  } else {
+		clearFieldError('filterDate', 'filterDateError');
+	  }
+	}
+syncFilterDateMax_(false);
+  if (filterDateEl) {
+  filterDateEl.addEventListener('click', () => {
+    syncFilterDateMax_(false);
+    if (typeof filterDateEl.showPicker === 'function') {
+      try { filterDateEl.showPicker(); } catch (_) {}
+    }
+  });
+  ['input', 'blur'].forEach((evt) => {
+    filterDateEl.addEventListener(evt, () => syncFilterDateMax_(evt === 'blur'));
+  });
+}
   function loadPatientFlagsStore() {
     try {
       const raw = sessionStorage.getItem(SDC_FLAGS_STORAGE_KEY);
@@ -585,6 +677,7 @@
   updateModal.addEventListener('click', (e) => { if (e.target === updateModal) closeUpdateModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && updateModal.classList.contains('open')) closeUpdateModal(); });
   document.getElementById('updateForm').addEventListener('submit', async (e) => {
+  let savedOk = false;
     e.preventDefault();
     if (!activeEditRecord) return;
     const mob = document.getElementById('editMobileInput').value.replace(/\D/g, '').slice(0, 10);
@@ -653,6 +746,7 @@
           closeUpdateModal();
           statusText.style.color = 'var(--success)';
           statusText.textContent = 'Updated record & flags.';
+		  savedOk = true;
         } finally {
           clearTimeout(timer);
         }
@@ -670,6 +764,12 @@
       await window.SDC_BLOCKER.run('Updating patient record...', executeUpdate);
     } else {
       await executeUpdate();
+    }
+	if (savedOk) {
+      closeUpdateModal();
+      statusText.style.color = 'var(--success)';
+      statusText.textContent = 'Saved successfully.';
+      showToast_('Saved successfully.', 'success');
     }
   });
   function setFieldError(inputId, errorId, msg) {
@@ -694,7 +794,18 @@
   });
   document.getElementById('totalCostInput').addEventListener('input', () => clearFieldError('totalCostInput', 'totalCostError'));
   document.getElementById('filterRxId').addEventListener('input', () => clearFieldError('filterRxId', 'filterRxError'));
-  document.getElementById('filterDate').addEventListener('change', () => clearFieldError('filterDate', 'filterDateError'));
+  document.getElementById('filterDate').addEventListener('change', () => {
+	  const el = document.getElementById('filterDate');
+	  const today = getLocalIsoDate_();
+	  if (el.value && el.value > today) {
+		el.value = today;
+		setFieldError('filterDate', 'filterDateError', 'Future dates are not allowed.');
+		showToast_('Future dates are not allowed.', 'error');
+		return;
+	  }
+	  clearFieldError('filterDate', 'filterDateError');
+	  if (allFetchedRecords.length) renderTable(applyFilters(allFetchedRecords));
+	});
 
   document.getElementById('searchForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -717,6 +828,12 @@
       setFieldError('filterMobile', 'filterMobileError', 'Enter 10 digits.');
       hasErr = true;
     }
+	const dateVal = document.getElementById('filterDate').value.trim();
+	const today = getLocalIsoDate_();
+	if (dateVal && dateVal > today) {
+	  setFieldError('filterDate', 'filterDateError', 'Future dates are not allowed.');
+	  hasErr = true;
+	}
     if (hasErr) {
       statusText.style.color = 'var(--error)';
       statusText.textContent = 'Fix the highlighted filter fields.';
@@ -781,11 +898,19 @@
     }
   });
   document.getElementById('filterFlag').addEventListener('change', () => { if (allFetchedRecords.length) renderTable(applyFilters(allFetchedRecords)); });
-  document.getElementById('filterDate').addEventListener('change', () => { if (allFetchedRecords.length) renderTable(applyFilters(allFetchedRecords)); });
   document.getElementById('clearFiltersBtn').addEventListener('click', () => {
-    ['filterRxId','filterDate','filterName','filterMobile'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('filterSource').value = 'ALL'; document.getElementById('filterFlag').value = 'ALL';
-    allFetchedRecords = []; currentFilteredRecords = []; updateStats([]);
+    ['filterRxId', 'filterName', 'filterMobile'].forEach(id => document.getElementById(id).value = '');
+    const filterDateEl = document.getElementById('filterDate');
+    if (filterDateEl) {
+      filterDateEl.value = getLocalIsoDate_();
+      syncFilterDateMax_();
+      clearFieldError('filterDate', 'filterDateError');
+    }
+    document.getElementById('filterSource').value = 'ALL';
+    document.getElementById('filterFlag').value = 'ALL';
+    allFetchedRecords = [];
+    currentFilteredRecords = [];
+    updateStats([]);
     resultsBody.innerHTML = '<tr><td colspan="12" class="empty-state">Filters cleared.</td></tr>';
   });
   document.getElementById('exportCsvBtn').addEventListener('click', () => {

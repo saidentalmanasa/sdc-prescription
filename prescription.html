@@ -96,6 +96,18 @@
   .print-btn-inline.is-loading .btn-spinner {
     border-color: rgba(255,255,255,0.38); border-top-color: #fff;
   }
+  input[type="date"].picker-full {
+    position: relative;
+    cursor: pointer;
+  }
+  input[type="date"].picker-full::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    opacity: 0;
+    cursor: pointer;
+  }
 
   .btn-search:hover:not(:disabled) { background: var(--teal-dark); }
   .btn-search:disabled { opacity: 0.65; cursor: not-allowed; }
@@ -208,15 +220,15 @@
     <div id="patientFormFields" class="is-locked">
       <div class="form-grid-2">
         <div class="field-group"><label for="rxIdInput">RX ID</label><input type="text" id="rxIdInput" readonly></div>
-        <div class="field-group"><label for="inputDate">Date</label><input type="date" id="inputDate"></div>
+        <div class="field-group"><label for="inputDate">Date</label><input type="date" id="inputDate" class="picker-full"></div>
       </div>
       <div class="field-group"><label for="inputName">Patient Name</label><input type="text" id="inputName" placeholder="ENTER PATIENT NAME"></div>
       <div class="form-grid-2">
-        <div class="field-group"><label for="inputAge">Age (Yrs)</label><input type="number" id="inputAge" min="1" max="99"></div>
+        <div class="field-group"><label for="inputAge">Age (Yrs)</label><input type="number" id="inputAge" min="1" max="99" placeholder="e.g. 28"></div>
         <div class="field-group"><label for="inputGender">Gender</label><select id="inputGender"><option value="">Select</option><option value="M">M</option><option value="F">F</option><option value="OTH">OTHER</option></select></div>
       </div>
       <div class="form-grid-2">
-        <div class="field-group"><label for="inputMobile">Mobile</label><input type="tel" id="inputMobile" maxlength="10" inputmode="numeric"></div>
+        <div class="field-group"><label for="inputMobile">Mobile</label><input type="tel" id="inputMobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile"></div>
         <div class="field-group"><label for="doctorName">Doctor</label><select id="doctorName"><option value="Dr. Dipansh" selected>Dr. Dipansh</option><option value="Dr. Riya">Dr. Riya</option><option value="Dr. Mili">Dr. Mili</option></select></div>
       </div>
       <div class="actions">
@@ -306,6 +318,38 @@
     return {};
   }
 
+function getLocalIsoDate_(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function clampInputDateToToday_(showWarning = false) {
+    const todayIso = getLocalIsoDate_();
+    inputDate.setAttribute('max', todayIso);
+    inputDate.max = todayIso;
+    if (inputDate.value && inputDate.value > todayIso) {
+      inputDate.value = todayIso;
+      syncPreviewFromInputs();
+      if (showWarning) {
+        statusText.style.color = 'var(--warn)';
+        statusText.textContent = 'Future dates are not allowed — reset to today.';
+      }
+      return true;
+    }
+    return false;
+  }
+
+  inputDate.addEventListener('click', () => {
+    clampInputDateToToday_(false);
+    if (typeof inputDate.showPicker === 'function') {
+      try { inputDate.showPicker(); } catch (_) {}
+    }
+  });
+  ['input', 'change', 'blur'].forEach((evt) => {
+    inputDate.addEventListener(evt, () => {
+      const clamped = clampInputDateToToday_(evt !== 'input');
+      if (!clamped) syncPreviewFromInputs();
+    });
+  });
   function syncPreviewFromInputs() {
     previewRxId.textContent = rxIdInput.value.trim();
     const p = (inputDate.value || '').split('-');
@@ -357,6 +401,8 @@
     const d = new Date();
     const isoToday = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     inputDate.value = isoToday;
+	inputDate.setAttribute('max', isoToday);
+    inputDate.max = isoToday;
     syncPreviewFromInputs();
     previewDate.textContent = `${String(d.getDate()).padStart(2, '0')} ${String(d.getMonth() + 1).padStart(2, '0')}   ${String(d.getFullYear()).slice(-2)}`;
 
@@ -444,6 +490,11 @@
     searchStatus.textContent = 'New patient mode active — existing field values retained.';
   });
   inputDate.addEventListener('input', syncPreviewFromInputs);
+  inputDate.addEventListener('click', () => {
+    if (typeof inputDate.showPicker === 'function') {
+      try { inputDate.showPicker(); } catch (_) {}
+    }
+  });
   inputName.addEventListener('input', () => { inputName.value = inputName.value.toUpperCase(); syncPreviewFromInputs(); });
   inputAge.addEventListener('input', syncPreviewFromInputs);
   inputGender.addEventListener('change', syncPreviewFromInputs);
@@ -463,6 +514,7 @@
       window.SDC_HEADER?.requireAuth?.();
       return;
     }
+	if (clampInputDateToToday_(true)) return;
     const rx = rxIdInput.value.trim() || generateRxId(); setRxIdDisplay(rx);
     isSubmitting = true;
     const activePrintBtn = shouldPrint ? printBtn : null;

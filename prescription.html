@@ -46,7 +46,7 @@
   .btn-primary { background: var(--teal); color: #fff; }
   .btn-save { background: var(--success); color: #fff; display: none; }
   .btn-secondary { background: #e9f0f0; color: #243b3e; }
-  .status-text { font-size: 12px; font-weight: 600; color: var(--teal); text-align: center; }
+  .status-text { font-size: 12px; font-weight: 600; color: var(--teal); text-align: center; min-height: 16px; }
   .preview-wrapper { width: 100%; display: flex; justify-content: center; overflow: hidden; }
   .a4-page { position: relative; width: 210mm; height: 297mm; background: #fff; border: 1px solid #e3ecec; transform-origin: top center; }
   .field-item { position: absolute; font-size: 14px; color: #000; font-family: monospace, Arial, sans-serif; }
@@ -126,73 +126,141 @@
     .btn-search { width: 100%; }
     .actions { grid-template-columns: 1fr; }
   }
- 
- @media print {
-  @page { size: A4 portrait; margin: 0; }
-  html, body {
-    background: #fff !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 210mm !important;
-    height: 297mm !important;
-    overflow: hidden !important;
+  input.is-invalid, select.is-invalid {
+    border-color: var(--danger);
+    background-color: #fff6f6;
   }
-  .topbar,
-  .panel,
-  .preview-header,
-  .app-footer,
-  .sdc-modal-backdrop {
-    display: none !important;
+  .field-error {
+    display: none;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--danger);
+    margin-top: 3px;
   }
-  .app {
-    display: block !important;
-    max-width: none !important;
-    width: 210mm !important;
-    margin: 0 !important;
-    padding: 0 !important;
+  .field-error.visible {
+    display: block;
   }
-  .preview-card {
-    border: 0 !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    background: #fff !important;
+
+  /* Full-screen loading overlay */
+  .full-loader-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(7, 66, 69, 0.42);
+    backdrop-filter: blur(3px);
   }
-  .preview-wrapper {
-    display: block !important;
-    width: 210mm !important;
-    height: 297mm !important;
-    overflow: hidden !important;
+  .full-loader-backdrop.is-active {
+    display: flex;
   }
-  .a4-page {
-    position: relative !important;
-    transform: none !important;
-    border: 0 !important;
-    width: 210mm !important;
-    height: 297mm !important;
-    overflow: hidden !important;
-    page-break-after: avoid;
-    break-after: avoid;
+  .full-loader-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 30px;
+    box-shadow: 0 16px 40px rgba(7, 66, 69, 0.22);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-width: 240px;
+    text-align: center;
   }
-  .name-item {
-    left: 114mm !important;
-    right: auto !important;
-    width: 58mm !important;
-    max-width: 58mm !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .full-loader-spinner {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 4px solid var(--teal-soft);
+    border-top-color: var(--teal);
+    animation: rxSpin 0.75s linear infinite;
   }
-  .age-gender-item {
-    right: 12mm !important;
-    left: auto !important;
-    width: auto !important;
-    white-space: nowrap;
+  .full-loader-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--teal-dark);
   }
-}
+  .full-loader-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  @media print {
+    @page { size: A4 portrait; margin: 0; }
+    html, body {
+      background: #fff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 210mm !important;
+      height: 297mm !important;
+      overflow: hidden !important;
+    }
+    .topbar,
+    .panel,
+    .preview-header,
+    .app-footer,
+    .sdc-modal-backdrop,
+    .full-loader-backdrop {
+      display: none !important;
+    }
+    .app {
+      display: block !important;
+      max-width: none !important;
+      width: 210mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .preview-card {
+      border: 0 !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: #fff !important;
+    }
+    .preview-wrapper {
+      display: block !important;
+      width: 210mm !important;
+      height: 297mm !important;
+      overflow: hidden !important;
+    }
+    .a4-page {
+      position: relative !important;
+      transform: none !important;
+      border: 0 !important;
+      width: 210mm !important;
+      height: 297mm !important;
+      overflow: hidden !important;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    .name-item {
+      left: 114mm !important;
+      right: auto !important;
+      width: 58mm !important;
+      max-width: 58mm !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .age-gender-item {
+      right: 12mm !important;
+      left: auto !important;
+      width: auto !important;
+      white-space: nowrap;
+    }
+  }
 </style>
 </head>
 <body>
+<div id="fullScreenLoader" class="full-loader-backdrop" role="status" aria-live="polite" aria-hidden="true">
+  <div class="full-loader-card">
+    <div class="full-loader-spinner" aria-hidden="true"></div>
+    <div id="fullLoaderText" class="full-loader-text">Saving prescription...</div>
+    <div id="fullLoaderSub" class="full-loader-sub">Please wait, do not close this window.</div>
+  </div>
+</div>
+
 <div id="clinicHeaderMount" data-print-label="Print A4"></div>
 <script src="./clinic-config.js"></script>
 <script src="./clinic-header.js"></script>
@@ -269,7 +337,31 @@
 </main>
 <script>
   const searchQuery = document.getElementById('searchQuery'), searchBtn = document.getElementById('searchBtn'), searchStatus = document.getElementById('searchStatus'), matchList = document.getElementById('matchList'), continueNewBtn = document.getElementById('continueNewBtn'), modeBanner = document.getElementById('modeBanner'), modeBannerText = document.getElementById('modeBannerText'), modeBannerRx = document.getElementById('modeBannerRx'), patientFormFields = document.getElementById('patientFormFields'), rxIdInput = document.getElementById('rxIdInput'), inputDate = document.getElementById('inputDate'), inputName = document.getElementById('inputName'), inputAge = document.getElementById('inputAge'), inputGender = document.getElementById('inputGender'), inputMobile = document.getElementById('inputMobile'), inputDoctor = document.getElementById('doctorName'), previewRxId = document.getElementById('previewRxId'), previewDate = document.getElementById('previewDate'), previewName = document.getElementById('previewName'), previewAgeGender = document.getElementById('previewAgeGender'), previewWrapper = document.getElementById('previewWrapper'), a4Page = document.getElementById('a4Page'), statusText = document.getElementById('statusText'), printBtn = document.getElementById('printBtn'), clearBtn = document.getElementById('clearBtn'), saveBtn = document.getElementById('saveBtn');
-  let currentMode = 'NEW', currentVisitType = 'NEW', patientSelected = false, isSubmitting = false;
+  const fullScreenLoader = document.getElementById('fullScreenLoader'), fullLoaderText = document.getElementById('fullLoaderText'), fullLoaderSub = document.getElementById('fullLoaderSub');
+  let currentMode = 'NEW', currentVisitType = 'NEW', patientSelected = false, isSubmitting = false, statusClearTimer = null;
+
+  function setStatusMessage(text, color = 'var(--teal)', autoClearMs = 4500) {
+    if (statusClearTimer) {
+      clearTimeout(statusClearTimer);
+      statusClearTimer = null;
+    }
+    statusText.style.color = color;
+    statusText.textContent = text;
+    if (autoClearMs > 0 && text) {
+      statusClearTimer = setTimeout(() => {
+        statusText.textContent = '';
+        statusClearTimer = null;
+      }, autoClearMs);
+    }
+  }
+
+  function setFullScreenLoading(show, title = 'Saving prescription...', sub = 'Please wait, do not close this window.') {
+    if (!fullScreenLoader) return;
+    fullLoaderText.textContent = title;
+    fullLoaderSub.textContent = sub;
+    fullScreenLoader.classList.toggle('is-active', Boolean(show));
+    fullScreenLoader.setAttribute('aria-hidden', show ? 'false' : 'true');
+  }
 
   function scaleA4Preview() {
     const w = previewWrapper.clientWidth;
@@ -282,7 +374,7 @@
   function unlockForMode(mode, rxId = '') {
     currentMode = mode; patientSelected = true;
     patientFormFields.classList.remove('is-locked');
-    saveBtn.style.display = mode === 'NEW' ? 'none' : 'block';
+    saveBtn.style.display = 'block';
     modeBanner.style.display = 'flex';
     modeBanner.classList.toggle('is-new', mode === 'NEW');
     modeBannerText.textContent = mode === 'NEW' ? 'NEW Patient — New RX ID Assigned' : 'OLD Patient — Existing RX ID Preserved';
@@ -318,7 +410,7 @@
     return {};
   }
 
-function getLocalIsoDate_(d = new Date()) {
+  function getLocalIsoDate_(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
@@ -330,8 +422,7 @@ function getLocalIsoDate_(d = new Date()) {
       inputDate.value = todayIso;
       syncPreviewFromInputs();
       if (showWarning) {
-        statusText.style.color = 'var(--warn)';
-        statusText.textContent = 'Future dates are not allowed — reset to today.';
+        setStatusMessage('Future dates are not allowed — reset to today.', 'var(--warn)', 4500);
       }
       return true;
     }
@@ -377,7 +468,7 @@ function getLocalIsoDate_(d = new Date()) {
     };
   }
 
-  function resetFormAfterPrint(showMessage = true) {
+  function resetFormAfterPrint(showMessage = true, messageText = 'Printed & reset for next patient.') {
     inputName.value = '';
     inputAge.value = '';
     inputGender.value = '';
@@ -401,18 +492,18 @@ function getLocalIsoDate_(d = new Date()) {
     const d = new Date();
     const isoToday = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     inputDate.value = isoToday;
-	inputDate.setAttribute('max', isoToday);
+    inputDate.setAttribute('max', isoToday);
     inputDate.max = isoToday;
     syncPreviewFromInputs();
     previewDate.textContent = `${String(d.getDate()).padStart(2, '0')} ${String(d.getMonth() + 1).padStart(2, '0')}   ${String(d.getFullYear()).slice(-2)}`;
 
     if (showMessage) {
-      statusText.style.color = 'var(--teal)';
-      statusText.textContent = 'Printed & reset for next patient.';
+      setStatusMessage(messageText, 'var(--teal)', 4500);
     } else {
-      statusText.textContent = '';
+      setStatusMessage('', 'var(--teal)', 0);
     }
     scaleA4Preview();
+    clearFieldErrors();
   }
 
   async function searchExistingPatients() {
@@ -500,31 +591,129 @@ function getLocalIsoDate_(d = new Date()) {
   inputGender.addEventListener('change', syncPreviewFromInputs);
   inputMobile.addEventListener('input', () => { inputMobile.value = inputMobile.value.replace(/\D/g, '').slice(0, 10); });
 
+  function clearFieldErrors() {
+    [rxIdInput, inputDate, inputName, inputAge, inputGender, inputDoctor].forEach(el => {
+      if (!el) return;
+      el.classList.remove('is-invalid');
+      const err = el.parentElement?.querySelector('.field-error');
+      if (err) err.remove();
+    });
+  }
+
+  function showFieldError(el, msg) {
+    if (!el) return;
+    el.classList.add('is-invalid');
+    let err = el.parentElement?.querySelector('.field-error');
+    if (!err) {
+      err = document.createElement('div');
+      err.className = 'field-error';
+      el.parentElement?.appendChild(err);
+    }
+    err.textContent = msg;
+    err.classList.add('visible');
+  }
+
+  function validatePatientForm() {
+    clearFieldErrors();
+    let firstInvalid = null;
+    const todayIso = getLocalIsoDate_();
+
+    if (!inputDate.value.trim()) {
+      showFieldError(inputDate, 'Date is required.');
+      firstInvalid = firstInvalid || inputDate;
+    } else if (inputDate.value > todayIso) {
+      showFieldError(inputDate, 'Future date is not allowed.');
+      firstInvalid = firstInvalid || inputDate;
+    }
+
+    const nameVal = inputName.value.trim();
+    if (!nameVal) {
+      showFieldError(inputName, 'Patient name is required.');
+      firstInvalid = firstInvalid || inputName;
+    } else if (nameVal.length < 2) {
+      showFieldError(inputName, 'Enter a valid name (min 2 characters).');
+      firstInvalid = firstInvalid || inputName;
+    }
+
+    const ageRaw = inputAge.value.trim();
+    const ageNum = Number(ageRaw);
+    if (!ageRaw) {
+      showFieldError(inputAge, 'Age is required.');
+      firstInvalid = firstInvalid || inputAge;
+    } else if (!Number.isInteger(ageNum) || ageNum < 1 || ageNum > 99) {
+      showFieldError(inputAge, 'Age must be between 1 and 99.');
+      firstInvalid = firstInvalid || inputAge;
+    }
+
+    if (!inputGender.value.trim()) {
+      showFieldError(inputGender, 'Select a gender.');
+      firstInvalid = firstInvalid || inputGender;
+    }
+
+    if (!inputDoctor.value.trim()) {
+      showFieldError(inputDoctor, 'Select a doctor.');
+      firstInvalid = firstInvalid || inputDoctor;
+    }
+
+    if (firstInvalid) {
+      firstInvalid.focus();
+      setStatusMessage('Please fill all required fields correctly.', 'var(--danger)', 5000);
+      return false;
+    }
+    return true;
+  }
+
+  [inputDate, inputName, inputAge, inputGender, inputDoctor].forEach(el => {
+    el.addEventListener('input', () => {
+      el.classList.remove('is-invalid');
+      const err = el.parentElement?.querySelector('.field-error');
+      if (err) err.remove();
+    });
+    el.addEventListener('change', () => {
+      el.classList.remove('is-invalid');
+      const err = el.parentElement?.querySelector('.field-error');
+      if (err) err.remove();
+    });
+  });
+
   async function saveEntry(shouldPrint) {
     if (isSubmitting) return;
     if (!patientSelected) {
-      statusText.style.color = 'var(--warn)';
-      statusText.textContent = 'Find a patient or click + New Patient first.';
+      setStatusMessage('Find a patient or click + New Patient first.', 'var(--warn)', 4500);
       return;
     }
     const session = window.SDC_HEADER?.getSession?.();
     if (!session?.token) {
-      statusText.style.color = 'var(--danger)';
-      statusText.textContent = 'Session expired or missing — redirecting to login...';
+      setStatusMessage('Session expired or missing — redirecting to login...', 'var(--danger)', 5000);
       window.SDC_HEADER?.requireAuth?.();
       return;
     }
-	if (clampInputDateToToday_(true)) return;
-    const rx = rxIdInput.value.trim() || generateRxId(); setRxIdDisplay(rx);
+    if (clampInputDateToToday_(true)) return;
+    if (!validatePatientForm()) return;
+
+    const rx = rxIdInput.value.trim() || generateRxId();
+    setRxIdDisplay(rx);
     isSubmitting = true;
+
     const activePrintBtn = shouldPrint ? printBtn : null;
     const activeSaveBtn = !shouldPrint ? saveBtn : null;
     if (activePrintBtn) setButtonLoading(activePrintBtn, true, 'Saving & preparing print...');
     if (quickPrintBtn && shouldPrint) setButtonLoading(quickPrintBtn, true, 'Printing...');
     if (activeSaveBtn) setButtonLoading(activeSaveBtn, true, 'Saving...');
-    statusText.style.color = 'var(--teal)';
-    statusText.innerHTML = `<span class="btn-spinner" style="border-color:rgba(11,93,97,0.25);border-top-color:var(--teal);vertical-align:-2px;margin-right:6px;"></span>${shouldPrint ? 'Saving record & opening A4 print preview...' : 'Saving patient record...'}`;
+
+    setFullScreenLoading(
+      true,
+      shouldPrint ? 'Saving & preparing A4 print...' : 'Saving patient record...',
+      `RX ID: ${rx}`
+    );
+
+    setStatusMessage(
+      shouldPrint ? 'Saving record & opening A4 print preview...' : 'Saving patient record...',
+      'var(--teal)',
+      0
+    );
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 16)));
+
     try {
       const payload = {
         action: 'savePrescription',
@@ -541,42 +730,47 @@ function getLocalIsoDate_(d = new Date()) {
       const res = await fetch(window.SDC_HEADER.getEndpoint(), {
         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload),
       });
-	  const rawText = await res.text();
-		if (!res.ok) {
-		  throw new Error(`Save failed (${res.status}): ${rawText.slice(0, 120)}`);
-		}
-		const data = JSON.parse(rawText);
+      const rawText = await res.text();
+      if (!res.ok) {
+        throw new Error(`Save failed (${res.status}): ${rawText.slice(0, 120)}`);
+      }
+      const data = JSON.parse(rawText);
       if (!data || data.result !== 'success') throw new Error(data?.message || 'Save failed');
-      statusText.style.color = 'var(--success)'; statusText.textContent = 'Saved successfully.';
+
       const digits = inputMobile.value.replace(/\D/g, '');
-      if (currentMode === 'NEW' && document.getElementById('sendWelcomeWa')?.checked && digits.length === 10) {
+      const showWa = currentMode === 'NEW' && document.getElementById('sendWelcomeWa')?.checked && digits.length === 10;
+      if (showWa) {
         const msgBar = document.getElementById('enrollMsgBar');
         document.getElementById('enrollMsgText').textContent = `Enrollment saved (${rx}).`;
         document.getElementById('enrollWaLink').href = `https://wa.me/91${digits}?text=${encodeURIComponent(`Namaste ${inputName.value.trim()}, welcome to Shree Sai Dental Clinic (Manasa). ID: ${rx}`)}`;
         msgBar.classList.add('active');
       }
+
       if (shouldPrint) {
-        statusText.textContent = 'Saved. Opening A4 print dialog...';
+        setFullScreenLoading(false);
+        setStatusMessage('Saved. Opening A4 print dialog...', 'var(--success)', 0);
         await new Promise(r => requestAnimationFrame(() => setTimeout(r, 60)));
 
         let resetDone = false;
-       //  let timerId = null;
         const finishPrintReset = () => {
           if (resetDone) return;
           resetDone = true;
-        //  if (timerId) clearTimeout(timerId);
           window.removeEventListener('afterprint', finishPrintReset);
-          resetFormAfterPrint(true);
+          resetFormAfterPrint(true, 'Printed & reset for next patient.');
         };
 
         window.addEventListener('afterprint', finishPrintReset, { once: true });
-		syncPreviewFromInputs();
+        syncPreviewFromInputs();
         window.print();
-       // timerId = setTimeout(finishPrintReset, 10000);
+      } else {
+        setFullScreenLoading(false);
+        resetFormAfterPrint(true, `Saved (${rx}) & cleared for next patient.`);
       }
     } catch (e) {
-      statusText.style.color = 'var(--danger)'; statusText.textContent = e.message || 'Save failed.';
+      setFullScreenLoading(false);
+      setStatusMessage(e.message || 'Save failed.', 'var(--danger)', 7000);
     } finally {
+      setFullScreenLoading(false);
       if (activePrintBtn) setButtonLoading(activePrintBtn, false);
       if (quickPrintBtn && shouldPrint) setButtonLoading(quickPrintBtn, false);
       if (activeSaveBtn) setButtonLoading(activeSaveBtn, false);

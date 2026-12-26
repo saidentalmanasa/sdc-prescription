@@ -717,7 +717,7 @@ syncFilterDateMax_(false);
           target: activeEditRecord.source,
           prescriptionId: activeEditRecord.prescriptionId,
           timestamp: activeEditRecord.timestamp,
-          mobileNumber: mob || activeEditRecord.mobileNumber,
+          mobileNumber: mob,
           treatment: trt,
           totalCost: cost,
           flags
@@ -739,7 +739,7 @@ syncFilterDateMax_(false);
           const data = await parseJsonResponseSafe_(res);
           if (!data || data.result !== 'success') throw new Error(data.message || 'Update failed');
           resetAllPinInputsAfterUpdate_(true);
-          activeEditRecord.mobileNumber = data.mobileNumber || mob || activeEditRecord.mobileNumber;
+          activeEditRecord.mobileNumber = data.mobileNumber ?? mob;
           activeEditRecord.treatment = data.treatment ?? trt;
           activeEditRecord.totalCost = data.totalCost ?? cost;
           renderTable(applyFilters(allFetchedRecords));

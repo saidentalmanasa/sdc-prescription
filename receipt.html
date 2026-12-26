@@ -8,7 +8,7 @@
   :root {
     --teal: #00565a; --teal-dark: #003d40; --teal-mid: #007075; --teal-light: #e6f2f2;
     --bg: #eef4f4; --surface: #ffffff; --border: #d2e0e1; --border-light: #e6efef;
-    --text: #162426; --muted: #586a6d; --danger: #c93b3b; --radius: 14px;
+    --text: #162426; --muted: #586a6d; --danger: #c93b3b; --success: #157a46; --warn: #a65708; --radius: 14px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
@@ -23,13 +23,30 @@
   label { display: block; margin-bottom: 3px; font-weight: 700; font-size: 11.5px; color: #26393c; }
   input, select { width: 100%; padding: 6px 9px; border: 1.5px solid var(--border); border-radius: 8px; font: inherit; font-size: 13px; background: #fbfdfd; min-height: 35px; }
   input[readonly] { background: #eef4f4; color: var(--teal-dark); font-family: monospace; font-weight: 700; }
+  input[type="date"].picker-full {
+    position: relative;
+    cursor: pointer;
+  }
+  input[type="date"].picker-full::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    opacity: 0;
+    cursor: pointer;
+  }
+  input.is-invalid, select.is-invalid { border-color: var(--danger); background-color: #fff6f6; }
+  .field-error { display: none; font-size: 11px; font-weight: 600; color: var(--danger); margin-top: 3px; }
+  .field-error.visible { display: block; }
   .inline-group { display: flex; gap: 8px; }
   .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .modes.is-invalid label { border-color: var(--danger); background-color: #fff6f6; }
   .modes label { display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 600; font-size: 11.5px; padding: 6px 5px; border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer; }
   .modes input { width: auto; min-height: auto; accent-color: var(--teal); }
   .actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-light); }
-  .actions #statusText { grid-column: 1 / -1; }
+  .actions #statusText { grid-column: 1 / -1; min-height: 18px; }
   button { border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 700; font-size: 13px; min-height: 38px; }
+  button:disabled { opacity: 0.65; cursor: not-allowed; }
   .primary { background: var(--teal); color: #fff; }
   .secondary { background: #e9f0f0; color: #243b3e; }
   .preview-card { padding: 16px 20px 22px; }
@@ -50,11 +67,66 @@
   .signature { min-width: 185px; text-align: center; font-size: 12px; color: var(--muted); }
   .signature .rule { border-top: 1.5px solid #26393c; margin-bottom: 5px; }
   .app-footer { text-align: center; padding: 14px 18px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border-light); background: #fff; }
+
+  /* Full-screen loading indicator */
+  .full-loader-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 61, 64, 0.42);
+    backdrop-filter: blur(3px);
+  }
+  .full-loader-backdrop.is-active {
+    display: flex;
+  }
+  .full-loader-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 30px;
+    box-shadow: 0 16px 40px rgba(0, 61, 64, 0.22);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-width: 240px;
+    text-align: center;
+  }
+  .full-loader-spinner {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 4px solid var(--teal-light);
+    border-top-color: var(--teal);
+    animation: rctSpin 0.75s linear infinite;
+  }
+  @keyframes rctSpin { to { transform: rotate(360deg); } }
+  .full-loader-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--teal-dark);
+  }
+  .full-loader-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
   @media (max-width: 1020px) { .app { grid-template-columns: 1fr; } }
-  @media print { .topbar, .form-panel, .preview-label, .app-footer { display: none !important; } .app { display: block; margin: 0; padding: 0; } .preview-card { border: 0; box-shadow: none; padding: 0; } }
+  @media print { .topbar, .form-panel, .preview-label, .app-footer, .full-loader-backdrop { display: none !important; } .app { display: block; margin: 0; padding: 0; } .preview-card { border: 0; box-shadow: none; padding: 0; } }
 </style>
 </head>
 <body>
+<div id="fullScreenLoader" class="full-loader-backdrop" role="status" aria-live="polite" aria-hidden="true">
+  <div class="full-loader-card">
+    <div class="full-loader-spinner" aria-hidden="true"></div>
+    <div id="fullLoaderText" class="full-loader-text">Saving receipt...</div>
+    <div id="fullLoaderSub" class="full-loader-sub">Please wait, do not close this window.</div>
+  </div>
+</div>
+
 <div id="clinicHeaderMount" data-print-label="Print Receipt"></div>
 <script src="./clinic-config.js"></script>
 <script src="./clinic-header.js"></script>
@@ -67,21 +139,65 @@
     <div class="panel-body">
       <form id="receiptForm" novalidate>
         <div class="form-grid-2">
-          <div class="field-group"><label for="receiptNo">Receipt Number</label><div class="inline-group"><input id="receiptNo" readonly><button class="primary" type="button" id="generateBtn">Gen</button></div></div>
-          <div class="field-group"><label for="date">Date</label><input id="date" type="date"></div>
+          <div class="field-group">
+            <label for="receiptNo">Receipt Number</label>
+            <div class="inline-group">
+              <input id="receiptNo" readonly>
+              <button class="primary" type="button" id="generateBtn">Gen</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="date">Date</label>
+            <input id="date" type="date" class="picker-full">
+          </div>
         </div>
         <div class="field-group">
           <label for="patient">Received with thanks from Mr./Ms.</label>
           <input id="patient" placeholder="PATIENT NAME" style="text-transform: uppercase;">
         </div>
         <div class="form-grid-2">
-          <div class="field-group"><label for="amount">Amount Paid (₹)</label><input id="amount" type="number" step="any" min="0" max="100000"></div>
-          <div class="field-group"><label for="balance">Balance Due (₹)</label><input id="balance" value="Nil"></div>
+          <div class="field-group">
+            <label for="amount">Amount Paid (₹)</label>
+            <input id="amount" type="number" step="any" min="0" max="100000" placeholder="e.g. 1500">
+          </div>
+          <div class="field-group">
+            <label for="balance">Balance Due (₹)</label>
+            <input id="balance" value="Nil" placeholder="e.g. Nil or 500">
+          </div>
         </div>
-        <div class="field-group"><label>Payment Mode</label><div class="modes"><label><input type="radio" name="mode" value="Cash" checked> Cash</label><label><input type="radio" name="mode" value="UPI"> UPI</label><label><input type="radio" name="mode" value="Card"> Card</label><label><input type="radio" name="mode" value="Cheque"> Cheque</label></div></div>
+        <div class="field-group">
+          <label>Payment Mode</label>
+          <div class="modes" id="modesGroup">
+            <label><input type="radio" name="mode" value="Cash" checked> Cash</label>
+            <label><input type="radio" name="mode" value="UPI"> UPI</label>
+            <label><input type="radio" name="mode" value="Card"> Card</label>
+            <label><input type="radio" name="mode" value="Cheque"> Cheque</label>
+          </div>
+        </div>
         <div class="form-grid-2">
-          <div class="field-group"><label for="transaction">Cheque / Txn No.</label><input id="transaction" value="NA" placeholder="Txn ID or NA"></div>
-          <div class="field-group"><label for="towards">Payment Towards</label><select id="towards"><option value="">Select treatment</option><option value="COMPLETE DENTURE">COMPLETE DENTURE</option><option value="RCT">RCT</option><option value="RCT & CROWN">RCT &amp; CROWN</option><option value="RCT & CROWN (ZIRCONIA)">RCT &amp; CROWN (ZIRCONIA)</option><option value="FILLING - GIC">FILLING - GIC</option><option value="FILLING - COMPOSITE">FILLING - COMPOSITE</option><option value="FPD">FPD</option><option value="OPG">OPG</option><option value="ORAL PROPHYLAXIS">ORAL PROPHYLAXIS</option><option value="ORTHO">ORTHO</option><option value="RPD">RPD</option><option value="RVG">RVG</option><option value="TOOTH EXTRACTION">TOOTH EXTRACTION</option></select></div>
+          <div class="field-group">
+            <label for="transaction">Cheque / Txn No.</label>
+            <input id="transaction" value="NA" placeholder="Txn ID or NA">
+          </div>
+          <div class="field-group">
+            <label for="towards">Payment Towards</label>
+            <select id="towards">
+              <option value="">Select treatment</option>
+              <option value="COMPLETE DENTURE">COMPLETE DENTURE</option>
+              <option value="RCT">RCT</option>
+              <option value="RCT & CROWN">RCT &amp; CROWN</option>
+              <option value="RCT & CROWN (ZIRCONIA)">RCT &amp; CROWN (ZIRCONIA)</option>
+              <option value="FILLING - GIC">FILLING - GIC</option>
+              <option value="FILLING - COMPOSITE">FILLING - COMPOSITE</option>
+              <option value="FPD">FPD</option>
+              <option value="OPG">OPG</option>
+              <option value="ORAL PROPHYLAXIS">ORAL PROPHYLAXIS</option>
+              <option value="ORTHO">ORTHO</option>
+              <option value="RPD">RPD</option>
+              <option value="RVG">RVG</option>
+              <option value="TOOTH EXTRACTION">TOOTH EXTRACTION</option>
+            </select>
+          </div>
         </div>
         <div class="actions">
           <button class="primary" type="button" id="printBtn">Print &amp; Save Receipt</button>
@@ -121,6 +237,76 @@
   window.SDC_HEADER_ON_PRINT = () => document.getElementById('printBtn').click();
   const usedReceiptNumbers = new Set();
   let isSavingReceipt = false;
+  let statusClearTimer = null;
+
+  const receiptNoEl = document.getElementById('receiptNo');
+  const dateEl = document.getElementById('date');
+  const patientEl = document.getElementById('patient');
+  const amountEl = document.getElementById('amount');
+  const balanceEl = document.getElementById('balance');
+  const transactionEl = document.getElementById('transaction');
+  const towardsEl = document.getElementById('towards');
+  const modesGroupEl = document.getElementById('modesGroup');
+  const statusEl = document.getElementById('statusText');
+  const printBtn = document.getElementById('printBtn');
+  const generateBtn = document.getElementById('generateBtn');
+  const receiptForm = document.getElementById('receiptForm');
+  const fullScreenLoader = document.getElementById('fullScreenLoader');
+  const fullLoaderText = document.getElementById('fullLoaderText');
+  const fullLoaderSub = document.getElementById('fullLoaderSub');
+
+  function setFullScreenLoading(show, title = 'Saving receipt...', sub = 'Please wait, do not close this window.') {
+    if (!fullScreenLoader) return;
+    fullLoaderText.textContent = title;
+    fullLoaderSub.textContent = sub;
+    fullScreenLoader.classList.toggle('is-active', Boolean(show));
+    fullScreenLoader.setAttribute('aria-hidden', show ? 'false' : 'true');
+  }
+
+  function getTodayIso() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  function setStatusMessage(text, color = 'var(--teal)', autoClearMs = 3000) {
+    if (statusClearTimer) {
+      clearTimeout(statusClearTimer);
+      statusClearTimer = null;
+    }
+    statusEl.style.color = color;
+    statusEl.textContent = text;
+    if (autoClearMs > 0 && text) {
+      statusClearTimer = setTimeout(() => {
+        statusEl.textContent = '';
+        statusClearTimer = null;
+      }, autoClearMs);
+    }
+  }
+
+  function openDatePicker() {
+    const todayIso = getTodayIso();
+    dateEl.setAttribute('max', todayIso);
+    dateEl.max = todayIso;
+    if (typeof dateEl.showPicker === 'function') {
+      try { dateEl.showPicker(); } catch (_) {}
+    }
+  }
+
+  dateEl.addEventListener('click', openDatePicker);
+  dateEl.closest('.field-group')?.querySelector('label')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    openDatePicker();
+  });
+
+  function generateNewReceiptNo() {
+    let n;
+    do {
+      n = String(Math.floor(100000 + Math.random() * 900000));
+    } while (usedReceiptNumbers.has(n));
+    receiptNoEl.value = n;
+    clearFieldError(receiptNoEl);
+    updateReceipt();
+  }
 
   function numberToIndianWords_(num) {
     const n = Math.floor(Number(num));
@@ -139,87 +325,261 @@
   }
 
   function updateReceipt() {
-    const patientVal = document.getElementById('patient').value.trim().toUpperCase();
-    const rawAmt = document.getElementById('amount').value.trim();
+    const patientVal = patientEl.value.trim().toUpperCase();
+    const rawAmt = amountEl.value.trim();
     const numAmt = parseFloat(rawAmt);
     const validAmt = rawAmt !== '' && Number.isFinite(numAmt) && numAmt > 0 && numAmt <= 100000;
     const wordsVal = validAmt ? (numberToIndianWords_(numAmt) + ' Rupees Only') : '';
-    document.getElementById('pReceiptNo').textContent = document.getElementById('receiptNo').value || '[Receipt No]';
-    const d = document.getElementById('date').value;
+    document.getElementById('pReceiptNo').textContent = receiptNoEl.value || '[Receipt No]';
+    const d = dateEl.value;
     document.getElementById('pDate').textContent = d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB') : '[DD/MM/YYYY]';
     document.getElementById('pPatient').textContent = patientVal || '[Patient Name]';
     document.getElementById('pAmount').textContent = rawAmt ? Number(rawAmt).toLocaleString('en-IN') : '[Amount]';
     document.getElementById('pAmountWords').textContent = wordsVal || '[Words]';
-    document.getElementById('pBalance').textContent = document.getElementById('balance').value || 'Nil';
-    document.getElementById('pTransaction').textContent = document.getElementById('transaction').value || 'N/A';
-    document.getElementById('pTowards').textContent = document.getElementById('towards').value || 'RCT';
+    document.getElementById('pBalance').textContent = balanceEl.value.trim() || 'Nil';
+    document.getElementById('pTransaction').textContent = transactionEl.value.trim() || 'N/A';
+    document.getElementById('pTowards').textContent = towardsEl.value || '[Treatment]';
     const sel = document.querySelector('input[name="mode"]:checked')?.value || 'Cash';
-    document.getElementById('pMode').textContent = ['Cash','UPI','Card','Cheque'].map(m => (m===sel?'☒ ':'☐ ')+m).join('   ');
+    document.getElementById('pMode').textContent = ['Cash','UPI','Card','Cheque'].map(m => (m === sel ? '☒ ' : '☐ ') + m).join('   ');
   }
 
-  document.getElementById('generateBtn').addEventListener('click', () => {
-    let n; do { n = String(Math.floor(100000 + Math.random()*900000)); } while (usedReceiptNumbers.has(n));
-    document.getElementById('receiptNo').value = n; updateReceipt();
-  });
-  document.querySelectorAll('#receiptForm input, #receiptForm select').forEach(el => {
-    el.addEventListener('input', updateReceipt); el.addEventListener('change', updateReceipt);
-  });
-  
-  document.getElementById('receiptForm').addEventListener('reset', () => {
-  setTimeout(() => {
-    document.getElementById('balance').value = 'Nil';
-    document.getElementById('transaction').value = 'NA';
-    document.getElementById('statusText').textContent = '';
-    updateReceipt();
-  }, 0);
-});
+  function getFieldContainer(el) {
+    return el?.closest('.field-group') || el?.parentElement;
+  }
 
-  document.getElementById('printBtn').addEventListener('click', async () => {
+  function clearFieldError(el) {
+    if (!el) return;
+    el.classList.remove('is-invalid');
+    const err = getFieldContainer(el)?.querySelector('.field-error');
+    if (err) err.remove();
+  }
+
+  function clearAllFieldErrors() {
+    [receiptNoEl, dateEl, patientEl, amountEl, balanceEl, modesGroupEl, transactionEl, towardsEl].forEach(clearFieldError);
+  }
+
+  function showFieldError(el, msg) {
+    if (!el) return;
+    el.classList.add('is-invalid');
+    const container = getFieldContainer(el);
+    if (!container) return;
+    let err = container.querySelector('.field-error');
+    if (!err) {
+      err = document.createElement('div');
+      err.className = 'field-error';
+      container.appendChild(err);
+    }
+    err.textContent = msg;
+    err.classList.add('visible');
+  }
+
+  function validateReceiptForm() {
+    clearAllFieldErrors();
+    let firstInvalid = null;
+    const todayIso = getTodayIso();
+
+    if (!receiptNoEl.value.trim()) {
+      showFieldError(receiptNoEl, 'Generate a receipt number.');
+      firstInvalid = firstInvalid || generateBtn;
+    }
+
+    if (!dateEl.value.trim()) {
+      showFieldError(dateEl, 'Date is required.');
+      firstInvalid = firstInvalid || dateEl;
+    } else if (dateEl.value > todayIso) {
+      showFieldError(dateEl, 'Future date is not allowed.');
+      firstInvalid = firstInvalid || dateEl;
+    }
+
+    const patientVal = patientEl.value.trim();
+    if (!patientVal) {
+      showFieldError(patientEl, 'Patient name is required.');
+      firstInvalid = firstInvalid || patientEl;
+    } else if (patientVal.length < 2) {
+      showFieldError(patientEl, 'Enter a valid name (min 2 characters).');
+      firstInvalid = firstInvalid || patientEl;
+    }
+
+    const rawAmt = amountEl.value.trim();
+    const numAmt = Number(rawAmt);
+    if (rawAmt === '' || !Number.isFinite(numAmt)) {
+      showFieldError(amountEl, 'Amount paid is required.');
+      firstInvalid = firstInvalid || amountEl;
+    } else if (numAmt <= 0) {
+      showFieldError(amountEl, 'Amount must be greater than 0.');
+      firstInvalid = firstInvalid || amountEl;
+    } else if (numAmt > 100000) {
+      showFieldError(amountEl, 'Amount cannot exceed ₹1,00,000.');
+      firstInvalid = firstInvalid || amountEl;
+    }
+
+    const balVal = balanceEl.value.trim();
+    if (!balVal) {
+      showFieldError(balanceEl, 'Enter balance due (e.g. Nil or amount).');
+      firstInvalid = firstInvalid || balanceEl;
+    } else if (balVal.toLowerCase() !== 'nil') {
+      const balNum = Number(balVal.replace(/,/g, ''));
+      if (!Number.isFinite(balNum) || balNum < 0) {
+        showFieldError(balanceEl, 'Enter "Nil" or a valid non-negative amount.');
+        firstInvalid = firstInvalid || balanceEl;
+      }
+    }
+
+    const selectedMode = document.querySelector('input[name="mode"]:checked')?.value || '';
+    if (!selectedMode) {
+      showFieldError(modesGroupEl, 'Select a payment mode.');
+      firstInvalid = firstInvalid || modesGroupEl;
+    }
+
+    const txnVal = transactionEl.value.trim();
+    if (!txnVal) {
+      showFieldError(transactionEl, 'Enter cheque/transaction number or NA.');
+      firstInvalid = firstInvalid || transactionEl;
+    } else if (selectedMode !== 'Cash' && ['na', 'n/a', '-'].includes(txnVal.toLowerCase())) {
+      showFieldError(transactionEl, `Transaction / Cheque No. is required for ${selectedMode}.`);
+      firstInvalid = firstInvalid || transactionEl;
+    }
+
+    if (!towardsEl.value.trim()) {
+      showFieldError(towardsEl, 'Select a treatment.');
+      firstInvalid = firstInvalid || towardsEl;
+    }
+
+    if (firstInvalid) {
+      firstInvalid.focus?.();
+      setStatusMessage('Please fill all required fields correctly.', 'var(--danger)', 4000);
+      return false;
+    }
+    return true;
+  }
+
+  function resetFormAfterPrint(showMessage = true) {
+    patientEl.value = '';
+    amountEl.value = '';
+    balanceEl.value = 'Nil';
+    transactionEl.value = 'NA';
+    towardsEl.value = '';
+    const cashRadio = document.querySelector('input[name="mode"][value="Cash"]');
+    if (cashRadio) cashRadio.checked = true;
+    const todayIso = getTodayIso();
+    dateEl.value = todayIso;
+    dateEl.setAttribute('max', todayIso);
+    clearAllFieldErrors();
+    generateNewReceiptNo();
+    if (showMessage) {
+      setStatusMessage('Printed & reset with a new receipt number.', 'var(--teal)', 3000);
+    } else {
+      setStatusMessage('', 'var(--teal)', 0);
+    }
+  }
+
+  generateBtn.addEventListener('click', generateNewReceiptNo);
+
+  document.querySelectorAll('#receiptForm input, #receiptForm select').forEach(el => {
+    const onChange = () => {
+      if (el.name === 'mode') {
+        clearFieldError(modesGroupEl);
+        clearFieldError(transactionEl);
+      } else {
+        clearFieldError(el);
+      }
+      updateReceipt();
+    };
+    el.addEventListener('input', onChange);
+    el.addEventListener('change', onChange);
+  });
+
+  receiptForm.addEventListener('reset', () => {
+    setTimeout(() => {
+      const todayIso = getTodayIso();
+      dateEl.value = todayIso;
+      dateEl.setAttribute('max', todayIso);
+      balanceEl.value = 'Nil';
+      transactionEl.value = 'NA';
+      clearAllFieldErrors();
+      setStatusMessage('', 'var(--teal)', 0);
+      updateReceipt();
+    }, 0);
+  });
+
+  printBtn.addEventListener('click', async () => {
     if (isSavingReceipt) return;
-	const statusEl = document.getElementById('statusText');
-    const paid = parseFloat(document.getElementById('amount').value);
+    if (!validateReceiptForm()) return;
+
     const session = window.SDC_HEADER?.getSession();
-	statusEl.style.color = 'var(--teal)';
-	statusEl.textContent = 'Saving receipt...';
-    if (!session?.token) { window.SDC_HEADER?.requireAuth(); return; }
-    if (!Number.isFinite(paid) || paid <= 0) { statusEl.textContent = 'Enter a valid amount.'; return; }
+    if (!session?.token) {
+      window.SDC_HEADER?.requireAuth();
+      return;
+    }
+
+    const paid = parseFloat(amountEl.value);
+    const receiptNo = receiptNoEl.value.trim();
     isSavingReceipt = true;
+    printBtn.disabled = true;
+    setFullScreenLoading(true, 'Saving & preparing receipt...', `Receipt No: ${receiptNo}`);
+    setStatusMessage('Saving receipt...', 'var(--teal)', 0);
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 16)));
+
     try {
       const payload = {
         action: 'saveReceipt',
         authToken: session.token,
-        receiptNo: document.getElementById('receiptNo').value.trim(),
-        date: document.getElementById('date').value,
-        patient: (document.getElementById('patient').value || 'N/A').trim().toUpperCase(),
-        towards: document.getElementById('towards').value,
+        receiptNo,
+        date: dateEl.value,
+        patient: patientEl.value.trim().toUpperCase(),
+        towards: towardsEl.value,
         paid,
         mode: document.querySelector('input[name="mode"]:checked')?.value || 'Cash',
-        transaction: (document.getElementById('transaction').value || 'N/A').trim(),
-        balance: (document.getElementById('balance').value || 'Nil').trim(),
+        transaction: transactionEl.value.trim(),
+        balance: balanceEl.value.trim(),
       };
       const res = await fetch(window.SDC_HEADER.getEndpoint(), {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload),
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
       });
-	 const rawText = await res.text();
-	if (!res.ok) {
-	  throw new Error(`Request failed (${res.status}): ${rawText.slice(0, 120)}`);
-	}
-	const data = JSON.parse(rawText);if (!data || (data.result !== 'success' && data.result !== 'duplicate')) throw new Error(data?.message || 'Receipt save failed.');
+      const rawText = await res.text();
+      if (!res.ok) {
+        throw new Error(`Request failed (${res.status}): ${rawText.slice(0, 120)}`);
+      }
+      const data = JSON.parse(rawText);
+      if (!data || (data.result !== 'success' && data.result !== 'duplicate')) {
+        throw new Error(data?.message || 'Receipt save failed.');
+      }
+
       usedReceiptNumbers.add(payload.receiptNo);
+      setFullScreenLoading(false);
+      setStatusMessage('Saved. Opening print dialog...', 'var(--success)', 2500);
+      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 60)));
+
+      let resetDone = false;
+      let fallbackTimer = null;
+      const finishPrintReset = () => {
+        if (resetDone) return;
+        resetDone = true;
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+        window.removeEventListener('afterprint', finishPrintReset);
+        resetFormAfterPrint(true);
+      };
+
+      window.addEventListener('afterprint', finishPrintReset, { once: true });
+      updateReceipt();
       window.print();
+      fallbackTimer = setTimeout(finishPrintReset, 4000);
     } catch (e) {
-      statusEl.textContent = e.message || 'Failed to save receipt.';
-	  statusEl.style.color = 'var(--danger)'
+      setFullScreenLoading(false);
+      setStatusMessage(e.message || 'Failed to save receipt.', 'var(--danger)', 5000);
     } finally {
+      setFullScreenLoading(false);
       isSavingReceipt = false;
+      printBtn.disabled = false;
     }
   });
 
-  const now = new Date();
-
-  document.getElementById('date').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-  document.getElementById('generateBtn').click();
-  updateReceipt();
+  const todayIso = getTodayIso();
+  dateEl.value = todayIso;
+  dateEl.setAttribute('max', todayIso);
+  generateNewReceiptNo();
 </script>
 </body>
 </html>

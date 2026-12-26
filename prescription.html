@@ -187,71 +187,82 @@
   }
 
   @media print {
-    @page { size: A4 portrait; margin: 0; }
-    html, body {
-      background: #fff !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      width: 210mm !important;
-      height: 297mm !important;
-      overflow: hidden !important;
-    }
-    .topbar,
-    .panel,
-    .preview-header,
-    .app-footer,
-    .sdc-modal-backdrop,
-    .full-loader-backdrop {
-      display: none !important;
-    }
-    .app {
-      display: block !important;
-      max-width: none !important;
-      width: 210mm !important;
-      margin: 0 !important;
-      padding: 0 !important;
-    }
-    .preview-card {
-      border: 0 !important;
-      box-shadow: none !important;
-      padding: 0 !important;
-      margin: 0 !important;
-      background: #fff !important;
-    }
-    .preview-wrapper {
-      display: block !important;
-      width: 210mm !important;
-      height: 297mm !important;
-      overflow: hidden !important;
-    }
-    .a4-page {
-      position: relative !important;
-      transform: none !important;
-      border: 0 !important;
-      width: 210mm !important;
-      height: 297mm !important;
-      overflow: hidden !important;
-      page-break-after: avoid;
-      break-after: avoid;
-    }
-    .name-item {
-      left: 114mm !important;
-      right: auto !important;
-      width: 58mm !important;
-	  font-size: 11.5px !important; 
-	  line-height: 1.25 !important;;
-      max-width: 58mm !important;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .age-gender-item {
-      right: 12mm !important;
-      left: auto !important;
-      width: auto !important;
-      white-space: nowrap;
-    }
+  @page {
+    size: A4 portrait;
+    margin: 0;
   }
+
+  html, body {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 210mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  #clinicHeaderMount,
+  .topbar,
+  .panel,
+  .preview-header,
+  .app-footer,
+  .sdc-modal-backdrop,
+  .full-loader-backdrop {
+    display: none !important;
+  }
+
+  .app,
+  .preview-card,
+  .preview-wrapper {
+    display: block !important;
+    width: 210mm !important;
+    max-width: 210mm !important;
+    height: 296mm !important;
+    max-height: 296mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .a4-page {
+    position: relative !important;
+    transform: none !important;
+    width: 210mm !important;
+    height: 296mm !important;
+    max-height: 296mm !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  .name-item {
+    left: 114mm !important;
+    right: auto !important;
+    width: 58mm !important;
+    max-width: 58mm !important;
+    font-size: 11.5px !important;
+    line-height: 1.25 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .age-gender-item {
+    right: 12mm !important;
+    left: auto !important;
+    width: auto !important;
+    white-space: nowrap;
+  }
+}
 </style>
 </head>
 <body>

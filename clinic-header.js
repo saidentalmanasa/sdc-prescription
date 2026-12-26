@@ -30,6 +30,61 @@
     } catch (_) { return null; }
   }
 
+  function getWelcomeName(session) {
+    if (!session) return '';
+    try {
+      if (window.SDC_PROFILE && typeof window.SDC_PROFILE.getWelcomeName === 'function') {
+        const n = String(window.SDC_PROFILE.getWelcomeName(session) || '').trim();
+        if (n) return n;
+      }
+      const userKey = String(session.user || session.username || session.role || 'default').trim().toUpperCase();
+      const rawProf = sessionStorage.getItem(`sdc_user_profile_v1:${userKey}`);
+      if (rawProf) {
+        const prof = JSON.parse(rawProf);
+        if (prof && String(prof.name || '').trim()) return String(prof.name).trim();
+      }
+    } catch (_) {}
+    return String(session.profileName || session.displayName || session.fullName || session.user || session.username || 'Staff').trim();
+  }
+
+  function toCamelCaseWords(val) {
+    return String(val || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map(part => {
+        const lower = part.toLowerCase();
+        if (/^(dr|mr|mrs|ms)\.?$/i.test(lower)) {
+          return lower.charAt(0).toUpperCase() + lower.slice(1).replace(/\.$/, '') + '.';
+        }
+        return lower.charAt(0).toUpperCase() + lower.slice(1);
+      })
+      .join(' ');
+  }
+
+  function formatRoleLabel(role) {
+    const clean = String(role || 'STAFF').trim();
+    return clean
+      .split(/[\s_-]+/)
+      .filter(Boolean)
+      .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+      .join(' ');
+  }
+
+  function getBrandTitleHtml(session) {
+    if (!session) return 'Shree Sai Dental Clinic (Manasa)';
+    const welcomeName = toCamelCaseWords(getWelcomeName(session));
+    const roleLabel = formatRoleLabel(session.role);
+    return `Shree Sai Dental Clinic (Manasa)<br><span class="brand-welcome">Welcome, ${escapeHtml(welcomeName)} (${escapeHtml(roleLabel)})</span>`;
+  }
+
+  function getBrandSubtitle(session) {
+    if (!session) return 'Manasa &middot; Clinic Suite';
+    const welcomeName = toCamelCaseWords(getWelcomeName(session));
+    const roleLabel = formatRoleLabel(session.role);
+    return `Welcome, ${escapeHtml(welcomeName)} (${escapeHtml(roleLabel)})`;
+  }
+
   function isAdminSession(session) {
     return Boolean(session && String(session.role || '').toUpperCase() === 'ADMIN');
   }
@@ -70,6 +125,7 @@
 
   function logout() {
     try { sessionStorage.removeItem(AUTH_SESSION_KEY); } catch (_) {}
+    window.dispatchEvent(new Event('sdc:auth-changed'));
     window.location.replace('./index.html');
   }
 
@@ -218,9 +274,24 @@
     style.textContent = `
       .topbar { position: sticky; top: 0; z-index: 60; background: linear-gradient(135deg, #00565a 0%, #007075 100%); color: #fff; box-shadow: 0 3px 14px rgba(0,48,51,0.16); padding: 12px 20px; }
       .topbar-inner { max-width: 1320px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-      .brand { display: flex; align-items: center; gap: 11px; }
-      .brand-title { font-size: 16px; font-weight: 700; }
-      .brand-sub { font-size: 11.5px; opacity: 0.88; }
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .brand-avatar {
+        width: 52px; height: 52px; border-radius: 50%;
+        background: rgba(255,255,255,0.16); color: #fff;
+        border: 2px solid rgba(255,255,255,0.55);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+        display: inline-grid; place-items: center;
+        font-size: 14px; font-weight: 800; letter-spacing: 0.02em;
+        flex-shrink: 0; overflow: hidden; padding: 0;
+        pointer-events: none; user-select: none; -webkit-user-drag: none; cursor: default;
+      }
+      .brand-avatar img {
+        width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%;
+        display: block; pointer-events: none; user-select: none; -webkit-user-drag: none;
+      }
+      .brand-title { font-size: 16px; font-weight: 700; line-height: 1.25; }
+      .brand-title .brand-welcome { display: block; font-size: 12.5px; font-weight: 600; opacity: 0.94; margin-top: 2px; }
+      .brand-sub { display: none; }
       .nav-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
       .clinic-nav { display: flex; gap: 4px; background: rgba(0,0,0,0.16); padding: 4px; border-radius: 10px; }
       .clinic-nav a { text-decoration: none; color: rgba(255,255,255,0.92); font-size: 12.5px; font-weight: 600; padding: 7px 14px; border-radius: 7px; }
@@ -686,7 +757,7 @@
     if (addPanel) addPanel.hidden = normalized !== 'add';
     if (removePanel) removePanel.hidden = normalized !== 'remove';
     if (msgEl) msgEl.style.display = 'none';
-	resetManageUsersForm();
+    resetManageUsersForm();
   }
 
   function isActiveUser(user) {
@@ -701,19 +772,20 @@
     }).join('');
   }
 
-	function resetManageUsersForm() {
-	  const userEl = document.getElementById('sdcNewUsername');
-	  const roleEl = document.getElementById('sdcNewUserRole');
-	  const pinEl = document.getElementById('sdcNewUserPin');
-	  const msgEl = document.getElementById('sdcManageUsersMsg');
-	  if (userEl) userEl.value = '';
-	  if (roleEl) roleEl.value = 'STAFF';
-	  if (pinEl) pinEl.value = '';
-	  if (msgEl) {
-		msgEl.textContent = '';
-		msgEl.style.display = 'none';
-	  }
-	}
+  function resetManageUsersForm() {
+    const userEl = document.getElementById('sdcNewUsername');
+    const roleEl = document.getElementById('sdcNewUserRole');
+    const pinEl = document.getElementById('sdcNewUserPin');
+    const msgEl = document.getElementById('sdcManageUsersMsg');
+    if (userEl) userEl.value = '';
+    if (roleEl) roleEl.value = 'STAFF';
+    if (pinEl) pinEl.value = '';
+    if (msgEl) {
+      msgEl.textContent = '';
+      msgEl.style.display = 'none';
+    }
+  }
+
   function ensureManageUsersModal() {
     let backdrop = document.getElementById('sdcManageUsersModal');
     if (backdrop) return backdrop;
@@ -778,12 +850,11 @@
       </div>`;
     document.body.appendChild(backdrop);
 
-  
-	const close = () => {
-	  if (window.SDC_BLOCKER && window.SDC_BLOCKER.isBlocking()) return;
-	  backdrop.classList.remove('open');
-	  resetManageUsersForm();
-	};
+    const close = () => {
+      if (window.SDC_BLOCKER && window.SDC_BLOCKER.isBlocking()) return;
+      backdrop.classList.remove('open');
+      resetManageUsersForm();
+    };
 
     document.getElementById('sdcCloseManageUsersBtn').addEventListener('click', close);
     document.getElementById('sdcCancelManageUsersBtn').addEventListener('click', close);
@@ -810,12 +881,8 @@
         showManageUsersMessage('Enter a username.', true);
         return;
       }
-	  if (/\s/.test(username)) {
+      if (/\s/.test(username)) {
         showManageUsersMessage('Username cannot contain spaces (use e.g. shivam.sen or shivam_sen).', true);
-        return;
-      }
-      if (!validateNumericPassword(password)) {
-        showManageUsersMessage('Initial PIN must be 4-20 digits only.', true);
         return;
       }
       if (!validateNumericPassword(password)) {
@@ -921,7 +988,7 @@
     if (!canAddOrRemoveUsers(session)) return;
     const modal = ensureManageUsersModal();
     setManageUsersTab('add');
-	resetManageUsersForm();
+    resetManageUsersForm();
     const select = document.getElementById('sdcManageTargetUserSelect');
     const msgEl = document.getElementById('sdcManageUsersMsg');
     if (msgEl) msgEl.style.display = 'none';
@@ -964,9 +1031,10 @@
       <header class="topbar">
         <div class="topbar-inner">
           <div class="brand">
+            ${session ? `<span class="brand-avatar" id="sdcBrandAvatar" aria-hidden="true">SD</span>` : ''}
             <div>
-              <div class="brand-title">Shree Sai Dental Clinic</div>
-              <div class="brand-sub">Manasa &middot; ${session ? `${escapeHtml(session.user)} (${escapeHtml(session.role)})` : 'Clinic Suite'}</div>
+              <div class="brand-title" id="sdcBrandTitle">${getBrandTitleHtml(session)}</div>
+              <div class="brand-sub" id="sdcBrandSub">${getBrandSubtitle(session)}</div>
             </div>
           </div>
           <div class="nav-group">
@@ -976,13 +1044,14 @@
               ${isAdmin ? `<a href="./patient-lookup.html" class="${active === 'lookup' ? 'active' : ''}">Patient Lookup</a>` : ''}
             </nav>
             ${showPrintReport ? `<button type="button" class="btn-print-top" id="sdcPrintBtn">${escapeHtml(printLabel)}</button>` : ''}
-            ${showSettings ? `
+            ${session ? `
             <div class="sdc-settings-wrap">
               <button type="button" class="btn-print-top" id="sdcSettingsBtn" aria-expanded="false" aria-haspopup="true" title="Settings">&#9881; Settings</button>
               <div class="sdc-settings-menu" id="sdcSettingsMenu" role="menu">
+                <button type="button" class="sdc-settings-item" id="sdcMenuProfileBtn" role="menuitem">Profile</button>
                 ${showUsers ? `<button type="button" class="sdc-settings-item" id="sdcMenuUsersBtn" role="menuitem">Users &amp; Passwords</button>` : ''}
                 ${showAddRemoveUsers ? `<button type="button" class="sdc-settings-item" id="sdcMenuAddRemoveUsersBtn" role="menuitem">Add / Remove Users</button>` : ''}
-                <button type="button" class="sdc-settings-item" id="sdcMenuEndpointBtn" role="menuitem">Endpoint</button>
+                ${showSettings ? `<button type="button" class="sdc-settings-item" id="sdcMenuEndpointBtn" role="menuitem">Endpoint</button>` : ''}
               </div>
             </div>` : ''}
             <button type="button" class="btn-print-top" id="sdcLogoutBtn">Logout</button>
@@ -1018,6 +1087,10 @@
       if (typeof window.SDC_HEADER_ON_PRINT === 'function') window.SDC_HEADER_ON_PRINT();
       else window.print();
     });
+    document.getElementById('sdcMenuProfileBtn')?.addEventListener('click', () => {
+      closeMenu();
+      window.SDC_PROFILE?.open?.();
+    });
     document.getElementById('sdcMenuUsersBtn')?.addEventListener('click', () => {
       closeMenu();
       openAdminUsersModal();
@@ -1031,7 +1104,18 @@
       openEndpointModal();
     });
     document.getElementById('sdcLogoutBtn')?.addEventListener('click', logout);
+    window.SDC_PROFILE?.refresh?.();
   }
+
+  window.addEventListener('sdc:profile-changed', () => {
+    const titleEl = document.getElementById('sdcBrandTitle');
+    const subEl = document.getElementById('sdcBrandSub');
+    const currentSession = getSession();
+    if (currentSession) {
+      if (titleEl) titleEl.innerHTML = getBrandTitleHtml(currentSession);
+      if (subEl) subEl.innerHTML = getBrandSubtitle(currentSession);
+    }
+  });
 
   applyUrlEndpointOverride();
   ensureEndpointSeeded();

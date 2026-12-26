@@ -228,6 +228,13 @@
       background: #fff;
       box-shadow: 0 0 0 3.5px rgba(0, 112, 117, 0.13);
     }
+    input:disabled {
+      background: #eef4f4;
+      color: var(--muted);
+      cursor: not-allowed;
+      opacity: 0.78;
+      box-shadow: none;
+    }
     .toggle {
       position: absolute;
       right: 10px;
@@ -242,7 +249,8 @@
       padding: 4px 6px;
       border-radius: 6px;
     }
-    .toggle:hover { background: var(--teal-soft); }
+    .toggle:hover:not(:disabled) { background: var(--teal-soft); }
+    .toggle:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .rules {
       list-style: none;
@@ -346,8 +354,7 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">SS</div>
         <div>
-          <div class="brand-title">Shree Sai Dental Clinic</div>
-          <div class="brand-sub">Manasa &middot; Staff Portal</div>
+          <div class="brand-title">Shree Sai Dental Clinic (Manasa)<span style="display:block;font-size:12.5px;font-weight:600;opacity:0.94;margin-top:2px;">Staff Portal</span></div>
         </div>
       </div>
       <div class="header-badge" aria-label="Secure clinic login">
@@ -374,7 +381,7 @@
       </aside>
 
       <div class="form-panel">
-        <h1 class="form-title">Welcome back</h1>
+        <h1 class="form-title" id="welcomeTitle">Welcome back</h1>
         <p class="form-subtitle">Enter your clinic username and numeric PIN to continue.</p>
 
         <div id="errBox" class="err" role="alert"></div>
@@ -411,8 +418,6 @@
     const SESSION_KEY = 'sdc_auth_session';
     const LOCK_KEY = 'sdc_login_lock';
     const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbz0YlOJzLhQgYayEXDu_oFGLwZTS6GBVQ5u7an3ckck6lGU8r4r-6D1mTwaLLNjbBbBBg/exec';
-	
-	
 
     const form = document.getElementById('loginForm');
     const userEl = document.getElementById('username');
@@ -420,19 +425,36 @@
     const errBox = document.getElementById('errBox');
     const loginBtn = document.getElementById('loginBtn');
     const togglePwd = document.getElementById('togglePwd');
+    const welcomeTitle = document.getElementById('welcomeTitle');
 
+    function getSavedProfileNameForUser(username) {
+      const key = `sdc_user_profile_v1:${String(username || '').trim().toUpperCase()}`;
+      try {
+        const raw = sessionStorage.getItem(key);
+        if (!raw) return '';
+        const parsed = JSON.parse(raw);
+        return String(parsed?.name || '').trim();
+      } catch (_) {
+        return '';
+      }
+    }
 
-	async function resolveEndpoint() {
-	  const fallback = getEndpoint();
-	  if (typeof window.SDC_LOAD_SHEET_SCRIPT_URL !== 'function') return fallback;
-	  try {
-		const sheetUrl = await window.SDC_LOAD_SHEET_SCRIPT_URL();
-		if (sheetUrl && /^https:\/\//i.test(sheetUrl)) {
-		  return sheetUrl.trim();
-		}
-	  } catch (_) {}
-	  return fallback;
-	}
+    function syncWelcomeTitle() {
+      const savedName = getSavedProfileNameForUser(userEl.value);
+      welcomeTitle.textContent = savedName ? `Welcome, ${savedName}` : 'Welcome back';
+    }
+
+    async function resolveEndpoint() {
+      const fallback = getEndpoint();
+      if (typeof window.SDC_LOAD_SHEET_SCRIPT_URL !== 'function') return fallback;
+      try {
+        const sheetUrl = await window.SDC_LOAD_SHEET_SCRIPT_URL();
+        if (sheetUrl && /^https:\/\//i.test(sheetUrl)) {
+          return sheetUrl.trim();
+        }
+      } catch (_) {}
+      return fallback;
+    }
     function getEndpoint() {
       try {
         const u = (sessionStorage.getItem('sdc_script_url') || '').trim();
@@ -443,11 +465,15 @@
     function clearErr() { errBox.textContent = ''; errBox.style.display = 'none'; }
 
     function setLoading(isLoading) {
+      userEl.disabled = isLoading;
+      pwdEl.disabled = isLoading;
+      togglePwd.disabled = isLoading;
+      loginBtn.disabled = isLoading;
       if (isLoading) {
-        loginBtn.disabled = true;
+        pwdEl.type = 'password';
+        togglePwd.textContent = 'Show';
         loginBtn.innerHTML = '<span class="spinner"></span>Signing in...';
       } else {
-        loginBtn.disabled = false;
         loginBtn.textContent = 'Sign In';
       }
     }
@@ -471,7 +497,10 @@
       try { sessionStorage.setItem(LOCK_KEY, JSON.stringify(v)); } catch (_) {}
     }
 
+    userEl.addEventListener('input', syncWelcomeTitle);
+    userEl.addEventListener('blur', syncWelcomeTitle);
     togglePwd.addEventListener('click', () => {
+      if (pwdEl.disabled) return;
       const show = pwdEl.type === 'password';
       pwdEl.type = show ? 'text' : 'password';
       togglePwd.textContent = show ? 'Hide' : 'Show';
@@ -494,14 +523,13 @@
 
       setLoading(true);
       try {
-	  
-		const endpoint = await resolveEndpoint();
-		const res = await fetch(endpoint, {
-		  method: 'POST',
-		  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-		  body: JSON.stringify({ action: 'login', username, password }),
-		});
-       const data = await res.json();
+        const endpoint = await resolveEndpoint();
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'login', username, password }),
+        });
+        const data = await res.json();
         if (!res.ok || !data || data.result !== 'success' || !data.token) {
           const fails = lock.fails + 1;
           writeLock({ fails, until: fails >= 5 ? now + 60000 : 0 });
@@ -509,15 +537,22 @@
           return;
         }
         sessionStorage.removeItem(LOCK_KEY);
+        const resolvedUser = data.user || username;
+        const profileName = String(
+          data.profileName || data.displayName || data.fullName || getSavedProfileNameForUser(resolvedUser) || ''
+        ).trim();
         sessionStorage.setItem(SESSION_KEY, JSON.stringify({
           token: data.token,
-          user: data.user || username,
+          user: resolvedUser,
+          profileName,
           role: data.role || 'STAFF',
           permissions: data.permissions || {},
           expiresAt: Number(data.expiresAt) || (now + 8 * 60 * 60 * 1000),
         }));
         const next = new URLSearchParams(window.location.search).get('next') || 'prescription.html';
         const safeNext = /^(prescription|receipt|patient-lookup)\.html$/i.test(next) ? next : 'prescription.html';
+
+        window.dispatchEvent(new Event('sdc:auth-changed'));
         window.location.replace(`./${safeNext}`);
       } catch (_) {
         showErr('Could not reach authentication service.');

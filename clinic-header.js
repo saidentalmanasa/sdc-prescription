@@ -146,8 +146,12 @@
   function ensureEndpointSeeded() {
     try {
       const cur = (sessionStorage.getItem(SCRIPT_URL_KEY) || '').trim();
-      if (!/^https:\/\//i.test(cur)) sessionStorage.setItem(SCRIPT_URL_KEY, DEFAULT_EXEC_URL);
-      if (!sessionStorage.getItem(LOOKUP_ACTION_KEY)) sessionStorage.setItem(LOOKUP_ACTION_KEY, 'getPrescriptions');
+      if (!/^https:\/\//i.test(cur) && DEFAULT_EXEC_URL) {
+        sessionStorage.setItem(SCRIPT_URL_KEY, DEFAULT_EXEC_URL);
+      }
+      if (!sessionStorage.getItem(LOOKUP_ACTION_KEY)) {
+        sessionStorage.setItem(LOOKUP_ACTION_KEY, 'getPrescriptions');
+      }
     } catch (_) {}
   }
 
@@ -171,6 +175,33 @@
     return /^\d{4,20}$/.test(String(pwd || ''));
   }
 
+  function buildToothLoaderMarkup(gradId) {
+    const clipId = `${gradId}Clip`;
+    return (
+      '<div class="sdc-tooth-loader" aria-hidden="true">' +
+        '<div class="sdc-tooth-ring"></div>' +
+        `<svg class="sdc-tooth-svg" viewBox="0 0 64 68" role="presentation">` +
+          '<defs>' +
+            `<linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">` +
+              '<stop offset="0%" stop-color="#00b4b4" stop-opacity="0.92"/>' +
+              '<stop offset="100%" stop-color="#00565a" stop-opacity="0.98"/>' +
+            '</linearGradient>' +
+            `<clipPath id="${clipId}">` +
+              '<path d="M18 8c-6.5 0-11 5.2-10.5 12.6.4 5.8 3.2 10.6 5.4 16.4 2.1 5.5 2.7 13.7 3.9 20.5.7 3.8 2.8 5.5 5.2 5.5 2.6 0 4.2-2.5 5.3-8.6.7-3.9 1.3-6.6 2.7-6.6s2 2.7 2.7 6.6c1.1 6.1 2.7 8.6 5.3 8.6 2.4 0 4.5-1.7 5.2-5.5 1.2-6.8 1.8-15 3.9-20.5 2.2-5.8 5-10.6 5.4-16.4C57 13.2 52.5 8 46 8c-4.7 0-8.1 2.6-14 2.6S22.7 8 18 8z"/>' +
+            '</clipPath>' +
+          '</defs>' +
+          '<path class="sdc-tooth-outline" d="M18 8c-6.5 0-11 5.2-10.5 12.6.4 5.8 3.2 10.6 5.4 16.4 2.1 5.5 2.7 13.7 3.9 20.5.7 3.8 2.8 5.5 5.2 5.5 2.6 0 4.2-2.5 5.3-8.6.7-3.9 1.3-6.6 2.7-6.6s2 2.7 2.7 6.6c1.1 6.1 2.7 8.6 5.3 8.6 2.4 0 4.5-1.7 5.2-5.5 1.2-6.8 1.8-15 3.9-20.5 2.2-5.8 5-10.6 5.4-16.4C57 13.2 52.5 8 46 8c-4.7 0-8.1 2.6-14 2.6S22.7 8 18 8z"/>' +
+          `<g clip-path="url(#${clipId})">` +
+            `<rect class="sdc-tooth-liquid" fill="url(#${gradId})" x="4" y="8" width="56" height="58" rx="6"/>` +
+          '</g>' +
+          '<path class="sdc-tooth-outline" style="fill:none;" d="M18 8c-6.5 0-11 5.2-10.5 12.6.4 5.8 3.2 10.6 5.4 16.4 2.1 5.5 2.7 13.7 3.9 20.5.7 3.8 2.8 5.5 5.2 5.5 2.6 0 4.2-2.5 5.3-8.6.7-3.9 1.3-6.6 2.7-6.6s2 2.7 2.7 6.6c1.1 6.1 2.7 8.6 5.3 8.6 2.4 0 4.5-1.7 5.2-5.5 1.2-6.8 1.8-15 3.9-20.5 2.2-5.8 5-10.6 5.4-16.4C57 13.2 52.5 8 46 8c-4.7 0-8.1 2.6-14 2.6S22.7 8 18 8z"/>' +
+          '<path class="sdc-tooth-shine" d="M16 17c-1.5 3.8-.5 8.5 1.5 12.5"/>' +
+          '<circle class="sdc-tooth-spark" cx="48" cy="15" r="2.2"/>' +
+        '</svg>' +
+      '</div>'
+    );
+  }
+
   const SDC_BLOCKER = (() => {
     let depth = 0;
     let el = null;
@@ -186,8 +217,9 @@
       el.setAttribute('aria-live', 'assertive');
       el.innerHTML =
         '<div class="sdc-global-blocker-card">' +
-          '<span class="sdc-global-spinner" aria-hidden="true"></span>' +
+          buildToothLoaderMarkup('sdcBlockerToothGrad') +
           '<span id="sdcGlobalBlockerText">Working...</span>' +
+          '<div class="sdc-tooth-dots" aria-hidden="true"><span></span><span></span><span></span></div>' +
         '</div>';
       el.addEventListener('click', (e) => {
         e.preventDefault();
@@ -327,14 +359,27 @@
       .sdc-loading-bar { display: none; align-items: center; gap: 9px; padding: 10px 12px; margin-bottom: 12px; border-radius: 9px; background: #eef7f7; border: 1px solid #c6e0e2; color: #00565a; font-size: 12.5px; font-weight: 700; }
       .sdc-loading-bar.active { display: flex; }
       .sdc-loading-bar .sdc-spinner { border-color: rgba(0,86,90,0.25); border-top-color: #00565a; }
-      .sdc-field-loading { position: relative; }
-      .sdc-field-loading::after { content: ''; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; border: 2px solid rgba(0,86,90,0.25); border-top-color: #00565a; border-radius: 50%; animation: sdc-spin 0.7s linear infinite; pointer-events: none; }
       .sdc-spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: sdc-spin 0.7s linear infinite; display: inline-block; }
       html.sdc-screen-locked, body.sdc-screen-locked { overflow: hidden !important; pointer-events: none !important; user-select: none !important; }
-      .sdc-global-blocker { display: none; position: fixed; inset: 0; z-index: 2147483647; background: rgba(10,29,31,0.62); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 16px; pointer-events: all !important; cursor: wait; }
+      .sdc-global-blocker { display: none; position: fixed; inset: 0; z-index: 2147483647; background: rgba(0, 61, 64, 0.56); backdrop-filter: blur(3px); align-items: center; justify-content: center; padding: 16px; pointer-events: all !important; cursor: wait; }
       .sdc-global-blocker.open { display: flex; }
-      .sdc-global-blocker-card { background: #fff; color: #003d40; border: 1px solid #c6e0e2; border-radius: 12px; padding: 18px 24px; display: inline-flex; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; box-shadow: 0 18px 46px rgba(0,0,0,0.34); }
-      .sdc-global-spinner { width: 22px; height: 22px; border: 3px solid #e6f2f2; border-top-color: #00565a; border-radius: 50%; animation: sdc-spin 0.75s linear infinite; display: inline-block; }
+      .sdc-global-blocker-card { background: #fff; color: #003d40; border: 1px solid #c6e0e2; border-radius: 14px; padding: 22px 26px; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 230px; text-align: center; font-weight: 700; font-size: 14px; box-shadow: 0 18px 46px rgba(0,0,0,0.34); }
+      .sdc-tooth-loader { position: relative; width: 68px; height: 72px; display: grid; place-items: center; }
+      .sdc-tooth-svg { width: 54px; height: 58px; overflow: visible; filter: drop-shadow(0 6px 14px rgba(0, 86, 90, 0.2)); animation: sdcToothFloat 1.8s ease-in-out infinite; }
+      .sdc-tooth-outline { fill: #ffffff; stroke: #00565a; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+      .sdc-tooth-liquid { animation: sdcToothFill 1.8s ease-in-out infinite; }
+      .sdc-tooth-shine { fill: none; stroke: rgba(255, 255, 255, 0.88); stroke-width: 2.2; stroke-linecap: round; }
+      .sdc-tooth-spark { fill: #00a8a8; animation: sdcToothSpark 1.6s ease-in-out infinite; transform-origin: 48px 15px; }
+      .sdc-tooth-ring { position: absolute; inset: 0; border-radius: 999px; border: 2px solid rgba(0, 86, 90, 0.2); border-top-color: #007075; animation: sdcRingSpin 1.35s linear infinite; }
+      .sdc-tooth-dots { display: inline-flex; gap: 4px; margin-top: 2px; }
+      .sdc-tooth-dots span { width: 6px; height: 6px; border-radius: 999px; background: #00565a; opacity: 0.35; animation: sdcDotPulse 1.1s ease-in-out infinite; }
+      .sdc-tooth-dots span:nth-child(2) { animation-delay: 0.18s; }
+      .sdc-tooth-dots span:nth-child(3) { animation-delay: 0.36s; }
+      @keyframes sdcToothFloat { 0%, 100% { transform: translateY(0px) scale(1); } 50% { transform: translateY(-3px) scale(1.03); } }
+      @keyframes sdcToothFill { 0% { transform: translateY(48px); } 55% { transform: translateY(6px); } 100% { transform: translateY(48px); } }
+      @keyframes sdcToothSpark { 0%, 100% { opacity: 0.2; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.25); } }
+      @keyframes sdcRingSpin { to { transform: rotate(360deg); } }
+      @keyframes sdcDotPulse { 0%, 100% { opacity: 0.25; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
       @keyframes sdc-spin { to { transform: rotate(360deg); } }
       @media print { .topbar, .sdc-modal-backdrop, .sdc-global-blocker { display: none !important; } }
     `;
@@ -437,16 +482,26 @@
 
   let cachedUsers = [];
 
+  function isActiveUser(user) {
+    return String((user && user.status) || 'active').trim().toLowerCase() === 'active';
+  }
+
+  function buildUserOptionHtml(users) {
+    const activeUsers = (Array.isArray(users) ? users : []).filter(isActiveUser);
+    return activeUsers.map(u => {
+      const label = `${u.username} (${u.role})`;
+      return `<option value="${escapeHtml(u.username)}">${escapeHtml(label)}</option>`;
+    }).join('');
+  }
+
   function syncPermissionCheckboxes() {
     const select = document.getElementById('sdcTargetUserSelect');
     const permBox = document.getElementById('sdcPermBox');
-    const removeBtn = document.getElementById('sdcRemoveUserBtn');
     const session = getSession();
     if (!select) return;
     const uname = select.value;
     const rec = cachedUsers.find(u => normalizeUser(u.username) === normalizeUser(uname));
     const isTargetAdmin = rec && String(rec.role).toUpperCase() === 'ADMIN';
-    const isSelf = Boolean(session && normalizeUser(uname) === normalizeUser(session.user || session.username));
     const cbSettings = document.getElementById('sdcPermSettings');
     const cbUsers = document.getElementById('sdcPermUsers');
     const savePermBtn = document.getElementById('sdcSavePermBtn');
@@ -454,12 +509,9 @@
       const p = (rec && rec.permissions) || {};
       cbSettings.checked = isTargetAdmin ? true : Boolean(p.canSettings);
       cbUsers.checked = isTargetAdmin ? true : Boolean(p.canManageUsers);
-      cbSettings.disabled = isTargetAdmin;
-      cbUsers.disabled = isTargetAdmin;
-      if (savePermBtn) savePermBtn.disabled = isTargetAdmin;
-    }
-    if (removeBtn) {
-      removeBtn.disabled = !uname || isSelf || Boolean(rec && String(rec.status || '').toLowerCase() === 'disabled');
+      cbSettings.disabled = isTargetAdmin || !isAdminSession(session);
+      cbUsers.disabled = isTargetAdmin || !isAdminSession(session);
+      if (savePermBtn) savePermBtn.disabled = isTargetAdmin || !isAdminSession(session);
     }
   }
 
@@ -539,8 +591,6 @@
       backdrop.classList.remove('open');
       document.getElementById('sdcNewPasswordInput').value = '';
       document.getElementById('sdcConfirmPasswordInput').value = '';
-      const newPinEl = document.getElementById('sdcNewUserPin');
-      if (newPinEl) newPinEl.value = '';
     };
     document.getElementById('sdcCloseUsersBtn').addEventListener('click', close);
     document.getElementById('sdcCancelUsersBtn').addEventListener('click', close);
@@ -652,6 +702,13 @@
   async function refreshUsersList(preferredUsername, options = {}) {
     const session = getSession();
     if (!session) return;
+    const endpoint = getEndpoint();
+    if (!/^https:\/\//i.test(endpoint)) {
+      const errText = 'No Apps Script endpoint configured. Open Settings -> Endpoint.';
+      showUsersMessage(errText, true);
+      showManageUsersMessage(errText, true);
+      return;
+    }
     const select = document.getElementById('sdcTargetUserSelect');
     const manageSelect = document.getElementById('sdcManageTargetUserSelect');
     const barId = options.barId || null;
@@ -660,7 +717,7 @@
     if (barId) setModalLoading(barId, true, options.loadingText || 'Loading users...', lockIds);
     try {
       await SDC_BLOCKER.run(blockerText, async () => {
-        const url = `${getEndpoint()}?action=listUsers&authToken=${encodeURIComponent(session.token)}`;
+        const url = `${endpoint}?action=listUsers&authToken=${encodeURIComponent(session.token)}`;
         const res = await fetch(url);
         const data = await parseJsonSafe(res);
         if (!data || data.result !== 'success' || !Array.isArray(data.users)) {
@@ -760,18 +817,6 @@
     resetManageUsersForm();
   }
 
-  function isActiveUser(user) {
-    return String((user && user.status) || 'active').trim().toLowerCase() === 'active';
-  }
-
-  function buildUserOptionHtml(users) {
-    const activeUsers = (Array.isArray(users) ? users : []).filter(isActiveUser);
-    return activeUsers.map(u => {
-      const label = `${u.username} (${u.role})`;
-      return `<option value="${escapeHtml(u.username)}">${escapeHtml(label)}</option>`;
-    }).join('');
-  }
-
   function resetManageUsersForm() {
     const userEl = document.getElementById('sdcNewUsername');
     const roleEl = document.getElementById('sdcNewUserRole');
@@ -851,7 +896,7 @@
     document.body.appendChild(backdrop);
 
     const close = () => {
-      if (window.SDC_BLOCKER && window.SDC_BLOCKER.isBlocking()) return;
+      if (SDC_BLOCKER.isBlocking()) return;
       backdrop.classList.remove('open');
       resetManageUsersForm();
     };
@@ -1117,11 +1162,30 @@
     }
   });
 
-  applyUrlEndpointOverride();
-  ensureEndpointSeeded();
-  const activeSession = requireAuth();
-  const mount = document.getElementById('clinicHeaderMount');
-  if (mount && activeSession) renderHeader(mount);
+  function initClinicHeader() {
+    applyUrlEndpointOverride();
+    ensureEndpointSeeded();
+    const activeSession = requireAuth();
+    const mount = document.getElementById('clinicHeaderMount');
+    if (mount && activeSession) renderHeader(mount);
+  }
 
-  window.SDC_HEADER = { getEndpoint, getSession, isAdminSession, canAccessSettings, canManageUsers, canAddOrRemoveUsers, requireAuth, logout, renderHeader, blocker: SDC_BLOCKER };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initClinicHeader, { once: true });
+  } else {
+    initClinicHeader();
+  }
+
+  window.SDC_HEADER = {
+    getEndpoint,
+    getSession,
+    isAdminSession,
+    canAccessSettings,
+    canManageUsers,
+    canAddOrRemoveUsers,
+    requireAuth,
+    logout,
+    renderHeader,
+    blocker: SDC_BLOCKER
+  };
 })();

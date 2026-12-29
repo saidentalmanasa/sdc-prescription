@@ -20,6 +20,26 @@
   .sdc-toast.open { opacity: 1; transform: translateY(0); }
   .sdc-toast.success { background: var(--success); }
   .sdc-toast.error { background: var(--error); }
+  .sdc-loader-backdrop { position: fixed; inset: 0; z-index: 2147483640; display: none; align-items: center; justify-content: center; background: rgba(0, 61, 64, 0.46); backdrop-filter: blur(3px); padding: 16px; }
+  .sdc-loader-backdrop.open { display: flex; }
+  .sdc-loader-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px 26px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24); display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 230px; text-align: center; }
+  .sdc-tooth-loader { position: relative; width: 68px; height: 72px; display: grid; place-items: center; }
+  .sdc-tooth-svg { width: 54px; height: 58px; overflow: visible; filter: drop-shadow(0 6px 14px rgba(0, 86, 90, 0.2)); animation: sdcToothFloat 1.8s ease-in-out infinite; }
+  .sdc-tooth-outline { fill: #ffffff; stroke: var(--teal); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+  .sdc-tooth-liquid { fill: url(#sdcToothGrad); animation: sdcToothFill 1.8s ease-in-out infinite; }
+  .sdc-tooth-shine { fill: none; stroke: rgba(255, 255, 255, 0.88); stroke-width: 2.2; stroke-linecap: round; }
+  .sdc-tooth-spark { fill: #00a8a8; animation: sdcToothSpark 1.6s ease-in-out infinite; transform-origin: 48px 15px; }
+  .sdc-tooth-ring { position: absolute; inset: 0; border-radius: 999px; border: 2px solid rgba(0, 86, 90, 0.2); border-top-color: var(--teal-mid); animation: sdcRingSpin 1.35s linear infinite; }
+  .sdc-tooth-dots { display: inline-flex; gap: 4px; margin-top: 2px; }
+  .sdc-tooth-dots span { width: 6px; height: 6px; border-radius: 999px; background: var(--teal); opacity: 0.35; animation: sdcDotPulse 1.1s ease-in-out infinite; }
+  .sdc-tooth-dots span:nth-child(2) { animation-delay: 0.18s; }
+  .sdc-tooth-dots span:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes sdcToothFloat { 0%, 100% { transform: translateY(0px) scale(1); } 50% { transform: translateY(-3px) scale(1.03); } }
+  @keyframes sdcToothFill { 0% { transform: translateY(48px); } 55% { transform: translateY(6px); } 100% { transform: translateY(48px); } }
+  @keyframes sdcToothSpark { 0%, 100% { opacity: 0.2; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.25); } }
+  @keyframes sdcRingSpin { to { transform: rotate(360deg); } }
+  @keyframes sdcDotPulse { 0%, 100% { opacity: 0.25; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
+  .sdc-loader-title { font-size: 14px; font-weight: 700; color: var(--teal-dark); }
   input[type="date"].picker-full { position: relative; cursor: pointer; }
   input[type="date"].picker-full::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; opacity: 0; cursor: pointer; }
   .flag-popover strong { display: block; font-size: 12px; margin-bottom: 2px; color: #fff; }
@@ -90,14 +110,41 @@
   }
   .app-footer { text-align: center; padding: 14px 18px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border-light); background: #fff; }
   @media (max-width: 1160px) { .filters-grid { grid-template-columns: repeat(3, 1fr); } }
-  @media print { .topbar, #searchCard, .app-footer, #exportCsvBtn, .btn-edit, .modal-backdrop, .flag-popover { display: none !important; } }
+  @media print { .topbar, #searchCard, .app-footer, #exportCsvBtn, .btn-edit, .modal-backdrop, .flag-popover, .sdc-loader-backdrop { display: none !important; } }
 </style>
 </head>
 <body>
+<div id="sdcFullLoader" class="sdc-loader-backdrop" role="status" aria-live="polite" aria-hidden="true">
+  <div class="sdc-loader-card">
+    <div class="sdc-tooth-loader" aria-hidden="true">
+      <div class="sdc-tooth-ring"></div>
+      <svg class="sdc-tooth-svg" viewBox="0 0 64 68" role="presentation">
+        <defs>
+          <linearGradient id="sdcToothGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#00b4b4" stop-opacity="0.92"/>
+            <stop offset="100%" stop-color="#00565a" stop-opacity="0.98"/>
+          </linearGradient>
+          <clipPath id="sdcToothClip">
+            <path d="M18 8c-6.5 0-11 5.2-10.5 12.6.4 5.8 3.2 10.6 5.4 16.4 2.1 5.5 2.7 13.7 3.9 20.5.7 3.8 2.8 5.5 5.2 5.5 2.6 0 4.2-2.5 5.3-8.6.7-3.9 1.3-6.6 2.7-6.6s2 2.7 2.7 6.6c1.1 6.1 2.7 8.6 5.3 8.6 2.4 0 4.5-1.7 5.2-5.5 1.2-6.8 1.8-15 3.9-20.5 2.2-5.8 5-10.6 5.4-16.4C57 13.2 52.5 8 46 8c-4.7 0-8.1 2.6-14 2.6S22.7 8 18 8z"/>
+          </clipPath>
+        </defs>
+        <path class="sdc-tooth-outline" d="M18 8c-6.5 0-11 5.2-10.5 12.6.4 5.8 3.2 10.6 5.4 16.4 2.1 5.5 2.7 13.7 3.9 20.5.7 3.8 2.8 5.5 5.2 5.5 2.6 0 4.2-2.5 5.3-8.6.7-3.9 1.3-6.6 2.7-6.6s2 2.7 2.7 6.6c1.1 6.1 2.7 8.6 5.3 8.6 2.4 0 4.5-1.7 5.2-5.5 1.2-6.8 1.8-15 3.9-20.5 2.2-5.8 5-10.6 5.4-16.4C57 13.2 52.5 8 46 8c-4.7 0-8.1 2.6-14 2.6S22.7 8 18 8z"/>
+        <g clip-path="url(#sdcToothClip)">
+          <rect class="sdc-tooth-liquid" x="4" y="8" width="56" height="58" rx="6"/>
+        </g>
+        <path class="sdc-tooth-outline" style="fill:none;" d="M18 8c-6.5 0-11 5.2-10.5 12.6.4 5.8 3.2 10.6 5.4 16.4 2.1 5.5 2.7 13.7 3.9 20.5.7 3.8 2.8 5.5 5.2 5.5 2.6 0 4.2-2.5 5.3-8.6.7-3.9 1.3-6.6 2.7-6.6s2 2.7 2.7 6.6c1.1 6.1 2.7 8.6 5.3 8.6 2.4 0 4.5-1.7 5.2-5.5 1.2-6.8 1.8-15 3.9-20.5 2.2-5.8 5-10.6 5.4-16.4C57 13.2 52.5 8 46 8c-4.7 0-8.1 2.6-14 2.6S22.7 8 18 8z"/>
+        <path class="sdc-tooth-shine" d="M16 17c-1.5 3.8-.5 8.5 1.5 12.5"/>
+        <circle class="sdc-tooth-spark" cx="48" cy="15" r="2.2"/>
+      </svg>
+    </div>
+    <div id="sdcFullLoaderText" class="sdc-loader-title">Fetching patient records...</div>
+    <div class="sdc-tooth-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+  </div>
+</div>
 <div id="clinicHeaderMount" data-print-label="Print Report"></div>
 <script src="./clinic-config.js"></script>
-<script src="./clinic-header.js"></script>
 <script src="./clinic-profile.js"></script>
+<script src="./clinic-header.js"></script>
 <main class="main-wrap">
   <section class="stats-grid">
     <div class="stat-card"><div><div class="stat-label">Matching Records</div><div class="stat-value" id="statTotal">0</div></div><div class="stat-icon">📋</div></div>
@@ -184,6 +231,39 @@
 
   let sdcMemoryFlagsStore_ = {};
   let sdcToastTimer_ = null;
+  let localLoaderCount_ = 0;
+
+  function setLocalFullLoader_(show, text = 'Loading...') {
+    const backdrop = document.getElementById('sdcFullLoader');
+    const label = document.getElementById('sdcFullLoaderText');
+    if (!backdrop) return;
+    if (show) {
+      localLoaderCount_ += 1;
+      if (label) label.textContent = text;
+      backdrop.classList.add('open');
+      backdrop.setAttribute('aria-hidden', 'false');
+    } else {
+      localLoaderCount_ = Math.max(0, localLoaderCount_ - 1);
+      if (localLoaderCount_ === 0) {
+        backdrop.classList.remove('open');
+        backdrop.setAttribute('aria-hidden', 'true');
+      }
+    }
+  }
+
+  async function runWithFullLoader_(message, fn) {
+    const blocker = window.SDC_BLOCKER;
+    if (blocker && typeof blocker.run === 'function') {
+      return await blocker.run(message, fn);
+    }
+    setLocalFullLoader_(true, message);
+    try {
+      return await fn();
+    } finally {
+      setLocalFullLoader_(false);
+    }
+  }
+
   function showToast_(message, variant = 'success', durationMs = 2800) {
     let el = document.getElementById('sdcToast');
     if (!el) {
@@ -210,12 +290,15 @@
   }
 
   const filterDateEl = document.getElementById('filterDate');
-  function syncFilterDateMax_(notify = false) {
+  let userClearedFilterDate_ = false;
+  function syncFilterDateMax_(notify = false, forceTodayIfEmpty = false) {
     if (!filterDateEl) return;
     const today = getLocalIsoDate_();
     filterDateEl.setAttribute('max', today);
     filterDateEl.max = today;
-    if (!filterDateEl.value) filterDateEl.value = today;
+    if (!filterDateEl.value && (forceTodayIfEmpty || !userClearedFilterDate_)) {
+      filterDateEl.value = today;
+    }
     if (filterDateEl.value > today) {
       filterDateEl.value = today;
       setFieldError('filterDate', 'filterDateError', 'Future dates are not allowed.');
@@ -224,16 +307,25 @@
       clearFieldError('filterDate', 'filterDateError');
     }
   }
-  syncFilterDateMax_(false);
+  syncFilterDateMax_(false, true);
+  window.addEventListener('DOMContentLoaded', () => syncFilterDateMax_(false, true));
+  window.addEventListener('load', () => syncFilterDateMax_(false, true));
+  window.addEventListener('pageshow', (e) => syncFilterDateMax_(false, Boolean(e.persisted)));
   if (filterDateEl) {
     filterDateEl.addEventListener('click', () => {
-      syncFilterDateMax_(false);
+      syncFilterDateMax_(false, false);
       if (typeof filterDateEl.showPicker === 'function') {
         try { filterDateEl.showPicker(); } catch (_) {}
       }
     });
-    ['input', 'blur'].forEach((evt) => {
-      filterDateEl.addEventListener(evt, () => syncFilterDateMax_(evt === 'blur'));
+    ['input', 'change', 'blur'].forEach((evt) => {
+      filterDateEl.addEventListener(evt, () => {
+        userClearedFilterDate_ = !filterDateEl.value;
+        syncFilterDateMax_(evt === 'blur', false);
+        if (evt === 'change' && allFetchedRecords.length && filterDateEl.value <= getLocalIsoDate_()) {
+          renderTable(applyFilters(allFetchedRecords));
+        }
+      });
     });
   }
 
@@ -468,7 +560,7 @@
   }
 
   function isAnyUpdateLoading_() {
-    return Boolean(window.SDC_BLOCKER && typeof window.SDC_BLOCKER.isBlocking === 'function' && window.SDC_BLOCKER.isBlocking());
+    return localLoaderCount_ > 0 || Boolean(window.SDC_BLOCKER && typeof window.SDC_BLOCKER.isBlocking === 'function' && window.SDC_BLOCKER.isBlocking());
   }
   function getAuthTokenSafe_() {
     const sess = window.SDC_HEADER?.getSession?.();
@@ -621,11 +713,7 @@
       }
     };
 
-    if (window.SDC_BLOCKER && typeof window.SDC_BLOCKER.run === 'function') {
-      await window.SDC_BLOCKER.run('Updating patient record...', executeUpdate);
-    } else {
-      await executeUpdate();
-    }
+    await runWithFullLoader_('Updating patient record...', executeUpdate);
 
     if (savedOk) {
       closeUpdateModal();
@@ -657,18 +745,6 @@
   });
   document.getElementById('totalCostInput').addEventListener('input', () => clearFieldError('totalCostInput', 'totalCostError'));
   document.getElementById('filterRxId').addEventListener('input', () => clearFieldError('filterRxId', 'filterRxError'));
-  document.getElementById('filterDate').addEventListener('change', () => {
-    const el = document.getElementById('filterDate');
-    const today = getLocalIsoDate_();
-    if (el.value && el.value > today) {
-      el.value = today;
-      setFieldError('filterDate', 'filterDateError', 'Future dates are not allowed.');
-      showToast_('Future dates are not allowed.', 'error');
-      return;
-    }
-    clearFieldError('filterDate', 'filterDateError');
-    if (allFetchedRecords.length) renderTable(applyFilters(allFetchedRecords));
-  });
 
   document.getElementById('searchForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -753,11 +829,7 @@
       }
     };
 
-    if (window.SDC_BLOCKER && typeof window.SDC_BLOCKER.run === 'function') {
-      await window.SDC_BLOCKER.run('Fetching patient records...', executeFetch);
-    } else {
-      await executeFetch();
-    }
+    await runWithFullLoader_('Fetching patient records...', executeFetch);
   });
 
   document.getElementById('filterFlag').addEventListener('change', () => { if (allFetchedRecords.length) renderTable(applyFilters(allFetchedRecords)); });
@@ -765,8 +837,9 @@
     ['filterRxId', 'filterName', 'filterMobile'].forEach(id => document.getElementById(id).value = '');
     const el = document.getElementById('filterDate');
     if (el) {
+      userClearedFilterDate_ = false;
       el.value = getLocalIsoDate_();
-      syncFilterDateMax_();
+      syncFilterDateMax_(false, true);
       clearFieldError('filterDate', 'filterDateError');
     }
     document.getElementById('filterSource').value = 'ALL';
@@ -781,7 +854,12 @@
     if (!currentFilteredRecords.length) return alert('No records to export.');
     const lines = ['Source,Timestamp,Prescription_ID,Patient_Name,Flags,Mobile,Age_Gender,Type,Visits,Treatment,Total_Cost'];
     currentFilteredRecords.forEach(r => lines.push([r.source,r.timestamp,r.prescriptionId,r.patientName,(r.flags||[]).map(f=>f.code).join('|'),r.mobileNumber,r.ageGender,r.patientType,r.visitCount,r.treatment,r.totalCost].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], {type:'text/csv'})); a.download = 'Shree_Sai_Dental_Ledger.csv'; a.click();
+    const url = URL.createObjectURL(new Blob([lines.join('\n')], {type:'text/csv'}));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Shree_Sai_Dental_Ledger.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 </script>
 </body>

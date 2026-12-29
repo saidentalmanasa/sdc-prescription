@@ -12,10 +12,6 @@ var CLINIC_CONFIG = {
     admin: {
       role: "ADMIN",
       password: "3594"
-    },
-    staff: {
-      role: "STAFF",
-      password: "1086"
     }
   }
 };

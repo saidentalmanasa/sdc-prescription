@@ -226,6 +226,19 @@ function updateTreatmentCostRecord_(ss, data) {
   if (!sheet.getRange(1, treatmentCol).getValue()) sheet.getRange(1, treatmentCol).setValue("Treatment");
   if (!sheet.getRange(1, costCol).getValue()) sheet.getRange(1, costCol).setValue("Total_Cost");
 
+  var mobileCol = headers.indexOf("Mobile_Number") !== -1 ? headers.indexOf("Mobile_Number") + 1 : 7;
+  if (!sheet.getRange(1, mobileCol).getValue()) sheet.getRange(1, mobileCol).setValue("Mobile_Number");
+
+  var hasMobileField = Object.prototype.hasOwnProperty.call(data, "mobileNumber");
+  var mobileDigits = String(data.mobileNumber || "").replace(/\D/g, "");
+  if (mobileDigits.length > 10) mobileDigits = mobileDigits.slice(-10);
+  var isClearedMobile = hasMobileField && mobileDigits.length === 0;
+  var hasValidMobile = mobileDigits.length === 10;
+
+  if (hasMobileField && !isClearedMobile && !hasValidMobile) {
+    return { result: "error", message: "Invalid mobileNumber value." };
+  }
+
   var matchedRowIndex = -1;
   for (var i = 0; i < rows.length; i++) {
     var rowTsRaw = rows[i][0];
@@ -244,6 +257,17 @@ function updateTreatmentCostRecord_(ss, data) {
     return { result: "error", message: "No matching record for RX ID + Timestamp." };
   }
 
+  var mobileCell = sheet.getRange(matchedRowIndex, mobileCol);
+  var finalMobile = String(rows[matchedRowIndex - 2][mobileCol - 1] || "").trim();
+  if (hasValidMobile) {
+    mobileCell.setNumberFormat("@");
+    mobileCell.setValue(mobileDigits);
+    finalMobile = mobileDigits;
+  } else if (isClearedMobile) {
+    mobileCell.setNumberFormat("@");
+    mobileCell.clearContent();
+    finalMobile = "";
+  }
   sheet.getRange(matchedRowIndex, treatmentCol).setValue(treatment);
   sheet.getRange(matchedRowIndex, costCol).setValue(totalCost);
 
@@ -252,6 +276,7 @@ function updateTreatmentCostRecord_(ss, data) {
     target: targetTab,
     prescriptionId: rxId,
     timestamp: timestampStr,
+    mobileNumber: finalMobile,
     treatment: treatment,
     totalCost: totalCost
   };
@@ -279,12 +304,15 @@ function archiveDailyRecords() {
     var archivedAt = new Date();
     var stampedRows = rows.map(function(row) { return row.concat([archivedAt]); });
 
-    var destStartRow = dstSheet.getLastRow() + 1;
+   var destStartRow = dstSheet.getLastRow() + 1;
     dstSheet.getRange(destStartRow, 1, stampedRows.length, stampedRows[0].length).setValues(stampedRows);
     dstSheet.getRange(destStartRow, 1, stampedRows.length, 1).setNumberFormat(CLINIC_CONFIG.TIMESTAMP_FORMAT);
     dstSheet.getRange(destStartRow, stampedRows[0].length, stampedRows.length, 1).setNumberFormat(CLINIC_CONFIG.TIMESTAMP_FORMAT);
 
-    sourceRange.clearContent();
+    if (lastRow > 1) {
+      srcSheet.deleteRows(2, lastRow - 1);
+    }
+   
   } finally {
     lock.releaseLock();
   }

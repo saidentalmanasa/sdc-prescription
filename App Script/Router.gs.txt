@@ -11,9 +11,38 @@ function doGet(e) {
       return jsonResponse_(handleGetConfig_());
     }
 
+    const p = (e && e.parameter) || {};
+    if (p.action === 'getTodayPatients') {
+      return jsonOut_(handleGetTodayPatients_(p.date));
+    }
     var session = verifyAuthToken_(params.authToken || "");
     if (!session) {
       return jsonResponse_({ result: "error", message: "Unauthorized session." });
+    }
+
+    if (action === "checkSameDayPatient") {
+      var targetName = String(params.name || "").trim().toUpperCase();
+      var targetDate = String(params.date || "").trim();
+      var dupRes = getPrescriptionRecords_({
+        rxId: "",
+        date: targetDate,
+        name: targetName,
+        mobile: "",
+        source: "Patient Database"
+      }, ss);
+      var rows = (dupRes && Array.isArray(dupRes.records)) ? dupRes.records : [];
+      var match = rows.find(function(r) {
+        var n = String(r.Patient_Name || r.patientName || r[2] || "").trim().toUpperCase();
+        return n === targetName;
+      });
+      return jsonResponse_({
+        result: "success",
+        exists: Boolean(match),
+        record: match ? {
+          prescriptionId: match.Prescription_ID || match.prescriptionId || match[1] || "",
+          timestamp: match.Timestamp || match.timestamp || match[0] || ""
+        } : null
+      });
     }
 
     if (action === "listUsers") {
@@ -24,6 +53,12 @@ function doGet(e) {
         return jsonResponse_(handleListUsers_(params.authToken, session, ss));
       }
       return jsonResponse_({ result: "error", message: "listUsers handler not found." });
+    }
+
+    if (action === "getProfile") {
+      return jsonResponse_(typeof handleProfileAction_ === "function"
+        ? handleProfileAction_(ss, session, { action: "getProfile", username: params.username || session.user })
+        : { result: "error", message: "getProfile handler not found." });
     }
 
     if (action === "getPrescriptions") {
@@ -75,7 +110,10 @@ function doPost(e) {
     } catch (err) {
       return jsonResponse_({ result: "error", message: "Invalid JSON payload." });
     }
-
+    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+      if (body.action === 'updatePatientByRxId') {
+        return jsonOut_(handleUpdatePatientByRxId_(body));
+      }
     if (data.action === "login") {
       return jsonResponse_(handleLogin_(data, ss));
     }
@@ -122,6 +160,12 @@ function doPost(e) {
         return jsonResponse_(handleUpdateConfig_(data, session));
       }
 
+      if (data.action === "getProfile" || data.action === "saveProfile") {
+        return jsonResponse_(typeof handleProfileAction_ === "function"
+          ? handleProfileAction_(ss, session, data)
+          : { result: "error", message: "Profile handler not found." });
+      }
+
       if (data.action === "updateTreatmentCost") {
         if (String(session.role || "").toUpperCase() !== "ADMIN") {
           return jsonResponse_({ result: "error", message: "Access denied: ADMIN role required." });
@@ -133,74 +177,81 @@ function doPost(e) {
         return jsonResponse_(upd);
       }
 
-    if (data.target === "Patient Database") {
-  var saved = savePatientDatabaseRecord(ss, data);
-  var waResult = null;
+      if (data.target === "Patient Database") {
+        var isOverride = (
+          data.action === "overridePrescription" ||
+          String(data.saveMode || "").toUpperCase() === "OVERRIDE" ||
+          data.overrideExisting === true
+        );
+        var saved = isOverride
+          ? overridePatientDatabaseRecord_(ss, data)
+          : savePatientDatabaseRecord(ss, data);
+        var waResult = null;
 
-  if (saved && saved.result === "success" && saved.status !== "duplicate_ignored") {
-    if (Array.isArray(data.flags) && data.prescriptionId) {
-      syncFlagsAcrossSheets_(ss, data.prescriptionId, data.flags);
-    }
+        if (saved && saved.result === "success" && saved.status !== "duplicate_ignored" && !isOverride) {
+          if (Array.isArray(data.flags) && data.prescriptionId) {
+            syncFlagsAcrossSheets_(ss, data.prescriptionId, data.flags);
+          }
 
-    var phone10 = String(data.mobileNumber || "").replace(/\D/g, "").slice(-10);
-    var waFnReady = (typeof sendWhatsAppEnrollment_ === "function");
-    var props = PropertiesService.getScriptProperties();
+          var phone10 = String(data.mobileNumber || "").replace(/\D/g, "").slice(-10);
+          var waFnReady = (typeof sendWhatsAppEnrollment_ === "function");
+          var props = PropertiesService.getScriptProperties();
 
-    if (phone10.length === 10 && waFnReady) {
-      try {
-        var appointmentText = String(
-          data.appointmentText || data.appointmentSlot || data.appointmentDate || ""
-        ).trim();
-        waResult = sendWhatsAppEnrollment_(props, phone10, {
-          doctorName: data.doctorName || "",
-          appointmentText: appointmentText,
-          rxId: saved.prescriptionId || data.prescriptionId || ""
-        });
-        Logger.log("Enrollment WA result: " + JSON.stringify(waResult));
-      } catch (waErr) {
-        waResult = { sent: false, status: "Failed", note: "WA exception: " + waErr.message };
-        Logger.log("Enrollment WA exception: " + waErr);
+          if (phone10.length === 10 && waFnReady) {
+            try {
+              var appointmentText = String(
+                data.appointmentText || data.appointmentSlot || data.appointmentDate || ""
+              ).trim();
+              waResult = sendWhatsAppEnrollment_(props, phone10, {
+                doctorName: data.doctorName || "",
+                appointmentText: appointmentText,
+                rxId: saved.prescriptionId || data.prescriptionId || ""
+              });
+              Logger.log("Enrollment WA result: " + JSON.stringify(waResult));
+            } catch (waErr) {
+              waResult = { sent: false, status: "Failed", note: "WA exception: " + waErr.message };
+              Logger.log("Enrollment WA exception: " + waErr);
+            }
+          }
+
+          if (typeof logEnrollmentMessage_ === "function") {
+            try {
+              var tplName = (props.getProperty("WA_TEMPLATE_NAME") || "welcome_clinic").trim();
+              var doctorLabel = String(data.doctorName || "Dr. Joshi").trim() || "Dr. Joshi";
+              var scheduleLabel = String(
+                data.appointmentText || data.appointmentSlot || data.appointmentDate || ""
+              ).trim();
+
+              var logStatus = waResult
+                ? waResult.status
+                : (phone10.length !== 10 ? "Invalid_Phone" : (!waFnReady ? "Fn_Missing" : "Skipped"));
+              var logNote = waResult
+                ? waResult.note
+                : (phone10.length !== 10
+                    ? "Missing/invalid 10-digit phone"
+                    : (!waFnReady ? "sendWhatsAppEnrollment_ not in scope" : ""));
+
+              logEnrollmentMessage_(ss, {
+                rxId: saved.prescriptionId || data.prescriptionId || "",
+                patientName: data.patientName || "",
+                phone10: phone10,
+                channel: "WhatsApp",
+                status: logStatus,
+                templateKey: tplName,
+                sent: Boolean(waResult && waResult.sent),
+                staffRef: (data.username || data.user || "").toString(),
+                messagePreview: "Appointment " + doctorLabel + (scheduleLabel ? " for " + scheduleLabel : ""),
+                note: logNote
+              });
+            } catch (logErr) {
+              Logger.log("Enrollment_Messages log error: " + logErr);
+            }
+          }
+        }
+
+        if (waResult) saved.whatsapp = waResult;
+        return jsonResponse_(saved);
       }
-    }
-
-    if (typeof logEnrollmentMessage_ === "function") {
-      try {
-        var tplName = (props.getProperty("WA_TEMPLATE_NAME") || "welcome_clinic").trim();
-        var doctorLabel = String(data.doctorName || "Dr. Joshi").trim() || "Dr. Joshi";
-        var scheduleLabel = String(
-          data.appointmentText || data.appointmentSlot || data.appointmentDate || ""
-        ).trim();
-
-        var logStatus = waResult
-          ? waResult.status
-          : (phone10.length !== 10 ? "Invalid_Phone" : (!waFnReady ? "Fn_Missing" : "Skipped"));
-        var logNote = waResult
-          ? waResult.note
-          : (phone10.length !== 10
-              ? "Missing/invalid 10-digit phone"
-              : (!waFnReady ? "sendWhatsAppEnrollment_ not in scope" : ""));
-
-        logEnrollmentMessage_(ss, {
-          rxId: saved.prescriptionId || data.prescriptionId || "",
-          patientName: data.patientName || "",
-          phone10: phone10,
-          channel: "WhatsApp",
-          status: logStatus,
-          templateKey: tplName,
-          sent: Boolean(waResult && waResult.sent),
-          staffRef: (data.username || data.user || "").toString(),
-          messagePreview: "Appointment " + doctorLabel + (scheduleLabel ? " for " + scheduleLabel : ""),
-          note: logNote
-        });
-      } catch (logErr) {
-        Logger.log("Enrollment_Messages log error: " + logErr);
-      }
-    }
-  }
-
-  if (waResult) saved.whatsapp = waResult;
-  return jsonResponse_(saved);
-}
 
       if (typeof handleEnrollmentMessagingPost_ === "function") {
         var msgRes = handleEnrollmentMessagingPost_(data);
@@ -214,4 +265,154 @@ function doPost(e) {
   } catch (err) {
     return jsonResponse_({ result: "error", message: err.toString() });
   }
+}
+
+function isDuplicateWrite_(sheetName, payload) {
+  const ss = SpreadsheetApp.getActive();
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return false;
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return false;
+
+  const rows = sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).getValues();
+  const idemKey = String(payload.idempotencyKey || '').trim();
+
+  // 1. Exact idempotencyKey match (if you store it in a column or Properties/Cache)
+  const cache = CacheService.getScriptCache();
+  if (idemKey && cache.get('IDEM_' + idemKey)) return true;
+
+  // 2. Table-specific composite / primary-key checks
+  if (sheetName === 'Receipts') {
+    const recNo = String(payload.receiptNo || '').trim().toUpperCase();
+    return rows.some(r => String(r[1] || '').trim().toUpperCase() === recNo && recNo !== '');
+  }
+
+  if (sheetName === 'Patient Database' || sheetName === 'Archive') {
+    const rxId = String(payload.prescriptionId || '').trim().toUpperCase();
+    const visitDate = String(payload.visitDate || '').trim();
+    const visitType = String(payload.visitType || '').trim().toUpperCase();
+    if (payload.action === 'savePrescription' && rxId && visitDate) {
+      return rows.some(r =>
+        String(r[1] || '').trim().toUpperCase() === rxId &&
+        String(r[0] || '').includes(visitDate) &&
+        String(r[5] || '').trim().toUpperCase() === visitType
+      );
+    }
+  }
+  return false;
+}
+
+function withTableLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function overridePatientDatabaseRecord_(ss, data) {
+  var sheetName = (typeof CLINIC_CONFIG !== "undefined" && CLINIC_CONFIG.RX_ACTIVE_TAB)
+    ? CLINIC_CONFIG.RX_ACTIVE_TAB
+    : "Patient Database";
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    return { result: "error", message: "Sheet not found: " + sheetName };
+  }
+
+  var values = sheet.getDataRange().getValues();
+  if (values.length < 2) {
+    // No rows exist yet; fall back to normal insert
+    return savePatientDatabaseRecord(ss, data);
+  }
+
+  var headers = values[0].map(function(h) { return String(h || "").trim(); });
+  var norm = function(s) { return String(s || "").trim().toLowerCase().replace(/[^a-z0-9]/g, ""); };
+
+  var findCol = function(candidates) {
+    for (var i = 0; i < headers.length; i++) {
+      var nh = norm(headers[i]);
+      if (candidates.indexOf(nh) !== -1) return i;
+    }
+    return -1;
+  };
+
+  var colTs = findCol(["timestamp", "date", "visitdate"]);
+  var colRx = findCol(["prescriptionid", "rxid", "rx"]);
+  var colName = findCol(["patientname", "name", "fullname"]);
+  var colAgeGender = findCol(["agegender", "agesex"]);
+  var colMobile = findCol(["mobilenumber", "mobile", "phone", "phoneno"]);
+  var colDoctor = findCol(["doctorname", "doctor"]);
+  var colPatientType = findCol(["patienttype", "type"]);
+  var colVisitType = findCol(["visittype", "visit"]);
+
+  var targetRx = String(data.existingPrescriptionId || data.prescriptionId || "").trim().toUpperCase();
+  var targetName = String(data.patientName || "").trim().toUpperCase();
+  var targetDate = String(data.visitDate || "").trim(); // YYYY-MM-DD
+  var tz = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || "Asia/Kolkata";
+
+  var rowDateIso = function(val) {
+    if (val instanceof Date && !isNaN(val.getTime())) {
+      return Utilities.formatDate(val, tz, "yyyy-MM-dd");
+    }
+    var raw = String(val || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+    var months = {
+      jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+      jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
+    };
+    var m = raw.match(/^(\d{1,2})\/([A-Za-z]{3})\/(\d{2,4})/);
+    if (!m) return "";
+    var dd = ("0" + m[1]).slice(-2);
+    var mm = months[m[2].toLowerCase()];
+    var yy = m[3].length === 2 ? "20" + m[3] : m[3];
+    return mm ? (yy + "-" + mm + "-" + dd) : "";
+  };
+
+  // Search from bottom (most recent) to top
+  var matchRowIndex = -1;
+  for (var r = values.length - 1; r >= 1; r--) {
+    var row = values[r];
+    var rRx = colRx >= 0 ? String(row[colRx] || "").trim().toUpperCase() : "";
+    var rName = colName >= 0 ? String(row[colName] || "").trim().toUpperCase() : "";
+    var rDate = colTs >= 0 ? rowDateIso(row[colTs]) : "";
+
+    if (targetRx && rRx === targetRx && (!targetDate || rDate === targetDate)) {
+      matchRowIndex = r + 1; // 1-based sheet row
+      break;
+    }
+    if (targetName && rName === targetName && targetDate && rDate === targetDate) {
+      matchRowIndex = r + 1;
+      break;
+    }
+  }
+
+  if (matchRowIndex === -1) {
+    // Nothing found to override; fall back to normal save
+    return savePatientDatabaseRecord(ss, data);
+  }
+
+  var rowValues = sheet.getRange(matchRowIndex, 1, 1, headers.length).getValues()[0];
+  var nowTs = Utilities.formatDate(new Date(), tz, "dd/MMM/yy HH:mm:ss");
+
+  if (colTs >= 0) rowValues[colTs] = nowTs;
+  if (colRx >= 0) rowValues[colRx] = String(data.prescriptionId || targetRx).trim();
+  if (colName >= 0) rowValues[colName] = String(data.patientName || "").trim().toUpperCase();
+  if (colAgeGender >= 0) rowValues[colAgeGender] = String(data.ageGender || "").trim();
+  if (colMobile >= 0) rowValues[colMobile] = String(data.mobileNumber || "").replace(/\D/g, "").slice(-10);
+  if (colDoctor >= 0) rowValues[colDoctor] = String(data.doctorName || "").trim();
+  if (colPatientType >= 0) rowValues[colPatientType] = String(data.patientType || "").trim();
+  if (colVisitType >= 0) rowValues[colVisitType] = String(data.visitType || "").trim();
+
+  sheet.getRange(matchRowIndex, 1, 1, headers.length).setValues([rowValues]);
+
+  return {
+    result: "success",
+    status: "overridden",
+    prescriptionId: String(data.prescriptionId || targetRx).trim(),
+    row: matchRowIndex,
+    message: "Existing Patient Database entry overridden."
+  };
 }

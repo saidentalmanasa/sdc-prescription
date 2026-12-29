@@ -166,3 +166,111 @@ function PS_attachMatchFlags_(ss, matches) {
     return Object.assign({}, m, { flags: Array.isArray(row.flags) ? row.flags : [] });
   });
 }
+
+function handleGetTodayPatients_(isoDate) {
+  const sheet = SpreadsheetApp.getActive().getSheetByName(PS_SHEET_RX_ACTIVE);
+  if (!sheet) return { result: 'error', message: 'Sheet not found', records: [] };
+
+  const targetIso = String(isoDate || '').trim() ||
+    Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return { result: 'success', records: [] };
+
+  const headers = values[0].map(h => String(h).trim());
+  const idx = (name, fallback) => {
+    const i = headers.indexOf(name);
+    return i >= 0 ? i : fallback;
+  };
+
+  const tsCol = idx('Timestamp', 0);
+  const rxCol = idx('Prescription_ID', 1);
+  const nameCol = idx('Patient_Name', 2);
+  const mobileCol = idx('Mobile_Number', 4);
+  const docCol = idx('Doctor_Name', 5);
+  const txCol = idx('Treatment_Done', 8);
+  const dateCol = headers.indexOf('Visit_Date');
+
+  const records = [];
+  for (let r = 1; r < values.length; r++) {
+    const row = values[r];
+    const rowIso = toIsoDate_(dateCol >= 0 ? row[dateCol] : row[tsCol]);
+    if (rowIso !== targetIso) continue;
+
+    records.push({
+      timestamp: formatCell_(row[tsCol]),
+      prescriptionId: String(row[rxCol] || '').trim(),
+      patientName: String(row[nameCol] || '').trim(),
+      mobileNumber: String(row[mobileCol] || '').trim(),
+      doctorName: String(row[docCol] || '').trim(),
+      treatmentDone: txCol >= 0 ? String(row[txCol] || '').trim() : ''
+    });
+  }
+
+  return { result: 'success', records };
+}
+
+function handleUpdatePatientByRxId_(body) {
+  const rxId = String(body.prescriptionId || '').trim().toUpperCase();
+  if (!rxId) return { result: 'error', message: 'Missing prescriptionId' };
+
+  const sheet = SpreadsheetApp.getActive().getSheetByName(PS_SHEET_RX_ACTIVE);
+  if (!sheet) return { result: 'error', message: 'Sheet not found' };
+
+  const range = sheet.getDataRange();
+  const values = range.getValues();
+  const headers = values[0].map(h => String(h).trim());
+  const rxCol = headers.indexOf('Prescription_ID');
+  const mobileCol = headers.indexOf('Mobile_Number');
+  let txCol = headers.indexOf('Treatment_Done');
+
+  if (rxCol < 0) return { result: 'error', message: 'Prescription_ID column missing' };
+  if (txCol < 0) {
+    txCol = headers.length;
+    sheet.getRange(1, txCol + 1).setValue('Treatment_Done');
+  }
+
+  for (let r = 1; r < values.length; r++) {
+    if (String(values[r][rxCol] || '').trim().toUpperCase() === rxId) {
+      if (mobileCol >= 0 && body.mobileNumber !== undefined) {
+        sheet.getRange(r + 1, mobileCol + 1).setValue(String(body.mobileNumber).trim());
+      }
+      sheet.getRange(r + 1, txCol + 1).setValue(String(body.treatmentDone || '').trim());
+      return { result: 'success', prescriptionId: rxId };
+    }
+  }
+
+  return { result: 'error', message: 'RX ID not found: ' + rxId };
+}
+
+function toIsoDate_(val) {
+  if (!val) return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val)) {
+    return Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const months = {
+    jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+    jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12'
+  };
+  const m = s.match(/^(\d{1,2})\/([A-Za-z]{3})\/(\d{2,4})/);
+  if (m) {
+    const yy = m[3].length === 2 ? '20' + m[3] : m[3];
+    return `${yy}-${months[m[2].toLowerCase()] || '01'}-${m[1].padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function formatCell_(val) {
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val)) {
+    return Utilities.formatDate(val, Session.getScriptTimeZone(), 'dd/MMM/yy HH:mm:ss');
+  }
+  return String(val || '').trim();
+}
+
+function jsonOut_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}

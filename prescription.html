@@ -1411,7 +1411,11 @@
       });
     }
 
-    async function loadToday() {
+    let isLoadingToday = false;
+
+    async function loadToday(options = {}) {
+      const silent = Boolean(options.silent);
+      if (isLoadingToday) return; // Prevent overlapping fetches
       const todayIso = getLocalIsoDate_();
       badge.textContent = `Today: ${todayIso}`;
       const session = window.SDC_HEADER?.getSession?.();
@@ -1419,10 +1423,13 @@
         tbody.innerHTML = '<tr><td colspan="6" class="tu-empty">Sign in to view today\'s records.</td></tr>';
         return;
       }
+      isLoadingToday = true;
       refreshBtn.disabled = true;
-      setFullScreenLoading(true, "Loading today's patients...", `Date: ${todayIso}`);
-      listStatus.style.color = 'var(--teal)';
-      listStatus.textContent = "Loading today's Patient Database records...";
+      if (!silent) {
+        setFullScreenLoading(true, "Loading today's patients...", `Date: ${todayIso}`);
+        listStatus.style.color = 'var(--teal)';
+        listStatus.textContent = "Loading today's Patient Database records...";
+      }
       try {
         const endpoint = window.SDC_HEADER.getEndpoint();
         const tryFetch = async (actionName) => {
@@ -1485,17 +1492,24 @@
         records = raw.map(normalize).filter(r => r.rxId || r.patientName);
         updateStats();
         renderRows();
-        listStatus.style.color = records.length ? 'var(--success)' : 'var(--muted)';
-        listStatus.textContent = records.length
-          ? `Loaded ${records.length} record(s) for ${todayIso}${data?._via ? ` (via ${data._via})` : ''}.`
-          : `No records returned for ${todayIso} (backend returned empty for getTodayPatients & lookup fallbacks).`;
+        if (!silent) {
+          listStatus.style.color = records.length ? 'var(--success)' : 'var(--muted)';
+          listStatus.textContent = records.length
+            ? `Loaded ${records.length} record(s) for ${todayIso}${data?._via ? ` (via ${data._via})` : ''}.`
+            : `No records returned for ${todayIso}.`;
+        }
       } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="6" class="tu-empty">Unable to load today\'s records.</td></tr>';
-        listStatus.style.color = 'var(--danger)';
-        listStatus.textContent = 'Load failed: ' + (e.message || 'error');
+        if (!silent) {
+          tbody.innerHTML = '<tr><td colspan="6" class="tu-empty">Unable to load today\'s records.</td></tr>';
+          listStatus.style.color = 'var(--danger)';
+          listStatus.textContent = 'Load failed: ' + (e.message || 'error');
+        }
       } finally {
-        setFullScreenLoading(false);
+        isLoadingToday = false;
         refreshBtn.disabled = false;
+        if (!silent) {
+          setFullScreenLoading(false);
+        }
       }
     }
 
@@ -1530,9 +1544,7 @@
       if (!session?.token) { window.SDC_HEADER?.requireAuth?.(); return; }
       saveEl.disabled = true;
       setTransientText(saveStatus, v => saveStatusTimer = v, () => saveStatusTimer, 'Saving updates...', 'var(--teal)', 0);
-      if (typeof setFullScreenLoading === 'function') {
-        setFullScreenLoading(true, 'Updating patient record...', `RX ID: ${rx}`);
-      }
+      setFullScreenLoading(true, 'Updating patient record...', `RX ID: ${rx}`);
       try {
         const res = await fetch(window.SDC_HEADER.getEndpoint(), {
           method: 'POST',
@@ -1542,12 +1554,14 @@
         const data = await res.json();
         if (!res.ok || data?.result !== 'success') throw new Error(data?.message || 'Update failed.');
 
+        // Update UI immediately
         records = records.map(r => r.rxId === rx ? Object.assign({}, r, { mobileNumber: mobile, treatmentDone }) : r);
         updateStats();
         renderRows();
-
         closeEditor();
-        await loadToday();
+
+        // Force-clear blocker BEFORE background sync
+        forceHideFullScreenLoading();
 
         setTransientText(
           listStatus,
@@ -1557,10 +1571,13 @@
           'var(--success)',
           2600
         );
+
+        // Silent background refresh (no blocking spinner)
+        loadToday({ silent: true });
       } catch (e) {
         setTransientText(saveStatus, v => saveStatusTimer = v, () => saveStatusTimer, e.message || 'Update failed.', 'var(--danger)', 5000);
       } finally {
-        if (typeof setFullScreenLoading === 'function') setFullScreenLoading(false);
+        forceHideFullScreenLoading();
         saveEl.disabled = false;
       }
     }

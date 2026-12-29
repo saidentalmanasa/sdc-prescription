@@ -1,0 +1,37 @@
+function runDailyLedgerBackup() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return;
+
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const folderId = (props.getProperty('BACKUP_FOLDER_ID') || '').trim();
+    if (!folderId) throw new Error('Missing BACKUP_FOLDER_ID in Script Properties');
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const folder = DriveApp.getFolderById(folderId);
+    const stamp = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd_HHmm');
+    const name = `${ss.getName()} - BAK ${stamp}`;
+
+    const copyFile = DriveApp.getFileById(ss.getId()).makeCopy(name, folder);
+    pruneOldBackups_(folder, `${ss.getName()} - BAK `, 14); // keep last 14 daily copies
+
+    Logger.log(`Backup OK: ${name} (${copyFile.getId()})`);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function pruneOldBackups_(folder, prefix, keepCount) {
+  const files = [];
+  const it = folder.getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    if (f.getName().indexOf(prefix) === 0) {
+      files.push({ file: f, created: f.getDateCreated().getTime() });
+    }
+  }
+  files.sort((a, b) => b.created - a.created);
+  for (let i = keepCount; i < files.length; i++) {
+    files[i].file.setTrashed(true);
+  }
+}

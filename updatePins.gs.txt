@@ -1,0 +1,34 @@
+function handleUpdatePins_(ss, data) {
+  var book = ss || SpreadsheetApp.getActiveSpreadsheet();
+  var payload = data || {};
+
+  var actorRole = String(payload.actorRole || "").trim().toUpperCase();
+  var adminPin = String(payload.adminPin || "").trim();
+  var target = String(payload.target || "").trim().toUpperCase(); // "STAFF_PIN" | "LOOKUP_PIN"
+  var newPin = String(payload.newPin || "").trim();
+  var storedAdmin = getEffectiveAdminPin_(book);
+
+  if (actorRole !== "ADMIN" || !/^\d{4}$/.test(adminPin)) {
+    return { result: "error", message: "Admin authorization required." };
+  }
+
+  if (!storedAdmin || adminPin !== storedAdmin) {
+    return { result: "error", message: "Invalid Admin PIN." };
+  }
+
+  if (target !== "STAFF_PIN" && target !== "LOOKUP_PIN") {
+    return { result: "error", message: "Invalid PIN target." };
+  }
+  if (!/^\d{4}$/.test(newPin)) {
+    return { result: "error", message: "New PIN must be 4 digits." };
+  }
+
+  setSinglePinInSheet_(book, target, newPin);
+
+  return {
+    result: "success",
+    role: "ADMIN",
+    target: target,
+    message: target + " updated."
+  };
+}

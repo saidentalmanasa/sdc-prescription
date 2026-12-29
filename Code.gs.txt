@@ -1,0 +1,99 @@
+var CLINIC_CONFIG = {
+  CONFIG_TAB: "Clinic_Config",
+  USERS_TAB: "Users",
+  RX_ACTIVE_TAB: "Patient Database",
+  RX_ARCHIVE_TAB: "Archive",
+  RECEIPT_TAB: "Receipt",
+  DEFAULT_TZ: "Asia/Kolkata",
+  TIMESTAMP_FORMAT: "dd/MMM/yy HH:mm:ss",
+  LOCK_TIMEOUT_MS: 15000,
+  AUTH_TOKEN_TTL_MS: 8 * 60 * 60 * 1000,
+  INITIAL_ACCOUNTS: {
+    admin: {
+      role: "ADMIN",
+      password: "3594"
+    }
+  }
+};
+
+function getConfigSheet_(ss) {
+  var book = ss || SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = book.getSheetByName(CLINIC_CONFIG.CONFIG_TAB);
+  if (!sheet) {
+    sheet = book.insertSheet(CLINIC_CONFIG.CONFIG_TAB);
+    sheet.appendRow(["Key", "Value", "Updated_At"]);
+    sheet.appendRow(["LOOKUP_ACTION", "getPrescriptions", ""]);
+  }
+  return sheet;
+}
+
+function getClinicTimeZone_(ss) {
+  return (ss && ss.getSpreadsheetTimeZone()) || Session.getScriptTimeZone() || CLINIC_CONFIG.DEFAULT_TZ;
+}
+
+function checkSheetNow() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  Logger.log(ss ? ss.getUrl() : "NO ACTIVE SHEET");
+  Logger.log(ss ? ss.getSheets().map(function(s) { return s.getName(); }).join(", ") : "");
+}
+
+function requireSession_(authToken) {
+  var token = String(authToken || "").trim();
+  if (!token) {
+    return { ok: false, message: "Authentication required." };
+  }
+
+  var cache = CacheService.getScriptCache();
+  var raw = cache.get("SDC_AUTH_" + token);
+  if (!raw) {
+    return { ok: false, message: "Session expired or invalid. Please log in again." };
+  }
+
+  var session;
+  try {
+    session = JSON.parse(raw);
+  } catch (_) {
+    return { ok: false, message: "Malformed session." };
+  }
+
+  var username = session && (session.user || session.username);
+  if (!session || !username || Number(session.expiresAt || 0) <= Date.now()) {
+    cache.remove("SDC_AUTH_" + token);
+    return { ok: false, message: "Session expired. Please log in again." };
+  }
+
+  session.user = String(username).trim().toLowerCase();
+  session.username = session.user;
+  session.role = String(session.role || "STAFF").toUpperCase();
+  return { ok: true, session: session };
+}
+
+function requireAdmin_(authToken) {
+  var auth = requireSession_(authToken);
+  if (!auth.ok) return auth;
+
+  if (String(auth.session.role || "").toUpperCase() !== "ADMIN") {
+    return { ok: false, message: "Access denied: ADMIN role required." };
+  }
+
+  return auth;
+}
+
+function verifyAuthToken_(authToken) {
+  var auth = requireSession_(authToken);
+  if (!auth || !auth.ok || !auth.session) return null;
+  var s = auth.session;
+  return {
+    user: s.user,
+    username: s.username,
+    role: s.role,
+    expiresAt: s.expiresAt,
+    permissions: s.permissions || null
+  };
+}
+
+function jsonResponse_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}

@@ -1,0 +1,93 @@
+function ensureUsersProfileColumns_(sheet) {
+  var lastCol = Math.max(8, sheet.getLastColumn());
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) {
+    return String(h || "").trim();
+  });
+
+  function findOrAddCol(name) {
+    var idx = headers.indexOf(name);
+    if (idx !== -1) return idx + 1;
+    var col = headers.length + 1;
+    sheet.getRange(1, col).setValue(name);
+    headers.push(name);
+    return col;
+  }
+
+  var usernameIdx = headers.indexOf("Username");
+  return {
+    userIdCol: (headers.indexOf("UserId") !== -1 ? headers.indexOf("UserId") : 0) + 1,
+    usernameCol: (usernameIdx !== -1 ? usernameIdx : 1) + 1,
+    nameCol: findOrAddCol("Display_Name"),
+    mobileCol: findOrAddCol("Mobile_Number"),
+    photoCol: findOrAddCol("Photo_Base64"),
+    updatedCol: findOrAddCol("Profile_Updated_At")
+  };
+}
+
+function findUserRowByUsername_(sheet, usernameCol, username) {
+  var target = String(username || "").trim().toLowerCase();
+  var lastRow = sheet.getLastRow();
+  if (!target || lastRow < 2) return -1;
+  var vals = sheet.getRange(2, usernameCol, lastRow - 1, 1).getValues();
+  for (var i = 0; i < vals.length; i++) {
+    if (String(vals[i][0] || "").trim().toLowerCase() === target) return i + 2;
+  }
+  return -1;
+}
+
+function handleProfileAction_(ss, session, data) {
+  var sheet = ss.getSheetByName("Users");
+  if (!sheet) return { result: "error", message: "Users tab not found." };
+
+  var cols = ensureUsersProfileColumns_(sheet);
+  var requestedUser = String((data && data.username) || (session && session.user) || "").trim();
+  var sessionUser = String((session && session.user) || "").trim();
+  var isAdmin = String((session && session.role) || "").toUpperCase() === "ADMIN";
+
+  // Non-admins can only read/update their own profile
+  var targetUser = isAdmin && requestedUser ? requestedUser : sessionUser;
+  var row = findUserRowByUsername_(sheet, cols.usernameCol, targetUser);
+  if (row < 2) return { result: "error", message: "User not found in Users tab." };
+
+  if (data.action === "getProfile") {
+    return {
+      result: "success",
+      profile: {
+        username: targetUser,
+        name: String(sheet.getRange(row, cols.nameCol).getValue() || targetUser),
+        mobile: String(sheet.getRange(row, cols.mobileCol).getValue() || ""),
+        photo: String(sheet.getRange(row, cols.photoCol).getValue() || "")
+      }
+    };
+  }
+
+  var p = (data && data.profile) || {};
+  var mobile = String(p.mobile || "").replace(/\D/g, "").slice(-10);
+  var name = String(p.name || targetUser).trim();
+  var photo = String(p.photo || "");
+
+  if (photo.length > 49000) {
+    return {
+      result: "error",
+      message: "Photo exceeds Google Sheets cell limit (49,000 chars). Choose a smaller image."
+    };
+  }
+
+  var mobileCell = sheet.getRange(row, cols.mobileCol);
+  mobileCell.setNumberFormat("@");
+  mobileCell.setValue(mobile);
+
+  sheet.getRange(row, cols.nameCol).setValue(name);
+  sheet.getRange(row, cols.photoCol).setValue(photo);
+  sheet.getRange(row, cols.updatedCol).setValue(new Date());
+
+  return {
+    result: "success",
+    profile: {
+      username: targetUser,
+      name: name,
+      mobile: mobile,
+      photo: photo
+    }
+  };
+}

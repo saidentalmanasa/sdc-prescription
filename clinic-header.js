@@ -330,10 +330,96 @@
       .clinic-nav a.active { background: #fff; color: #00565a; }
       .btn-print-top { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.32); padding: 8px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
       .sdc-settings-wrap { position: relative; display: inline-block; }
-      .sdc-settings-menu { display: none; position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: #fff; color: #162426; border-radius: 11px; box-shadow: 0 12px 30px rgba(0,0,0,0.22); border: 1px solid #d7e5e6; padding: 6px; z-index: 200; }
-      .sdc-settings-menu.open { display: block; }
-      .sdc-settings-item { width: 100%; background: transparent; border: 0; color: #162426; text-align: left; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
-      .sdc-settings-item:hover { background: #eef6f6; color: #00565a; }
+      .sdc-settings-caret {
+        display: inline-block;
+        margin-left: auto;
+        font-size: 11px;
+        opacity: 0.85;
+        transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #sdcSettingsBtn[aria-expanded="true"] .sdc-settings-caret {
+        transform: rotate(180deg);
+      }
+      .sdc-settings-menu {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 8px);
+        min-width: 236px;
+        background: #ffffff;
+        color: #162426;
+        border-radius: 13px;
+        box-shadow: 0 14px 36px rgba(0, 42, 45, 0.24), 0 2px 6px rgba(0, 42, 45, 0.08);
+        border: 1px solid #d2e3e4;
+        padding: 6px;
+        z-index: 210;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(-8px) scale(0.97);
+        transform-origin: top right;
+        transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
+      }
+      .sdc-settings-menu.open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0) scale(1);
+      }
+      .sdc-settings-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: transparent;
+        border: 0;
+        color: #162426;
+        text-align: left;
+        padding: 10px 12px;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        opacity: 0;
+        transform: translateX(-8px);
+        transition: background-color 0.16s ease, color 0.16s ease, opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .sdc-settings-menu.open .sdc-settings-item {
+        opacity: 1;
+        transform: translateX(0);
+      }
+      .sdc-settings-menu.open .sdc-settings-item:nth-child(1) { transition-delay: 0.03s; }
+      .sdc-settings-menu.open .sdc-settings-item:nth-child(2) { transition-delay: 0.07s; }
+      .sdc-settings-menu.open .sdc-settings-item:nth-child(3) { transition-delay: 0.11s; }
+      .sdc-settings-menu.open .sdc-settings-item:nth-child(4) { transition-delay: 0.15s; }
+      .sdc-settings-item:hover {
+        background: #eaf4f4;
+        color: #00565a;
+      }
+      .sdc-settings-item:active {
+        transform: scale(0.98);
+      }
+      .sdc-settings-ico {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: #eef6f6;
+        color: #00565a;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        flex-shrink: 0;
+        transition: background-color 0.16s ease, color 0.16s ease;
+      }
+      .sdc-settings-item:hover .sdc-settings-ico {
+        background: #00565a;
+        color: #fff;
+      }
+      .sdc-settings-label {
+        flex: 1;
+        min-width: 0;
+        line-height: 1.25;
+      }
       .sdc-modal-backdrop { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(10,29,31,0.56); align-items: center; justify-content: center; padding: 14px; }
       .sdc-modal-backdrop.open { display: flex; }
       .sdc-modal-card { background: #fff; color: #162426; border-radius: 14px; width: 100%; max-width: 490px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 42px rgba(0,0,0,0.25); }
@@ -381,7 +467,242 @@
       @keyframes sdcRingSpin { to { transform: rotate(360deg); } }
       @keyframes sdcDotPulse { 0%, 100% { opacity: 0.25; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
       @keyframes sdc-spin { to { transform: rotate(360deg); } }
-      @media print { .topbar, .sdc-modal-backdrop, .sdc-global-blocker { display: none !important; } }
+
+      /* Mobile hamburger button (left side) */
+      .sdc-hamburger-btn {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border-radius: 9px;
+        background: rgba(255,255,255,0.16);
+        border: 1px solid rgba(255,255,255,0.34);
+        color: #fff;
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 0.2s ease, transform 0.15s ease;
+      }
+      .sdc-hamburger-btn:hover { background: rgba(255,255,255,0.26); }
+      .sdc-hamburger-btn:active { transform: scale(0.95); }
+
+      /* Backdrop overlay for mobile slide-out drawer */
+      .sdc-nav-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 190;
+        background: rgba(0, 32, 34, 0.48);
+        backdrop-filter: blur(2px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.28s ease;
+      }
+      .sdc-nav-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      html.sdc-mobile-nav-open,
+      body.sdc-mobile-nav-open {
+        overflow: hidden !important;
+        overscroll-behavior: none !important;
+      }
+
+      /* Drawer header inside mobile menu (hidden on desktop) */
+      .sdc-drawer-head {
+        display: none;
+      }
+
+      @media (max-width: 820px) {
+        .topbar { padding: 10px 14px; }
+        .topbar-inner {
+          flex-wrap: nowrap;
+          justify-content: flex-start;
+          gap: 10px;
+        }
+        .sdc-hamburger-btn {
+          display: inline-flex;
+          order: -1;
+        }
+        .brand {
+          flex: 1 1 auto;
+          min-width: 0;
+          gap: 10px;
+        }
+        .brand-avatar { width: 40px; height: 40px; font-size: 13px; }
+        .brand-title { font-size: 14px; line-height: 1.2; }
+        .brand-title .brand-welcome { font-size: 11px; }
+
+        .sdc-nav-backdrop { display: block; }
+
+        /* Left-to-right slide-in vertical drawer */
+        .nav-group {
+          position: fixed;
+          top: 0;
+          left: 0;
+          bottom: 0;
+          z-index: 200;
+          width: min(295px, 82vw);
+          max-width: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 6px;
+          padding: 0 14px 20px;
+          margin: 0;
+          background: linear-gradient(180deg, #004e52 0%, #00666b 100%);
+          color: #fff;
+          box-shadow: 6px 0 28px rgba(0, 28, 30, 0.36);
+          overflow-y: auto;
+          transform: translateX(-104%);
+          opacity: 0.6;
+          transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+          pointer-events: none;
+        }
+        .nav-group.open {
+          transform: translateX(0);
+          opacity: 1;
+          pointer-events: auto;
+        }
+
+        .sdc-drawer-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 16px 2px 14px;
+          margin-bottom: 8px;
+          border-bottom: 1px solid rgba(255,255,255,0.2);
+          font-size: 15px;
+          font-weight: 700;
+          color: #fff;
+        }
+        .sdc-drawer-close {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+          border: 1px solid rgba(255,255,255,0.3);
+          background: rgba(255,255,255,0.14);
+          color: #fff;
+          font-size: 20px;
+          line-height: 1;
+          cursor: pointer;
+        }
+        .sdc-drawer-close:hover { background: rgba(255,255,255,0.25); }
+
+        .clinic-nav {
+          display: flex;
+          flex-direction: column;
+          width: 100%;
+          padding: 0;
+          gap: 4px;
+          background: transparent;
+          border-radius: 0;
+        }
+        .clinic-nav a,
+        .btn-print-top {
+          display: flex;
+          align-items: center;
+          justify-content: flex-start;
+          width: 100%;
+          padding: 12px 14px;
+          border-radius: 10px;
+          font-size: 14px;
+          font-weight: 600;
+          text-align: left;
+          color: rgba(255,255,255,0.95);
+          background: rgba(255,255,255,0.08);
+          border: 1px solid rgba(255,255,255,0.12);
+          box-sizing: border-box;
+          transition: background-color 0.18s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+        }
+        .clinic-nav a:hover,
+        .btn-print-top:hover {
+          background: rgba(255,255,255,0.18);
+        }
+        .clinic-nav a.active {
+          background: #fff;
+          color: #00565a;
+          border-color: #fff;
+          box-shadow: 0 3px 10px rgba(0,0,0,0.16);
+        }
+
+        /* Subtle staggered slide-in for list items */
+        .nav-group .clinic-nav a,
+        .nav-group .btn-print-top,
+        .nav-group .sdc-settings-wrap {
+          transform: translateX(-14px);
+          opacity: 0;
+          transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, background-color 0.18s ease;
+        }
+        .nav-group.open .clinic-nav a,
+        .nav-group.open .btn-print-top,
+        .nav-group.open .sdc-settings-wrap {
+          transform: translateX(0);
+          opacity: 1;
+        }
+        .nav-group.open .clinic-nav a:nth-child(1) { transition-delay: 0.05s; }
+        .nav-group.open .clinic-nav a:nth-child(2) { transition-delay: 0.09s; }
+        .nav-group.open .clinic-nav a:nth-child(3) { transition-delay: 0.13s; }
+        .nav-group.open > .btn-print-top { transition-delay: 0.17s; }
+        .nav-group.open > .sdc-settings-wrap { transition-delay: 0.20s; }
+        .nav-group.open > #sdcLogoutBtn { transition-delay: 0.24s; margin-top: auto; }
+
+        .sdc-settings-wrap { width: 100%; }
+        .sdc-settings-menu {
+          position: static;
+          width: 100%;
+          min-width: 0;
+          margin-top: 0;
+          padding: 0 6px;
+          max-height: 0;
+          overflow: hidden;
+          opacity: 0;
+          visibility: hidden;
+          transform: translateY(-4px);
+          transform-origin: top center;
+          box-shadow: none;
+          border: 1px solid transparent;
+          background: rgba(255, 255, 255, 0.11);
+          border-radius: 11px;
+          transition: max-height 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, margin-top 0.24s ease, padding 0.24s ease, transform 0.26s ease, border-color 0.24s ease, visibility 0.24s ease;
+        }
+        .sdc-settings-menu.open {
+          max-height: 320px;
+          margin-top: 6px;
+          padding: 6px;
+          opacity: 1;
+          visibility: visible;
+          transform: translateY(0);
+          border-color: rgba(255, 255, 255, 0.2);
+        }
+        .sdc-settings-item {
+          padding: 10px 11px;
+          font-size: 13.5px;
+          color: rgba(255, 255, 255, 0.96);
+          border-radius: 8px;
+        }
+        .sdc-settings-item:hover {
+          background: rgba(255, 255, 255, 0.16);
+          color: #fff;
+        }
+        .sdc-settings-ico {
+          background: rgba(255, 255, 255, 0.16);
+          color: #fff;
+        }
+        .sdc-settings-item:hover .sdc-settings-ico {
+          background: #fff;
+          color: #00565a;
+        }
+      }
+
+      @media print { .topbar, .sdc-nav-backdrop, .sdc-modal-backdrop, .sdc-global-blocker { display: none !important; } }
     `;
     document.head.appendChild(style);
   }
@@ -548,7 +869,7 @@
     backdrop.innerHTML = `
       <div class="sdc-modal-card">
         <div class="sdc-modal-header">
-          <h2 style="font-size:15.5px;margin:0;">Users, Passwords &amp; Permissions</h2>
+          <h2 style="font-size:15.5px;margin:0;">Change Password</h2>
           <button type="button" class="sdc-modal-close" id="sdcCloseUsersBtn">&times;</button>
         </div>
         <div class="sdc-modal-body">
@@ -572,7 +893,7 @@
           <div class="sdc-perm-box" id="sdcPermBox">
             <div style="font-size:12px;font-weight:700;margin-bottom:4px;">User Permissions (Admin Only)</div>
             <label><input type="checkbox" id="sdcPermSettings"> Show Settings / Endpoint</label>
-            <label><input type="checkbox" id="sdcPermUsers"> Allow Users &amp; Passwords</label>
+            <label><input type="checkbox" id="sdcPermUsers"> Allow Change Password</label>
             <div style="margin-top:8px;">
               <button type="button" class="sdc-btn sdc-btn-secondary" id="sdcSavePermBtn">Save Permissions</button>
             </div>
@@ -1075,6 +1396,8 @@
     mount.innerHTML = `
       <header class="topbar">
         <div class="topbar-inner">
+          <div class="sdc-nav-backdrop" id="sdcNavBackdrop" aria-hidden="true"></div>
+          <button type="button" class="sdc-hamburger-btn" id="sdcHamburgerBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sdcNavGroup">&#9776;</button>
           <div class="brand">
             ${session ? `<span class="brand-avatar" id="sdcBrandAvatar" aria-hidden="true">SD</span>` : ''}
             <div>
@@ -1082,7 +1405,11 @@
               <div class="brand-sub" id="sdcBrandSub">${getBrandSubtitle(session)}</div>
             </div>
           </div>
-          <div class="nav-group">
+          <div class="nav-group" id="sdcNavGroup">
+            <div class="sdc-drawer-head">
+              <span>Menu</span>
+              <button type="button" class="sdc-drawer-close" id="sdcDrawerCloseBtn" aria-label="Close navigation menu">&times;</button>
+            </div>
             <nav class="clinic-nav">
               <a href="./prescription.html" class="${active === 'prescription' ? 'active' : ''}">Prescription Pad</a>
               <a href="./receipt.html" class="${active === 'receipt' ? 'active' : ''}">Receipt Generator</a>
@@ -1091,12 +1418,27 @@
             ${showPrintReport ? `<button type="button" class="btn-print-top" id="sdcPrintBtn">${escapeHtml(printLabel)}</button>` : ''}
             ${session ? `
             <div class="sdc-settings-wrap">
-              <button type="button" class="btn-print-top" id="sdcSettingsBtn" aria-expanded="false" aria-haspopup="true" title="Settings">&#9881; Settings</button>
+              <button type="button" class="btn-print-top" id="sdcSettingsBtn" aria-expanded="false" aria-haspopup="true" title="Settings">
+                <span>&#9881; Settings</span>
+                <span class="sdc-settings-caret" aria-hidden="true">&#9662;</span>
+              </button>
               <div class="sdc-settings-menu" id="sdcSettingsMenu" role="menu">
-                <button type="button" class="sdc-settings-item" id="sdcMenuProfileBtn" role="menuitem">Profile</button>
-                ${showUsers ? `<button type="button" class="sdc-settings-item" id="sdcMenuUsersBtn" role="menuitem">Users &amp; Passwords</button>` : ''}
-                ${showAddRemoveUsers ? `<button type="button" class="sdc-settings-item" id="sdcMenuAddRemoveUsersBtn" role="menuitem">Add / Remove Users</button>` : ''}
-                ${showSettings ? `<button type="button" class="sdc-settings-item" id="sdcMenuEndpointBtn" role="menuitem">Endpoint</button>` : ''}
+                <button type="button" class="sdc-settings-item" id="sdcMenuProfileBtn" role="menuitem">
+                  <span class="sdc-settings-ico" aria-hidden="true">&#128100;</span>
+                  <span class="sdc-settings-label">User Profile</span>
+                </button>
+                ${showUsers ? `<button type="button" class="sdc-settings-item" id="sdcMenuUsersBtn" role="menuitem">
+                  <span class="sdc-settings-ico" aria-hidden="true">&#128273;</span>
+                  <span class="sdc-settings-label">Change Password</span>
+                </button>` : ''}
+                ${showAddRemoveUsers ? `<button type="button" class="sdc-settings-item" id="sdcMenuAddRemoveUsersBtn" role="menuitem">
+                  <span class="sdc-settings-ico" aria-hidden="true">&#128101;</span>
+                  <span class="sdc-settings-label">Add / Remove Users</span>
+                </button>` : ''}
+                ${showSettings ? `<button type="button" class="sdc-settings-item" id="sdcMenuEndpointBtn" role="menuitem">
+                  <span class="sdc-settings-ico" aria-hidden="true">&#128279;</span>
+                  <span class="sdc-settings-label">Endpoint</span>
+                </button>` : ''}
               </div>
             </div>` : ''}
             <button type="button" class="btn-print-top" id="sdcLogoutBtn">Logout</button>
@@ -1104,12 +1446,51 @@
         </div>
       </header>`;
 
+    const navGroup = document.getElementById('sdcNavGroup');
+    const navBackdrop = document.getElementById('sdcNavBackdrop');
+    const hamburgerBtn = document.getElementById('sdcHamburgerBtn');
+    const drawerCloseBtn = document.getElementById('sdcDrawerCloseBtn');
     const menu = document.getElementById('sdcSettingsMenu');
     const settingsBtn = document.getElementById('sdcSettingsBtn');
+
     const closeMenu = () => {
       menu?.classList.remove('open');
       settingsBtn?.setAttribute('aria-expanded', 'false');
     };
+
+    const closeMobileNav = () => {
+      navGroup?.classList.remove('open');
+      navBackdrop?.classList.remove('open');
+      document.documentElement.classList.remove('sdc-mobile-nav-open');
+      document.body.classList.remove('sdc-mobile-nav-open');
+      if (hamburgerBtn) {
+        hamburgerBtn.setAttribute('aria-expanded', 'false');
+        hamburgerBtn.setAttribute('aria-label', 'Open navigation menu');
+        hamburgerBtn.innerHTML = '&#9776;';
+      }
+      closeMenu();
+    };
+
+    const openMobileNav = () => {
+      navGroup?.classList.add('open');
+      navBackdrop?.classList.add('open');
+      document.documentElement.classList.add('sdc-mobile-nav-open');
+      document.body.classList.add('sdc-mobile-nav-open');
+      if (hamburgerBtn) {
+        hamburgerBtn.setAttribute('aria-expanded', 'true');
+        hamburgerBtn.setAttribute('aria-label', 'Close navigation menu');
+        hamburgerBtn.innerHTML = '&times;';
+      }
+    };
+
+    hamburgerBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (navGroup?.classList.contains('open')) closeMobileNav();
+      else openMobileNav();
+    });
+
+    drawerCloseBtn?.addEventListener('click', closeMobileNav);
+    navBackdrop?.addEventListener('click', closeMobileNav);
 
     settingsBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1117,8 +1498,22 @@
       settingsBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     });
 
+    navGroup?.querySelectorAll('.clinic-nav a').forEach(link => {
+      link.addEventListener('click', closeMobileNav);
+    });
+
     document.addEventListener('click', (e) => {
       if (menu && !menu.contains(e.target) && e.target !== settingsBtn) closeMenu();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && navGroup?.classList.contains('open') && !SDC_BLOCKER.isBlocking()) {
+        closeMobileNav();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 820) closeMobileNav();
     });
 
     document.addEventListener('keydown', (e) => {
@@ -1132,20 +1527,55 @@
       if (typeof window.SDC_HEADER_ON_PRINT === 'function') window.SDC_HEADER_ON_PRINT();
       else window.print();
     });
+    function ensureProfileLoadedAndOpen() {
+      if (window.SDC_PROFILE && typeof window.SDC_PROFILE.open === 'function') {
+        window.SDC_PROFILE.open();
+        return;
+      }
+      const existing = document.querySelector('script[src*="clinic-profile.js"]');
+      if (existing) {
+        let tries = 0;
+        const poll = setInterval(() => {
+          tries += 1;
+          if (window.SDC_PROFILE && typeof window.SDC_PROFILE.open === 'function') {
+            clearInterval(poll);
+            window.SDC_PROFILE.open();
+          } else if (tries > 20) {
+            clearInterval(poll);
+            alert('Profile module could not be loaded on this page.');
+          }
+        }, 100);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = './clinic-profile.js';
+      script.onload = () => {
+        if (window.SDC_PROFILE && typeof window.SDC_PROFILE.open === 'function') {
+          window.SDC_PROFILE.open();
+        } else {
+          alert('Profile module loaded, but open() is unavailable.');
+        }
+      };
+      script.onerror = () => {
+        alert('Could not load ./clinic-profile.js on this page.');
+      };
+      document.head.appendChild(script);
+    }
+
     document.getElementById('sdcMenuProfileBtn')?.addEventListener('click', () => {
-      closeMenu();
-      window.SDC_PROFILE?.open?.();
+      closeMobileNav();
+      ensureProfileLoadedAndOpen();
     });
     document.getElementById('sdcMenuUsersBtn')?.addEventListener('click', () => {
-      closeMenu();
+      closeMobileNav();
       openAdminUsersModal();
     });
     document.getElementById('sdcMenuAddRemoveUsersBtn')?.addEventListener('click', () => {
-      closeMenu();
+      closeMobileNav();
       openManageUsersModal();
     });
     document.getElementById('sdcMenuEndpointBtn')?.addEventListener('click', () => {
-      closeMenu();
+      closeMobileNav();
       openEndpointModal();
     });
     document.getElementById('sdcLogoutBtn')?.addEventListener('click', logout);

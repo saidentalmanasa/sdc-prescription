@@ -170,8 +170,71 @@
         overflow: hidden; box-shadow: 0 18px 48px rgba(0,0,0,0.25);
       }
       .sdc-profile-head {
-        background: #00565a; color: #fff; padding: 14px 18px;
-        display: flex; justify-content: space-between; align-items: center;
+        background: linear-gradient(135deg, #004e52 0%, #007075 100%);
+        color: #fff;
+        padding: 16px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .sdc-profile-head-left {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+      }
+      .sdc-profile-head-ico {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        flex-shrink: 0;
+      }
+      .sdc-profile-head-title {
+        display: block;
+        font-size: 15.5px;
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+      .sdc-profile-head-sub {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.85);
+        margin-top: 2px;
+        line-height: 1.2;
+      }
+      .sdc-profile-close-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        color: #fff;
+        font-size: 20px;
+        font-weight: 400;
+        line-height: 1;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 0.18s ease, transform 0.15s ease;
+      }
+      .sdc-profile-close-btn:hover {
+        background: rgba(255, 255, 255, 0.26);
+      }
+      .sdc-profile-close-btn:active {
+        transform: scale(0.94);
       }
       .sdc-profile-body { padding: 18px; display: grid; gap: 12px; }
       .sdc-photo-row { display: flex; align-items: center; gap: 14px; }
@@ -187,14 +250,21 @@
   }
 
   function ensureModal() {
+    injectStyles();
     if (activeModalBackdrop) return activeModalBackdrop;
     const wrap = document.createElement('div');
     wrap.className = 'sdc-profile-backdrop';
     wrap.innerHTML = `
       <div class="sdc-profile-card" role="dialog" aria-modal="true" aria-label="User Profile">
         <div class="sdc-profile-head">
-          <strong style="font-size:15px;">Clinic Profile</strong>
-          <button type="button" id="sdcProfClose" style="background:rgba(255,255,255,.2);border:0;color:#fff;width:30px;height:30px;border-radius:8px;cursor:pointer;">&times;</button>
+          <div class="sdc-profile-head-left">
+            <span class="sdc-profile-head-ico" aria-hidden="true">&#128100;</span>
+            <div>
+              <strong class="sdc-profile-head-title">User Profile</strong>
+              <span class="sdc-profile-head-sub">Update your name, mobile, and photo</span>
+            </div>
+          </div>
+          <button type="button" id="sdcProfClose" class="sdc-profile-close-btn" aria-label="Close profile dialog">&times;</button>
         </div>
         <form id="sdcProfForm" class="sdc-profile-body">
           <div class="sdc-photo-row">
@@ -323,6 +393,7 @@
   }
 
   function openModal() {
+    injectStyles();
     const session = getSessionSafe();
     if (!session?.token) {
       window.SDC_HEADER?.requireAuth?.();
@@ -369,7 +440,8 @@
     get: () => loadProfile(getSessionSafe()),
     getWelcomeName
   };
-  document.addEventListener('DOMContentLoaded', () => {
+  function initProfileModule() {
+    injectStyles();
     renderChip();
     const session = getSessionSafe();
     if (session?.token) {
@@ -380,6 +452,11 @@
         }
       });
     }
-  });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initProfileModule, { once: true });
+  } else {
+    initProfileModule();
+  }
   window.addEventListener('sdc:auth-changed', renderChip);
 })();

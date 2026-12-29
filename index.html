@@ -415,9 +415,10 @@
   </footer>
 
   <script>
-    const SESSION_KEY = 'sdc_auth_session';
-    const LOCK_KEY = 'sdc_login_lock';
-    const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbz0YlOJzLhQgYayEXDu_oFGLwZTS6GBVQ5u7an3ckck6lGU8r4r-6D1mTwaLLNjbBbBBg/exec';
+    const SESSION_KEY = (window.SDC_CONFIG && window.SDC_CONFIG.SESSION_KEY) || 'sdc_auth_session';
+    const LOCK_KEY = (window.SDC_CONFIG && window.SDC_CONFIG.LOCK_KEY) || 'sdc_login_lock';
+    const SCRIPT_URL_KEY = (window.SDC_CONFIG && window.SDC_CONFIG.SCRIPT_URL_KEY) || 'sdc_script_url';
+    const DEFAULT_ENDPOINT = (window.SDC_CONFIG && window.SDC_CONFIG.SCRIPT_URL) || '';
 
     const form = document.getElementById('loginForm');
     const userEl = document.getElementById('username');
@@ -457,7 +458,7 @@
     }
     function getEndpoint() {
       try {
-        const u = (sessionStorage.getItem('sdc_script_url') || '').trim();
+        const u = (sessionStorage.getItem(SCRIPT_URL_KEY) || '').trim();
         return /^https:\/\//i.test(u) ? u : DEFAULT_ENDPOINT;
       } catch (_) { return DEFAULT_ENDPOINT; }
     }

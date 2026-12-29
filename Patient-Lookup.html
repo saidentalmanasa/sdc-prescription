@@ -1,9 +1,3 @@
-
-```[cite: 11]
-
-### `Patient-Lookup.html`
-
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -551,6 +545,36 @@
         if (!/^https:\/\//i.test(endpoint)) {
           throw new Error('No Apps Script endpoint configured. Open Settings -> Endpoint.');
         }
+        const dedup = window.SDC_DEDUP;
+        const dedupKey = dedup
+          ? dedup.buildKey(activeEditRecord.source || 'Patient Database', [
+              activeEditRecord.prescriptionId,
+              activeEditRecord.timestamp,
+              mob,
+              trt,
+              cost,
+              JSON.stringify(flags || [])
+            ])
+          : '';
+        let allowDuplicateOverride = false;
+        if (dedup && dedupKey) {
+          const existing = dedup.check(dedupKey);
+          if (existing.status === 'IN_FLIGHT') {
+            throw new Error('An identical update is already in progress.');
+          }
+          if (existing.status === 'DUPLICATE') {
+            const proceed = confirm(`Identical update already saved for ${activeEditRecord.prescriptionId}. Apply again anyway?`);
+            if (!proceed) {
+              throw new Error('Duplicate update cancelled.');
+            }
+            allowDuplicateOverride = true;
+            dedup.release(dedupKey);
+          }
+          const claimed = dedup.claim(dedupKey, 300000, { rxId: activeEditRecord.prescriptionId });
+          if (!claimed.ok) {
+            throw new Error('Duplicate update blocked.');
+          }
+        }
         const payload = {
           action: 'updateTreatmentCost',
           authToken,
@@ -560,7 +584,9 @@
           mobileNumber: mob,
           treatment: trt,
           totalCost: cost,
-          flags
+          flags,
+          idempotencyKey: dedupKey || `${activeEditRecord.prescriptionId}_${cost}`,
+          preventDuplicate: !allowDuplicateOverride,
         };
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 20000);
@@ -572,7 +598,11 @@
             signal: ctrl.signal
           });
           const data = await parseJsonResponseSafe_(res);
+          if (dedup && dedup.isDuplicateResponse(data) && !allowDuplicateOverride) {
+            throw new Error(data.message || 'Duplicate record update blocked by server.');
+          }
           if (!data || data.result !== 'success') throw new Error(data.message || 'Update failed');
+          if (dedup && dedupKey) dedup.commit(dedupKey, 300000, { rxId: activeEditRecord.prescriptionId, committed: true });
           activeEditRecord.mobileNumber = data.mobileNumber ?? mob;
           activeEditRecord.treatment = data.treatment ?? trt;
           activeEditRecord.totalCost = data.totalCost ?? cost;
@@ -756,4 +786,3 @@
 </script>
 </body>
 </html>
-```[cite: 12]

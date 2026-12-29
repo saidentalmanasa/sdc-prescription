@@ -145,7 +145,7 @@
   .full-loader-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 9999;
+    z-index: 20000;
     display: none;
     align-items: center;
     justify-content: center;
@@ -186,6 +186,68 @@
     color: var(--muted);
   }
 
+
+  /* Today's Patient Updates section inside prescription.html */
+  .today-updates-wrap { max-width: 1320px; margin: 0 auto 36px; padding: 0 22px; }
+  .today-updates-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 22px; border-top: 4px solid var(--teal); }
+  .tu-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid #e7eff0; margin-bottom: 14px; }
+  .tu-title { font-size: 17px; font-weight: 800; color: var(--teal-dark); margin-bottom: 3px; }
+  .tu-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tu-badge { display: inline-flex; align-items: center; background: var(--teal-soft); color: var(--teal-dark); border: 1px solid #c5dbdc; border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .tu-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .tu-stat { background: #f6fbfb; border: 1px solid #dce9ea; border-radius: 10px; padding: 10px 13px; }
+  .tu-stat-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); display: block; }
+  .tu-stat-val { font-size: 18px; font-weight: 800; color: var(--teal-dark); font-variant-numeric: tabular-nums; }
+  .tu-filter-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tu-filter { max-width: 340px; width: 100%; min-height: 36px; padding: 7px 11px; font-size: 13px; }
+  .tu-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  .tu-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tu-table th, .tu-table td { padding: 10px 12px; border-bottom: 1px solid #ecf2f2; text-align: left; vertical-align: middle; }
+  .tu-table th { background: var(--teal-soft); color: var(--teal-dark); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+  .tu-table tbody tr:hover { background: #f8fcfc; }
+  .tu-table tbody tr.is-selected { background: #e7f4f4; }
+  .tu-table tbody tr:last-child td { border-bottom: 0; }
+  .tu-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; color: var(--teal-dark); white-space: nowrap; }
+  .tu-tx { max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+  .tu-tx.has-text { color: var(--text); }
+  .tu-empty { text-align: center; color: var(--muted); padding: 24px 12px; }
+  .tu-btn-upd { border: 1px solid #b8d5d7; background: var(--teal-soft); color: var(--teal-dark); border-radius: 7px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .tu-btn-upd:hover { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .tu-editor { margin-top: 16px; padding-top: 16px; border-top: 2px solid var(--teal-soft); }
+  .tu-meta-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .tu-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .tu-textarea { width: 100%; min-height: 88px; resize: vertical; padding: 9px 11px; border: 1.25px solid var(--border); border-radius: 8px; font: inherit; font-size: 13.5px; background: #fcfdfd; }
+  .tu-status { margin-top: 10px; font-size: 12.5px; font-weight: 700; min-height: 18px; }
+  @media (max-width: 900px) { .tu-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) {
+    .today-updates-wrap { padding: 0 14px; }
+    .tu-stats, .tu-meta-grid, .tu-form-grid { grid-template-columns: 1fr; }
+    .tu-filter { max-width: none; }
+  }
+
+
+  /* Responsive safety across desktop, tablet, mobile, and A4 print */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  .app, .today-updates-wrap { width: 100%; max-width: 1320px; }
+  .preview-wrapper { width: 100%; max-width: 100%; overflow-x: auto; }
+  .tu-table-wrap { -webkit-overflow-scrolling: touch; }
+  @media (max-width: 768px) {
+    .tu-btn-upd { width: 100%; text-align: center; }
+    .tu-controls { width: 100%; justify-content: space-between; }
+  }
+
+
+  #todayUpdatesSection.today-updates-wrap {
+    display: block !important;
+    position: relative !important;
+    z-index: 1 !important;
+    width: 100% !important;
+    max-width: 1320px !important;
+    margin: 20px auto 40px !important;
+    padding: 0 22px !important;
+    clear: both !important;
+  }
+
   @media print {
   @page {
     size: A4 portrait;
@@ -206,6 +268,8 @@
   .topbar,
   .panel,
   .preview-header,
+  #todayUpdatesSection,
+  .today-updates-wrap,
   .app-footer,
   .sdc-modal-backdrop,
   .full-loader-backdrop {
@@ -263,9 +327,88 @@
     white-space: nowrap;
   }
 }
+
+  .dup-modal-backdrop {
+    position: fixed; inset: 0; z-index: 10000;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(7, 66, 69, 0.52); backdrop-filter: blur(2px); padding: 16px;
+  }
+  .dup-modal-backdrop.is-active { display: flex; }
+  .dup-modal-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 440px; width: 100%; padding: 20px 22px;
+    box-shadow: 0 18px 44px rgba(7, 66, 69, 0.25);
+  }
+  .dup-modal-title { font-size: 16px; font-weight: 800; color: var(--teal-dark); margin-bottom: 8px; }
+  .dup-modal-body { font-size: 13px; color: var(--text); line-height: 1.5; margin-bottom: 16px; }
+  .dup-modal-meta {
+    background: var(--teal-soft); border: 1px solid #c5dbdc; border-radius: 8px;
+    padding: 9px 12px; font-size: 12px; color: var(--teal-dark); margin-bottom: 16px;
+  }
+  .dup-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  .btn-cancel-dup {
+    border: 1px solid var(--border); background: #eef4f4; color: var(--text);
+    border-radius: 8px; padding: 9px 16px; font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  .btn-new-entry-dup {
+    border: 1px solid var(--teal); background: var(--teal-soft); color: var(--teal-dark);
+    border-radius: 8px; padding: 9px 16px; font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  .btn-override-dup {
+    border: 0; background: var(--warn); color: #fff;
+    border-radius: 8px; padding: 9px 16px; font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+
+
+  /* User-centered redesign: sticky workspace bar, clean view switcher, sticky A4 preview */
+  .ux-shell { max-width: 1360px; margin: 14px auto 36px; padding: 0 20px; }
+  .ux-topbar {
+    position: sticky; top: 8px; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: rgba(255,255,255,0.95); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 18px; margin-bottom: 14px;
+    box-shadow: 0 8px 24px rgba(7,66,69,0.08);
+  }
+  .ux-brand-title { font-size: 16px; font-weight: 800; color: var(--teal-dark); }
+  .ux-brand-sub { font-size: 12px; color: var(--muted); }
+  .ux-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
+  .ux-tab {
+    flex: 1 1 180px; border: 1px solid var(--border); background: var(--teal-soft); color: var(--teal-dark);
+    border-radius: 999px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .ux-tab.is-active, .ux-tab:hover { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .ux-jump {
+    text-decoration: none; border: 1px solid #c5dbdc; background: #fff; color: var(--teal-dark);
+    border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 700;
+  }
+  .ux-grid-note {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: #e9f5f5; border: 1px solid #c6dde0; color: var(--teal-dark);
+    border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; font-weight: 600;
+  }
+  .app { margin: 0 0 22px !important; padding: 0 !important; max-width: 100% !important; grid-template-columns: minmax(340px, 430px) minmax(0, 1fr) !important; }
+  .panel, .preview-card { border-radius: 14px !important; }
+  .preview-card { position: sticky; top: 76px; }
+  .today-updates-wrap, #todayUpdatesSection.today-updates-wrap { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+  @media (max-width: 1040px) { .app { grid-template-columns: 1fr !important; } .preview-card { position: static; } }
+  @media (max-width: 640px) {
+    .ux-shell { padding: 0 12px; }
+    .ux-nav { width: 100%; }
+    .ux-tab, .ux-jump { flex: 1 1 auto; text-align: center; }
+  }
+  @media print { .ux-topbar, .ux-grid-note { display: none !important; } .ux-shell { margin: 0 !important; padding: 0 !important; max-width: none !important; } }
+
 </style>
 </head>
 <body>
+<div id="lookupLoader" class="sdc-global-blocker" role="status" aria-live="polite" aria-hidden="true">
+  <div class="sdc-global-blocker-card">
+    <span class="sdc-global-spinner" aria-hidden="true"></span>
+    <span id="lookupLoaderText">Loading...</span>
+  </div>
+</div>
+
 <div id="fullScreenLoader" class="full-loader-backdrop" role="status" aria-live="polite" aria-hidden="true">
   <div class="full-loader-card">
     <div class="full-loader-spinner" aria-hidden="true"></div>
@@ -274,10 +417,33 @@
   </div>
 </div>
 
+
+<div id="dupConfirmModal" class="dup-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dupModalTitle" aria-hidden="true">
+  <div class="dup-modal-card">
+    <div id="dupModalTitle" class="dup-modal-title">Duplicate Entry Detected</div>
+    <div id="dupModalBody" class="dup-modal-body">
+      A record with the same patient name already exists in <strong>Patient Database</strong> for today's date.
+    </div>
+    <div id="dupModalMeta" class="dup-modal-meta"></div>
+    <div class="dup-modal-actions">
+      <button type="button" id="dupCancelBtn" class="btn-cancel-dup">Cancel</button>
+      <button type="button" id="dupNewEntryBtn" class="btn-new-entry-dup">New Entry</button>
+      <button type="button" id="dupOverrideBtn" class="btn-override-dup">Override</button>
+    </div>
+  </div>
+</div>
+
 <div id="clinicHeaderMount" data-print-label="Print A4"></div>
 <script src="./clinic-config.js"></script>
 <script src="./clinic-header.js"></script>
 <script src="./clinic-profile.js"></script>
+<div class="ux-shell">
+  <header class="ux-topbar" aria-label="Workspace Switcher">
+    <nav class="ux-nav" role="tablist" aria-label="Workspace Tabs">
+      <button type="button" class="ux-tab is-active" role="tab" aria-selected="true" data-ux-view="entry">Patient Entry</button>
+      <button type="button" class="ux-tab" role="tab" aria-selected="false" data-ux-view="updates">Patient List</button>
+    </nav>
+  </header>
 <main class="app">
   <section class="panel">
     <div class="panel-header">
@@ -349,6 +515,75 @@
     </div>
   </div>
 </main>
+
+<section class="today-updates-wrap" id="todayUpdatesSection" aria-label="Today's Patient Updates">
+  <div class="today-updates-card">
+    <div class="tu-head">
+      <div>
+        <h2 class="tu-title">Today's Patient Updates</h2>
+        <p class="hint">Staff &amp; admin quick list for today's <strong>Patient Database</strong> entries — click <strong>Update</strong> to edit <strong>Mobile Number</strong> and <strong>Treatment Done</strong> by RX ID.</p>
+      </div>
+      <div class="tu-controls">
+        <span id="tuDateBadge" class="tu-badge">Today</span>
+        <button type="button" id="tuRefreshBtn" class="btn btn-primary" style="min-height:36px;padding:7px 14px;font-size:12.5px;">Refresh List</button>
+      </div>
+    </div>
+
+    <div class="tu-stats">
+      <div class="tu-stat"><span class="tu-stat-lbl">Total Today</span><span id="tuStatTotal" class="tu-stat-val">0</span></div>
+      <div class="tu-stat"><span class="tu-stat-lbl">Treatment Logged</span><span id="tuStatLogged" class="tu-stat-val">0</span></div>
+      <div class="tu-stat"><span class="tu-stat-lbl">Pending Update</span><span id="tuStatPending" class="tu-stat-val">0</span></div>
+    </div>
+
+    <div class="tu-filter-row">
+      <input type="text" id="tuFilterInput" class="tu-filter" placeholder="Filter today's list by RX ID, name, or mobile..." autocomplete="off" />
+      <span id="tuCountHint" class="hint"></span>
+    </div>
+
+    <div class="tu-table-wrap">
+      <table class="tu-table">
+        <thead>
+          <tr>
+            <th>RX ID</th>
+            <th>Patient Name</th>
+            <th>Mobile</th>
+            <th>Doctor</th>
+            <th>Treatment Done</th>
+            <th style="width:105px;">Action</th>
+          </tr>
+        </thead>
+        <tbody id="tuTableBody">
+          <tr><td colspan="6" class="tu-empty">Loading today's records...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="tuListStatus" class="tu-status" style="color:var(--teal);"></div>
+
+    <div id="tuEditor" class="tu-editor" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <strong style="font-size:14.5px;color:var(--teal-dark);">Update Patient Record</strong>
+        <span id="tuEditingBadge" class="tu-badge">Editing</span>
+      </div>
+      <div class="tu-meta-grid">
+        <div><label for="tuRxId">RX ID</label><input type="text" id="tuRxId" readonly /></div>
+        <div><label for="tuName">Patient Name</label><input type="text" id="tuName" readonly /></div>
+        <div><label for="tuDoctor">Doctor</label><input type="text" id="tuDoctor" readonly /></div>
+        <div><label for="tuTime">Recorded</label><input type="text" id="tuTime" readonly /></div>
+      </div>
+      <div class="tu-form-grid">
+        <div><label for="tuMobile">Mobile Number (10 digits)</label><input type="tel" id="tuMobile" maxlength="10" inputmode="numeric" placeholder="9876543210" /></div>
+        <div><label for="tuTreatment">Treatment Done</label><textarea id="tuTreatment" class="tu-textarea" placeholder="e.g. RCT 36, Composite 11, Scaling..."></textarea></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+        <button type="button" id="tuSaveBtn" class="btn btn-save" style="display:inline-flex;min-height:38px;">Save Changes</button>
+        <button type="button" id="tuCancelBtn" class="btn btn-secondary" style="min-height:38px;">Cancel</button>
+      </div>
+      <div id="tuSaveStatus" class="tu-status"></div>
+    </div>
+  </div>
+</section>
+</div>
+
 <script>
   const searchQuery = document.getElementById('searchQuery'), searchBtn = document.getElementById('searchBtn'), searchStatus = document.getElementById('searchStatus'), matchList = document.getElementById('matchList'), continueNewBtn = document.getElementById('continueNewBtn'), modeBanner = document.getElementById('modeBanner'), modeBannerText = document.getElementById('modeBannerText'), modeBannerRx = document.getElementById('modeBannerRx'), patientFormFields = document.getElementById('patientFormFields'), rxIdInput = document.getElementById('rxIdInput'), inputDate = document.getElementById('inputDate'), inputName = document.getElementById('inputName'), inputAge = document.getElementById('inputAge'), inputGender = document.getElementById('inputGender'), inputMobile = document.getElementById('inputMobile'), inputDoctor = document.getElementById('doctorName'), previewRxId = document.getElementById('previewRxId'), previewDate = document.getElementById('previewDate'), previewName = document.getElementById('previewName'), previewAgeGender = document.getElementById('previewAgeGender'), previewWrapper = document.getElementById('previewWrapper'), a4Page = document.getElementById('a4Page'), statusText = document.getElementById('statusText'), printBtn = document.getElementById('printBtn'), clearBtn = document.getElementById('clearBtn'), saveBtn = document.getElementById('saveBtn');
   const fullScreenLoader = document.getElementById('fullScreenLoader'), fullLoaderText = document.getElementById('fullLoaderText'), fullLoaderSub = document.getElementById('fullLoaderSub');
@@ -368,14 +603,35 @@
       }, autoClearMs);
     }
   }
-
+	
+  let loaderRefCount = 0;
   function setFullScreenLoading(show, title = 'Saving prescription...', sub = 'Please wait, do not close this window.') {
     if (!fullScreenLoader) return;
-    fullLoaderText.textContent = title;
-    fullLoaderSub.textContent = sub;
-    fullScreenLoader.classList.toggle('is-active', Boolean(show));
-    fullScreenLoader.setAttribute('aria-hidden', show ? 'false' : 'true');
+    if (show) {
+      loaderRefCount += 1;
+      fullLoaderText.textContent = title;
+      fullLoaderSub.textContent = sub;
+      fullScreenLoader.classList.add('is-active');
+      fullScreenLoader.setAttribute('aria-hidden', 'false');
+    } else {
+      loaderRefCount = Math.max(0, loaderRefCount - 1);
+      if (loaderRefCount === 0) {
+        fullScreenLoader.classList.remove('is-active');
+        fullScreenLoader.setAttribute('aria-hidden', 'true');
+      }
+    }
   }
+  function forceHideFullScreenLoading() {
+    loaderRefCount = 0;
+    if (!fullScreenLoader) return;
+    fullScreenLoader.classList.remove('is-active');
+    fullScreenLoader.setAttribute('aria-hidden', 'true');
+  }
+  window.SDC_FULL_LOADER = {
+    show: (title, sub) => setFullScreenLoading(true, title, sub),
+    hide: () => setFullScreenLoading(false),
+    forceHide: forceHideFullScreenLoading
+  };
 
   function scaleA4Preview() {
     const w = previewWrapper.clientWidth;
@@ -517,6 +773,10 @@
       setStatusMessage('', 'var(--teal)', 0);
     }
     scaleA4Preview();
+  window.addEventListener('load', scaleA4Preview);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(scaleA4Preview).catch(() => {});
+  }
     clearFieldErrors();
   }
 
@@ -535,6 +795,7 @@
       return;
     }
     setButtonLoading(searchBtn, true, 'Finding...');
+    setFullScreenLoading(true, 'Searching patients...', `Query: ${q}`);
     searchStatus.style.color = 'var(--teal)';
     searchStatus.innerHTML = `<span class="btn-spinner" style="border-color:rgba(11,93,97,0.25);border-top-color:var(--teal);vertical-align:-2px;margin-right:6px;"></span>Finding matching patient records...`;
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 16)));
@@ -573,7 +834,7 @@
       searchStatus.textContent = '';
     } catch (e) {
       searchStatus.textContent = 'Search failed: ' + (e.message || 'error');
-    } finally { setButtonLoading(searchBtn, false); }
+    } finally { setFullScreenLoading(false); setButtonLoading(searchBtn, false); }
   }
 
   searchBtn.addEventListener('click', searchExistingPatients);
@@ -593,12 +854,6 @@
     });
     matchList.style.display = 'none';
     searchStatus.textContent = 'New patient mode active — existing field values retained.';
-  });
-  inputDate.addEventListener('input', syncPreviewFromInputs);
-  inputDate.addEventListener('click', () => {
-    if (typeof inputDate.showPicker === 'function') {
-      try { inputDate.showPicker(); } catch (_) {}
-    }
   });
   inputName.addEventListener('input', () => { inputName.value = inputName.value.toUpperCase(); syncPreviewFromInputs(); });
   inputAge.addEventListener('input', syncPreviewFromInputs);
@@ -690,6 +945,103 @@
     });
   });
 
+
+  const dupConfirmModal = document.getElementById('dupConfirmModal');
+  const dupModalMeta = document.getElementById('dupModalMeta');
+  const dupCancelBtn = document.getElementById('dupCancelBtn');
+  const dupNewEntryBtn = document.getElementById('dupNewEntryBtn');
+  const dupOverrideBtn = document.getElementById('dupOverrideBtn');
+
+  function promptOverrideOrNewEntry_(title, metaHtml) {
+    return new Promise((resolve) => {
+      if (!dupConfirmModal || !dupCancelBtn || !dupNewEntryBtn || !dupOverrideBtn) {
+        resolve(confirm(`${title}\n\nClick OK to Override existing entry, or Cancel to reset.`) ? 'OVERRIDE' : 'CANCEL');
+        return;
+      }
+      document.getElementById('dupModalTitle').textContent = title;
+      dupModalMeta.innerHTML = metaHtml;
+      dupConfirmModal.classList.add('is-active');
+      dupConfirmModal.setAttribute('aria-hidden', 'false');
+
+      const cleanup = (choice) => {
+        dupConfirmModal.classList.remove('is-active');
+        dupConfirmModal.setAttribute('aria-hidden', 'true');
+        dupCancelBtn.removeEventListener('click', onCancel);
+        dupNewEntryBtn.removeEventListener('click', onNewEntry);
+        dupOverrideBtn.removeEventListener('click', onOverride);
+        dupConfirmModal.removeEventListener('click', onBackdrop);
+        document.removeEventListener('keydown', onKey);
+        resolve(choice);
+      };
+      const onCancel = () => cleanup('CANCEL');
+      const onNewEntry = () => cleanup('NEW_ENTRY');
+      const onOverride = () => cleanup('OVERRIDE');
+      const onBackdrop = (e) => { if (e.target === dupConfirmModal) cleanup('CANCEL'); };
+      const onKey = (e) => { if (e.key === 'Escape') cleanup('CANCEL'); };
+
+      dupCancelBtn.addEventListener('click', onCancel);
+      dupNewEntryBtn.addEventListener('click', onNewEntry);
+      dupOverrideBtn.addEventListener('click', onOverride);
+      dupConfirmModal.addEventListener('click', onBackdrop);
+      document.addEventListener('keydown', onKey);
+      dupCancelBtn.focus();
+    });
+  }
+
+  function extractIsoDateFromRecord_(rec) {
+    const raw = String(rec?.Timestamp ?? rec?.timestamp ?? rec?.visitDate ?? rec?.[0] ?? '').trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+    const months = {
+      jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+      jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12'
+    };
+    const m = raw.match(/^(\d{1,2})\/([A-Za-z]{3})\/(\d{2,4})/);
+    if (!m) return '';
+    const dd = m[1].padStart(2, '0');
+    const mm = months[m[2].toLowerCase()];
+    const yy = m[3].length === 2 ? '20' + m[3] : m[3];
+    return mm ? `${yy}-${mm}-${dd}` : '';
+  }
+
+  async function findSamePatientInDatabaseOnDate_(endpoint, token, patientName, isoDate) {
+    const targetName = String(patientName || '').trim().toUpperCase();
+    const targetDate = String(isoDate || '').trim();
+    if (!endpoint || !token || !targetName || !targetDate) return null;
+
+    const lookupAction = (window.SDC_CONFIG?.LOOKUP_ACTION || 'getPrescriptions');
+    const params = new URLSearchParams({
+      action: 'checkSameDayPatient',
+      name: targetName,
+      date: targetDate,
+      source: 'Patient Database',
+      authToken: token
+    });
+    setFullScreenLoading(true, 'Checking existing records...', `Verifying ${targetName} for ${targetDate}`);
+    let res;
+    try {
+      res = await fetch(`${endpoint}?${params.toString()}`);
+    } finally {
+      setFullScreenLoading(false);
+    }
+    if (!res.ok) return null;
+    const data = JSON.parse(await res.text());
+	if (data?.exists && data.record) {
+		return {
+		  Prescription_ID: data.record.prescriptionId || '',
+		  Timestamp: data.record.timestamp || targetDate,
+		  Patient_Name: targetName,
+		  _source: 'Patient Database'
+		};
+	  }
+    const rows = Array.isArray(data?.records) ? data.records : (Array.isArray(data?.data) ? data.data : []);
+    return rows.find((r) => {
+      const src = String(r?._source ?? r?.source ?? 'Patient Database').trim();
+      const name = String(r?.Patient_Name ?? r?.patientName ?? r?.[2] ?? '').trim().toUpperCase();
+      const recDate = extractIsoDateFromRecord_(r);
+      return src === 'Patient Database' && name === targetName && recDate === targetDate;
+    }) || null;
+  }
+
   async function saveEntry(shouldPrint) {
     if (isSubmitting) return;
     if (!patientSelected) {
@@ -729,27 +1081,135 @@
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 16)));
 
     try {
+      const dedup = window.SDC_DEDUP;
+      const visitDate = inputDate.value.trim();
+      const todayIso = getLocalIsoDate_();
+      const patientNameClean = inputName.value.trim().toUpperCase();
+      const mobileClean = inputMobile.value.replace(/\D/g, '').slice(0, 10);
+      const dedupKey = dedup
+        ? dedup.buildKey('Patient Database', [patientNameClean, visitDate])
+        : '';
+      let saveMode = 'INSERT';
+      let existingDbRow = null;
+      let effectiveRx = rx;
+
+      if (dedup && dedupKey) {
+        const existing = dedup.check(dedupKey);
+        if (existing.status === 'IN_FLIGHT') {
+          setStatusMessage('A save for this patient is already in progress.', 'var(--warn)', 4500);
+          return;
+        }
+      }
+
+      // Check Patient Database for same patient name on the current date
+      if (visitDate === todayIso) {
+        try {
+          existingDbRow = await findSamePatientInDatabaseOnDate_(
+            window.SDC_HEADER.getEndpoint(),
+            session.token,
+            patientNameClean,
+            visitDate
+          );
+          if (existingDbRow) {
+            const existingRx = String(existingDbRow.Prescription_ID ?? existingDbRow.prescriptionId ?? existingDbRow[1] ?? 'N/A');
+            const existingTs = String(existingDbRow.Timestamp ?? existingDbRow.timestamp ?? existingDbRow[0] ?? visitDate);
+            const choice = await promptOverrideOrNewEntry_(
+              'Same Patient Already in Patient Database Today',
+              `<strong>Patient:</strong> ${patientNameClean}<br><strong>Date:</strong> ${visitDate} (Today)<br><strong>Existing RX ID:</strong> ${existingRx}<br><strong>Recorded:</strong> ${existingTs}`
+            );
+            if (choice === 'CANCEL') {
+              if (dedup && dedupKey) dedup.release(dedupKey);
+              resetFormAfterPrint(true, 'Entry cancelled & form reset.');
+              return;
+            }
+            if (choice === 'OVERRIDE') {
+              saveMode = 'OVERRIDE';
+              effectiveRx = (existingRx && existingRx !== 'N/A') ? existingRx : rx;
+              setRxIdDisplay(effectiveRx);
+            } else {
+              saveMode = 'NEW_ENTRY';
+              effectiveRx = generateRxId();
+              setRxIdDisplay(effectiveRx);
+            }
+            if (dedup && dedupKey) dedup.release(dedupKey);
+          }
+        } catch (_) {
+          // If lookup check fails transiently, fall back to local dedup guard below
+        }
+      }
+
+      if (dedup && dedupKey && saveMode === 'INSERT') {
+        const existing = dedup.check(dedupKey);
+        if (existing.status === 'DUPLICATE') {
+          const choice = await promptOverrideOrNewEntry_(
+            'Duplicate Patient Entry Today',
+            `<strong>Patient:</strong> ${patientNameClean}<br><strong>Date:</strong> ${visitDate}<br><strong>RX ID:</strong> ${rx}`
+          );
+          if (choice === 'CANCEL') {
+            dedup.release(dedupKey);
+            resetFormAfterPrint(true, 'Duplicate entry cancelled & form reset.');
+            return;
+          }
+          if (choice === 'OVERRIDE') {
+            saveMode = 'OVERRIDE';
+          } else {
+            saveMode = 'NEW_ENTRY';
+            effectiveRx = generateRxId();
+            setRxIdDisplay(effectiveRx);
+          }
+          dedup.release(dedupKey);
+        }
+        const claimed = dedup.claim(dedupKey, 300000, { rx: effectiveRx, patientName: patientNameClean, visitDate, saveMode });
+        if (!claimed.ok) {
+          setStatusMessage('Duplicate submission blocked.', 'var(--warn)', 4000);
+          return;
+        }
+      } else if (dedup && dedupKey) {
+        dedup.claim(dedupKey, 300000, { rx: effectiveRx, patientName: patientNameClean, visitDate, saveMode });
+      }
+
       const payload = {
-        action: 'savePrescription',
+        action: saveMode === 'OVERRIDE' ? 'overridePrescription' : 'savePrescription',
+        saveMode,
+        overrideExisting: saveMode === 'OVERRIDE',
+        existingPrescriptionId: existingDbRow
+          ? String(existingDbRow.Prescription_ID ?? existingDbRow.prescriptionId ?? existingDbRow[1] ?? '')
+          : '',
+        existingTimestamp: existingDbRow
+          ? String(existingDbRow.Timestamp ?? existingDbRow.timestamp ?? existingDbRow[0] ?? '')
+          : '',
         authToken: session.token,
         target: 'Patient Database',
-        prescriptionId: rx,
+        prescriptionId: effectiveRx,
         patientName: inputName.value.trim(),
         ageGender: `${inputAge.value.trim()} / ${inputGender.value.trim()}`,
         mobileNumber: inputMobile.value.trim(),
         doctorName: inputDoctor.value,
-        patientType: currentMode,
-        visitType: currentVisitType,
+        patientType: saveMode === 'NEW_ENTRY' ? 'NEW' : currentMode,
+        visitType: saveMode === 'NEW_ENTRY' ? 'NEW' : currentVisitType,
+        visitDate,
+        idempotencyKey: `${dedupKey || effectiveRx}_${saveMode}_${Date.now()}`,
+        preventDuplicate: saveMode === 'INSERT',
       };
-      const res = await fetch(window.SDC_HEADER.getEndpoint(), {
-        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload),
-      });
-      const rawText = await res.text();
-      if (!res.ok) {
-        throw new Error(`Save failed (${res.status}): ${rawText.slice(0, 120)}`);
+      let res, rawText, data;
+      try {
+        res = await fetch(window.SDC_HEADER.getEndpoint(), {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload),
+        });
+        rawText = await res.text();
+        if (!res.ok) {
+          throw new Error(`Save failed (${res.status}): ${rawText.slice(0, 120)}`);
+        }
+        data = JSON.parse(rawText);
+        if (dedup && dedup.isDuplicateResponse(data) && saveMode !== 'OVERRIDE') {
+          throw new Error(data?.message || 'Duplicate prescription entry blocked by server.');
+        }
+        if (!data || data.result !== 'success') throw new Error(data?.message || 'Save failed');
+        if (dedup && dedupKey) dedup.commit(dedupKey, 300000, { rx, committed: true });
+      } catch (reqErr) {
+        if (dedup && dedupKey) dedup.release(dedupKey);
+        throw reqErr;
       }
-      const data = JSON.parse(rawText);
-      if (!data || data.result !== 'success') throw new Error(data?.message || 'Save failed');
 
       const digits = inputMobile.value.replace(/\D/g, '');
       const showWa = currentMode === 'NEW' && document.getElementById('sendWelcomeWa')?.checked && digits.length === 10;
@@ -784,7 +1244,7 @@
       setFullScreenLoading(false);
       setStatusMessage(e.message || 'Save failed.', 'var(--danger)', 7000);
     } finally {
-      setFullScreenLoading(false);
+      forceHideFullScreenLoading();
       if (activePrintBtn) setButtonLoading(activePrintBtn, false);
       if (quickPrintBtn && shouldPrint) setButtonLoading(quickPrintBtn, false);
       if (activeSaveBtn) setButtonLoading(activeSaveBtn, false);
@@ -801,6 +1261,301 @@
   const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
   inputDate.value = today; previewDate.textContent = `${String(now.getDate()).padStart(2,'0')} ${String(now.getMonth()+1).padStart(2,'0')}   ${String(now.getFullYear()).slice(-2)}`;
   scaleA4Preview();
+
+  // Modular Today's Patient Updates controller (RX ID lookup + update for staff & admin)
+  (function initTodayUpdatesModule() {
+    const badge = document.getElementById('tuDateBadge');
+    const refreshBtn = document.getElementById('tuRefreshBtn');
+    const filterInput = document.getElementById('tuFilterInput');
+    const countHint = document.getElementById('tuCountHint');
+    const tbody = document.getElementById('tuTableBody');
+    const listStatus = document.getElementById('tuListStatus');
+    const statTotal = document.getElementById('tuStatTotal');
+    const statLogged = document.getElementById('tuStatLogged');
+    const statPending = document.getElementById('tuStatPending');
+    const editor = document.getElementById('tuEditor');
+    const editingBadge = document.getElementById('tuEditingBadge');
+    const rxEl = document.getElementById('tuRxId');
+    const nameEl = document.getElementById('tuName');
+    const docEl = document.getElementById('tuDoctor');
+    const timeEl = document.getElementById('tuTime');
+    const mobileEl = document.getElementById('tuMobile');
+    const txEl = document.getElementById('tuTreatment');
+    const saveEl = document.getElementById('tuSaveBtn');
+    const cancelEl = document.getElementById('tuCancelBtn');
+    const saveStatus = document.getElementById('tuSaveStatus');
+    if (!tbody || !refreshBtn) return;
+
+    let records = [];
+    let activeRx = '';
+
+    function esc(v) {
+      return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    function normalize(r) {
+      return {
+        rxId: String(r.prescriptionId || r.Prescription_ID || r.rxId || r[1] || '').trim().toUpperCase(),
+        patientName: String(r.patientName || r.Patient_Name || r[2] || '').trim().toUpperCase(),
+        mobileNumber: String(r.mobileNumber || r.Mobile_Number || r.mobile || '').replace(/\D/g, '').slice(-10),
+        doctorName: String(r.doctorName || r.Doctor_Name || r.doctor || '').trim(),
+        treatmentDone: String(r.treatmentDone || r.Treatment_Done || r['Treatment Done'] || '').trim(),
+        timestamp: String(r.timestamp || r.Timestamp || r[0] || '').trim()
+      };
+    }
+
+    function updateStats() {
+      const total = records.length;
+      const logged = records.filter(r => Boolean(r.treatmentDone)).length;
+      statTotal.textContent = String(total);
+      statLogged.textContent = String(logged);
+      statPending.textContent = String(Math.max(0, total - logged));
+    }
+
+    function openEditor(rec) {
+      activeRx = rec.rxId;
+      editingBadge.textContent = rec.rxId || 'Editing';
+      rxEl.value = rec.rxId;
+      nameEl.value = rec.patientName;
+      docEl.value = rec.doctorName;
+      timeEl.value = rec.timestamp;
+      mobileEl.value = rec.mobileNumber;
+      txEl.value = rec.treatmentDone;
+      saveStatus.textContent = '';
+      editor.style.display = 'block';
+      renderRows();
+      mobileEl.focus();
+      editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderRows() {
+      const q = (filterInput.value || '').trim().toUpperCase();
+      const rows = records.filter(r => !q || r.rxId.includes(q) || r.patientName.includes(q) || r.mobileNumber.includes(q));
+      countHint.textContent = `${rows.length} of ${records.length} shown`;
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="tu-empty">No patient records found for today.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = '';
+      rows.forEach(rec => {
+        const tr = document.createElement('tr');
+        if (activeRx && rec.rxId === activeRx) tr.classList.add('is-selected');
+        const hasTx = Boolean(rec.treatmentDone);
+        tr.innerHTML = `
+          <td class="tu-mono">${esc(rec.rxId || '-')}</td>
+          <td><strong>${esc(rec.patientName || '-')}</strong></td>
+          <td class="tu-mono">${esc(rec.mobileNumber || '-')}</td>
+          <td>${esc(rec.doctorName || '-')}</td>
+          <td class="tu-tx ${hasTx ? 'has-text' : ''}" title="${esc(rec.treatmentDone)}">${esc(rec.treatmentDone || 'Pending')}</td>
+          <td><button type="button" class="tu-btn-upd">Update</button></td>
+        `;
+        tr.querySelector('.tu-btn-upd').addEventListener('click', () => openEditor(rec));
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadToday() {
+      const todayIso = getLocalIsoDate_();
+      badge.textContent = `Today: ${todayIso}`;
+      const session = window.SDC_HEADER?.getSession?.();
+      if (!session?.token) {
+        tbody.innerHTML = '<tr><td colspan="6" class="tu-empty">Sign in to view today\'s records.</td></tr>';
+        return;
+      }
+      refreshBtn.disabled = true;
+      setFullScreenLoading(true, "Loading today's patients...", `Date: ${todayIso}`);
+      listStatus.style.color = 'var(--teal)';
+      listStatus.textContent = "Loading today's Patient Database records...";
+      try {
+        const endpoint = window.SDC_HEADER.getEndpoint();
+        const tryFetch = async (actionName) => {
+          const params = new URLSearchParams({ action: actionName, date: todayIso, source: 'Patient Database', authToken: session.token });
+          const res = await fetch(`${endpoint}?${params.toString()}`);
+          const text = await res.text();
+          try { return JSON.parse(text); } catch (_) { return null; }
+        };
+        const extractRows = (d) => {
+          if (!d) return [];
+          if (Array.isArray(d.records)) return d.records;
+          if (Array.isArray(d.rows)) return d.rows;
+          if (Array.isArray(d.data)) return d.data;
+          if (Array.isArray(d.matches)) return d.matches;
+          return [];
+        };
+
+        const ddmmyyyy = todayIso.split('-').reverse().join('/');
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const [yy, mm, dd] = todayIso.split('-');
+        const ddMmmYy = `${dd}/${months[Number(mm)-1] || mm}/${yy.slice(-2)}`;
+
+        const matchesToday = (r) => {
+          const candidates = [
+            r?.visitDate, r?.Visit_Date, r?.date, r?.Date,
+            r?.timestamp, r?.Timestamp, r?.[0]
+          ].map(v => String(v || '').trim());
+          return candidates.some(s =>
+            s.startsWith(todayIso) ||
+            s.includes(ddmmyyyy) ||
+            s.toLowerCase().includes(ddMmmYy.toLowerCase())
+          );
+        };
+
+        let data = await tryFetch('getTodayPatients');
+        let raw = extractRows(data);
+
+        if (!raw.length) {
+          const fallbackActions = [
+            window.SDC_CONFIG?.LOOKUP_ACTION,
+            'getPrescriptions',
+            'getPatients',
+            'searchPatients'
+          ].filter(Boolean);
+
+          for (const act of [...new Set(fallbackActions)]) {
+            const fb = await tryFetch(act);
+            const fbRows = extractRows(fb);
+            if (fbRows.length) {
+              const filtered = fbRows.filter(matchesToday);
+              raw = filtered.length ? filtered : (act === 'searchPatients' ? fbRows : []);
+              if (raw.length) {
+                data = { result: 'success', _via: act };
+                break;
+              }
+            }
+          }
+        }
+
+        records = raw.map(normalize).filter(r => r.rxId || r.patientName);
+        updateStats();
+        renderRows();
+        listStatus.style.color = records.length ? 'var(--success)' : 'var(--muted)';
+        listStatus.textContent = records.length
+          ? `Loaded ${records.length} record(s) for ${todayIso}${data?._via ? ` (via ${data._via})` : ''}.`
+          : `No records returned for ${todayIso} (backend returned empty for getTodayPatients & lookup fallbacks).`;
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="6" class="tu-empty">Unable to load today\'s records.</td></tr>';
+        listStatus.style.color = 'var(--danger)';
+        listStatus.textContent = 'Load failed: ' + (e.message || 'error');
+      } finally {
+        setFullScreenLoading(false);
+        refreshBtn.disabled = false;
+      }
+    }
+
+    let saveStatusTimer = null;
+    let listStatusTimer = null;
+
+    function setTransientText(el, timerRefSetter, timerRefGetter, text, color, ms = 2600) {
+      const prev = timerRefGetter();
+      if (prev) { clearTimeout(prev); timerRefSetter(null); }
+      if (!el) return;
+      el.style.color = color;
+      el.textContent = text;
+      if (ms > 0 && text) {
+        const id = setTimeout(() => {
+          el.textContent = '';
+          timerRefSetter(null);
+        }, ms);
+        timerRefSetter(id);
+      }
+    }
+
+    async function saveUpdate() {
+      const rx = rxEl.value.trim().toUpperCase();
+      const mobile = mobileEl.value.replace(/\D/g, '').slice(0, 10);
+      const treatmentDone = txEl.value.trim();
+      if (!rx) return;
+      if (mobile && mobile.length !== 10) {
+        setTransientText(saveStatus, v => saveStatusTimer = v, () => saveStatusTimer, 'Mobile number must be 10 digits.', 'var(--danger)', 4000);
+        return;
+      }
+      const session = window.SDC_HEADER?.getSession?.();
+      if (!session?.token) { window.SDC_HEADER?.requireAuth?.(); return; }
+      saveEl.disabled = true;
+      setTransientText(saveStatus, v => saveStatusTimer = v, () => saveStatusTimer, 'Saving updates...', 'var(--teal)', 0);
+      if (typeof setFullScreenLoading === 'function') {
+        setFullScreenLoading(true, 'Updating patient record...', `RX ID: ${rx}`);
+      }
+      try {
+        const res = await fetch(window.SDC_HEADER.getEndpoint(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'updatePatientByRxId', authToken: session.token, target: 'Patient Database', prescriptionId: rx, mobileNumber: mobile, treatmentDone })
+        });
+        const data = await res.json();
+        if (!res.ok || data?.result !== 'success') throw new Error(data?.message || 'Update failed.');
+
+        // Optimistically update local list immediately
+        records = records.map(r => r.rxId === rx ? Object.assign({}, r, { mobileNumber: mobile, treatmentDone }) : r);
+        updateStats();
+        renderRows();
+
+        // Close update editor & clear selection
+        activeRx = '';
+        saveStatus.textContent = '';
+        editor.style.display = 'none';
+
+        // Refresh list from backend so stats & rows stay accurate
+        await loadToday();
+
+        // Display transient success message and vanish after ~2.6s
+        setTransientText(
+          listStatus,
+          v => listStatusTimer = v,
+          () => listStatusTimer,
+          `Updated ${rx} successfully.`,
+          'var(--success)',
+          2600
+        );
+      } catch (e) {
+        setTransientText(saveStatus, v => saveStatusTimer = v, () => saveStatusTimer, e.message || 'Update failed.', 'var(--danger)', 5000);
+      } finally {
+        if (typeof setFullScreenLoading === 'function') setFullScreenLoading(false);
+        saveEl.disabled = false;
+      }
+    }
+
+    mobileEl?.addEventListener('input', () => { mobileEl.value = mobileEl.value.replace(/\D/g, '').slice(0, 10); });
+    filterInput?.addEventListener('input', renderRows);
+    refreshBtn.addEventListener('click', loadToday);
+    saveEl?.addEventListener('click', saveUpdate);
+    cancelEl?.addEventListener('click', () => { activeRx = ''; editor.style.display = 'none'; renderRows(); });
+
+    const sec = document.getElementById('todayUpdatesSection'); if (sec) sec.style.display = 'block';
+    window.SDC_REFRESH_TODAY_UPDATES = loadToday;
+    setTimeout(loadToday, 120);
+    window.addEventListener('storage', (ev) => {
+      if (ev.key && ev.key.toLowerCase().includes('session')) loadToday();
+    });
+  })();
+
+
+  (function initUxWorkspaceTabs() {
+    const tabs = Array.from(document.querySelectorAll('[data-ux-view]'));
+    const mainEl = document.querySelector('main.app');
+    const updatesEl = document.getElementById('todayUpdatesSection');
+    if (!tabs.length || !mainEl || !updatesEl) return;
+    function setView(view) {
+      const target = view === 'updates' ? 'updates' : 'entry';
+      tabs.forEach(t => {
+        const active = t.dataset.uxView === target;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      if (target === 'updates') {
+        mainEl.style.display = 'none';
+        updatesEl.style.setProperty('display', 'block', 'important');
+        if (typeof window.SDC_REFRESH_TODAY_UPDATES === 'function') window.SDC_REFRESH_TODAY_UPDATES();
+      } else {
+        mainEl.style.display = '';
+        updatesEl.style.setProperty('display', 'none', 'important');
+      }
+      if (typeof scaleA4Preview === 'function') scaleA4Preview();
+    }
+    tabs.forEach(t => t.addEventListener('click', () => setView(t.dataset.uxView)));
+    setView('entry');
+  })();
+
 </script>
 </body>
 </html>

@@ -974,6 +974,26 @@
     }
   }
 
+	let isPrinting = false;
+	let printLockTimer = null;
+
+	function triggerSinglePrint_() {
+	  if (isPrinting) return;
+	  isPrinting = true;
+	  clearTimeout(printLockTimer);
+
+	  const release = () => {
+		clearTimeout(printLockTimer);
+		isPrinting = false;
+	  };
+
+	  window.addEventListener('afterprint', release, { once: true });
+	  printLockTimer = setTimeout(release, 4000);
+
+	  syncPreviewFromInputs();
+	  window.print();
+	}
+
   let loaderRefCount = 0;
    function setFullScreenLoading(show, title = 'Saving prescription...', sub = 'Please wait, do not close this window.') {
     if (window.SDC_BLOCKER && typeof window.SDC_BLOCKER.block === 'function') {
@@ -1633,8 +1653,7 @@
         };
 
         window.addEventListener('afterprint', finishPrintReset, { once: true });
-        syncPreviewFromInputs();
-        window.print();
+        triggerSinglePrint_();
       } else {
         setFullScreenLoading(false);
         resetFormAfterPrint(true, `Saved (${rx}) & cleared for next patient.`);

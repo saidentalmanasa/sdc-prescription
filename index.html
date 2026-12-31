@@ -452,17 +452,7 @@
       welcomeTitle.textContent = savedName ? `Welcome, ${savedName}` : 'Welcome back';
     }
 
-    async function resolveEndpoint() {
-      const fallback = getEndpoint();
-      if (typeof window.SDC_LOAD_SHEET_SCRIPT_URL !== 'function') return fallback;
-      try {
-        const sheetUrl = await window.SDC_LOAD_SHEET_SCRIPT_URL();
-        if (sheetUrl && /^https:\/\//i.test(sheetUrl)) {
-          return sheetUrl.trim();
-        }
-      } catch (_) {}
-      return fallback;
-    }
+    
     function getEndpoint() {
       try {
         const u = (sessionStorage.getItem(SCRIPT_URL_KEY) || '').trim();
@@ -534,32 +524,52 @@
 
       setLoading(true);
       try {
-        const endpoint = await resolveEndpoint();
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'login', username, password }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data || data.result !== 'success' || !data.token) {
-          const fails = lock.fails + 1;
-          writeLock({ fails, until: fails >= 5 ? now + 60000 : 0 });
-          showErr((data && data.message) || 'Invalid username or password.');
-          return;
-        }
-        sessionStorage.removeItem(LOCK_KEY);
-        const resolvedUser = data.user || username;
-        const profileName = String(
-          data.profileName || data.displayName || data.fullName || getSavedProfileNameForUser(resolvedUser) || ''
-        ).trim();
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-          token: data.token,
-          user: resolvedUser,
-          profileName,
-          role: data.role || 'STAFF',
-          permissions: data.permissions || {},
-          expiresAt: Number(data.expiresAt) || (now + 8 * 60 * 60 * 1000),
-        }));
+        const endpoint = getEndpoint();
+       const data = await window.SDC_FETCH_JSON(endpoint, {
+		  method: 'POST',
+		  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+		  body: JSON.stringify({ action: 'login', username, password }),
+		}, 15000);
+
+		if (!data || data.result !== 'success' || !data.token) {
+		  const fails = lock.fails + 1;
+		  writeLock({ fails, until: fails >= 5 ? now + 60000 : 0 });
+		  showErr((data && data.message) || 'Invalid username or password.');
+		  return;
+		}
+
+		sessionStorage.removeItem(LOCK_KEY);
+		const rawTimeoutMin = Number(
+		  data.sessionTimeoutMinutes ??
+		  (window.SDC_CONFIG && window.SDC_CONFIG.DEFAULT_SESSION_TIMEOUT_MIN) ??
+		  30
+		);
+		const timeoutMin = (Number.isFinite(rawTimeoutMin) && rawTimeoutMin > 0)
+		  ? rawTimeoutMin
+		  : 30;
+		const timeoutMs = Math.round(timeoutMin * 60 * 1000);
+		const serverExpiresAt = Number(data.expiresAt);
+		const expiresAt = (Number.isFinite(serverExpiresAt) && serverExpiresAt > now)
+		  ? Math.min(serverExpiresAt, now + timeoutMs)
+		  : (now + timeoutMs);
+
+		const resolvedUser = data.user || username;
+		const profileName = String(
+		  data.profileName || data.displayName || data.fullName || getSavedProfileNameForUser(resolvedUser) || ''
+		).trim();
+
+		sessionStorage.setItem('sdc_session_timeout_min', String(timeoutMin));
+		sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+		  token: data.token,
+		  user: resolvedUser,
+		  username: resolvedUser,
+		  profileName,
+		  role: data.role || 'STAFF',
+		  permissions: data.permissions || {},
+		  timeoutMs,
+		  lastActivityAt: now,
+		  expiresAt,
+		}));
         const next = new URLSearchParams(window.location.search).get('next') || 'prescription.html';
         const safeNext = /^(prescription|receipt|patient-lookup)\.html$/i.test(next) ? next : 'prescription.html';
 

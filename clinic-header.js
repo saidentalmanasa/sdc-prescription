@@ -3,6 +3,9 @@
   const SCRIPT_URL_KEY = 'sdc_script_url';
   const LOOKUP_ACTION_KEY = 'sdc_lookup_action';
   const AUTH_SESSION_KEY = 'sdc_auth_session';
+  let cachedUsers = [];
+	let cachedUsersAt = 0;
+	const USERS_CACHE_TTL_MS = 2 * 60 * 1000;
 
   function normalizeUser(val) {
     return String(val || '').trim().toLowerCase();
@@ -123,12 +126,68 @@
     return s;
   }
 
-  function logout() {
-    try { sessionStorage.removeItem(AUTH_SESSION_KEY); } catch (_) {}
-    window.dispatchEvent(new Event('sdc:auth-changed'));
-    window.location.replace('./index.html');
-  }
+  let sdcIdleTimer = null;
+	let sdcLastTouchMs = 0;
 
+	function clearSessionTimeoutWatcher_() {
+	  if (sdcIdleTimer) {
+		clearTimeout(sdcIdleTimer);
+		sdcIdleTimer = null;
+	  }
+	  sdcLastTouchMs = 0;
+	}
+	let sdcLoggingOut = false;
+	 
+	 
+	function logout() {
+		  if (sdcLoggingOut) return;
+		  sdcLoggingOut = true;
+
+		  const endpoint = getEndpoint();
+		  const prevSession = (() => {
+			try { return JSON.parse(sessionStorage.getItem(AUTH_SESSION_KEY) || 'null'); }
+			catch (_) { return null; }
+		  })();
+
+		  clearClientSessionData_();
+		  clearSessionTimeoutWatcher_();
+		  window.dispatchEvent(new Event('sdc:auth-changed'));
+
+		  // Optional: best-effort server token revocation (keepalive/beacon, non-blocking)
+		  if (prevSession?.token && /^https:\/\//i.test(endpoint) && navigator.sendBeacon) {
+			try {
+			  const blob = new Blob(
+				[JSON.stringify({ action: 'logout', authToken: prevSession.token })],
+				{ type: 'text/plain;charset=utf-8' }
+			  );
+			  navigator.sendBeacon(endpoint, blob);
+			} catch (_) {}
+		  }
+
+		  const loginUrl = new URL('./index.html', window.location.href).toString();
+		  try {
+			window.location.replace(loginUrl);
+		  } catch (_) {
+			window.location.href = loginUrl;
+		  }
+		  setTimeout(() => {
+			if (!isLoginPage_()) {
+			  window.location.href = loginUrl;
+			}
+		  }, 150);
+		}
+
+	function clearClientSessionData_() {
+	  try {
+		sessionStorage.removeItem(AUTH_SESSION_KEY);
+		sessionStorage.removeItem('sdc_session_timeout_min');
+		sessionStorage.removeItem('sdc_dedup_ledger_v1');
+		sessionStorage.removeItem('sdc_patient_flags_v1');
+		Object.keys(sessionStorage)
+		  .filter((k) => k.startsWith('sdc_user_profile_v1:'))
+		  .forEach((k) => sessionStorage.removeItem(k));
+	  } catch (_) {}
+	}
   function getActivePage() {
     const path = (window.location.pathname || '').toLowerCase();
     if (path.endsWith('receipt.html') || path.includes('receipt')) return 'receipt';
@@ -801,8 +860,6 @@
     return backdrop;
   }
 
-  let cachedUsers = [];
-
   function isActiveUser(user) {
     return String((user && user.status) || 'active').trim().toLowerCase() === 'active';
   }
@@ -1021,8 +1078,14 @@
   }
 
   async function refreshUsersList(preferredUsername, options = {}) {
-    const session = getSession();
-    if (!session) return;
+	  const session = getSession();
+	  if (!session) return;
+
+	  if (!options.force && cachedUsers.length && (Date.now() - cachedUsersAt) < USERS_CACHE_TTL_MS) {
+		renderUserSelectOptions(preferredUsername);
+		syncManageUserSelect(preferredUsername);
+		return;
+	  }
     const endpoint = getEndpoint();
     if (!/^https:\/\//i.test(endpoint)) {
       const errText = 'No Apps Script endpoint configured. Open Settings -> Endpoint.';
@@ -1049,7 +1112,9 @@
           showManageUsersMessage(errText, true);
           return;
         }
-        cachedUsers = data.users;
+        
+		cachedUsers = Array.isArray(data.users) ? data.users : [];
+		cachedUsersAt = Date.now();
         renderUserSelectOptions(preferredUsername || (select ? select.value : ''));
         syncManageUserSelect(preferredUsername);
       });
@@ -1281,7 +1346,7 @@
           addedMsg = data.message || `User ${username} added.`;
           document.getElementById('sdcNewUsername').value = '';
           document.getElementById('sdcNewUserPin').value = '';
-          await refreshUsersList(username, { blockerText: 'Refreshing users...' });
+          await refreshUsersList(username, {force: true, blockerText: 'Refreshing users...' });
           syncManageUserSelect(username);
           showManageUsersMessage(addedMsg, false);
         });
@@ -1334,7 +1399,7 @@
             return;
           }
           removedMsg = data.message || `Disabled user ${targetUsername}.`;
-          await refreshUsersList(targetUsername, { blockerText: 'Refreshing users...' });
+          await refreshUsersList(targetUsername, {force: true, blockerText: 'Refreshing users...' });
           syncManageUserSelect(targetUsername);
           showManageUsersMessage(removedMsg, false);
         });
@@ -1592,12 +1657,121 @@
     }
   });
 
+
+
+	function getSessionTimeoutMs_(session) {
+	  try {
+		const storedMin = Number(sessionStorage.getItem('sdc_session_timeout_min'));
+		if (Number.isFinite(storedMin) && storedMin > 0) {
+		  return Math.round(storedMin * 60 * 1000);
+		}
+	  } catch (_) {}
+
+	  const fromSession = Number(session && session.timeoutMs);
+	  if (Number.isFinite(fromSession) && fromSession > 0) return fromSession;
+
+	  const defaultMins = Number(window.SDC_CONFIG && window.SDC_CONFIG.DEFAULT_SESSION_TIMEOUT_MIN) || 30;
+	  return Math.max(0.05, defaultMins) * 60 * 1000;
+	}
+	
+	function touchSessionActivity() {
+	  const s = getSession();
+	  if (!s) {
+		logout();
+		return;
+	  }
+
+	  const now = Date.now();
+	  if (now - sdcLastTouchMs < 10000) return;
+	  sdcLastTouchMs = now;
+
+	  const timeoutMs = getSessionTimeoutMs_(s);
+	  s.timeoutMs = timeoutMs;
+	  s.lastActivityAt = now;
+	  s.expiresAt = now + timeoutMs;
+
+	  try {
+		sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(s));
+	  } catch (_) {}
+
+	  scheduleIdleCheck(s.expiresAt);
+	}
+	
+
+	function scheduleIdleCheck(expiresAt) {
+	  if (sdcIdleTimer) clearTimeout(sdcIdleTimer);
+
+	  const target = Number(expiresAt) || (Date.now() + getSessionTimeoutMs_(getSession()));
+	  const remaining = Math.max(0, target - Date.now());
+
+	  sdcIdleTimer = setTimeout(() => {
+		const s = getSession();
+		const currentExpiry = Number(s && s.expiresAt) || 0;
+		if (!s || currentExpiry <= Date.now()) {
+		  logout();
+		} else {
+		  scheduleIdleCheck(currentExpiry);
+		}
+	  }, remaining + 250);
+	}
+
+	let sdcTimeoutListenersBound = false;
+
+	function isLoginPage_() {
+	  const path = (window.location.pathname || '').toLowerCase();
+	  return path.endsWith('index.html') || path.endsWith('/') || path === '';
+	}
+
+	function checkSessionExpiredNow_() {
+	  if (isLoginPage_()) return false;
+	  const hadSessionKey = (() => {
+		try { return Boolean(sessionStorage.getItem(AUTH_SESSION_KEY)); }
+		catch (_) { return false; }
+	  })();
+	  if (!getSession()) {
+		if (hadSessionKey) logout();
+		return true;
+	  }
+	  return false;
+	}
+
+	function startSessionTimeoutWatcher() {
+	  const s = getSession();
+	  if (!s) {
+		logout();
+		return;
+	  }
+
+	  const expiresAt = Number(s.expiresAt) || (Date.now() + getSessionTimeoutMs_(s));
+	  if (expiresAt <= Date.now()) {
+		logout();
+		return;
+	  }
+
+	  scheduleIdleCheck(expiresAt);
+
+	  if (!sdcTimeoutListenersBound) {
+		sdcTimeoutListenersBound = true;
+
+		['click', 'keydown', 'scroll', 'touchstart'].forEach((evt) => {
+		  window.addEventListener(evt, touchSessionActivity, { passive: true });
+		});
+
+		document.addEventListener('visibilitychange', () => {
+		  if (document.visibilityState === 'visible') checkSessionExpiredNow_();
+		});
+	
+	  }
+	}
   function initClinicHeader() {
     applyUrlEndpointOverride();
     ensureEndpointSeeded();
     const activeSession = requireAuth();
     const mount = document.getElementById('clinicHeaderMount');
-    if (mount && activeSession) renderHeader(mount);
+	   if (mount && activeSession) {
+	  renderHeader(mount);
+	  startSessionTimeoutWatcher();
+	}
   }
 
   if (document.readyState === 'loading') {
@@ -1605,7 +1779,14 @@
   } else {
     initClinicHeader();
   }
-
+	window.addEventListener('pageshow', (event) => {
+	  if (isLoginPage_()) return;
+	  if (event.persisted && !getSession()) {
+		requireAuth();
+		return;
+	  }
+	  checkSessionExpiredNow_();
+	});
   window.SDC_HEADER = {
     getEndpoint,
     getSession,

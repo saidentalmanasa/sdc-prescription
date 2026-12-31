@@ -440,19 +440,28 @@
     get: () => loadProfile(getSessionSafe()),
     getWelcomeName
   };
-  function initProfileModule() {
-    injectStyles();
-    renderChip();
-    const session = getSessionSafe();
-    if (session?.token) {
-      syncProfileWithServer(session, loadProfile(session), 'getProfile').then((syncRes) => {
-        if (syncRes.ok && syncRes.profile) {
-          saveProfileLocal(session, syncRes.profile);
-          renderChip();
-        }
-      });
-    }
+ function initProfileModule() {
+  injectStyles();
+  renderChip();
+  const session = getSessionSafe();
+  if (!session?.token) return;
+
+  const key = getProfileKey(session);
+  let hasCached = false;
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (raw) hasCached = true;
+  } catch (_) {}
+
+  if (!hasCached) {
+    syncProfileWithServer(session, loadProfile(session), 'getProfile').then((syncRes) => {
+      if (syncRes.ok && syncRes.profile) {
+        saveProfileLocal(session, syncRes.profile);
+        renderChip();
+      }
+    });
   }
+}
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initProfileModule, { once: true });
   } else {

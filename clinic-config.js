@@ -8,6 +8,8 @@
     SCRIPT_URL: BOOTSTRAP_URL,
     CONFIG_SHEET_NAME: 'Clinic_Config',
     CONFIG_KEY: 'SCRIPT_URL',
+	SESSION_TIMEOUT_KEY: 'SESSION_TIMEOUT_MINUTES',
+	DEFAULT_SESSION_TIMEOUT_MIN: 30,
     LOOKUP_ACTION: 'getPrescriptions',
     SESSION_KEY: 'sdc_auth_session',
     LOCK_KEY: 'sdc_login_lock',
@@ -15,24 +17,70 @@
     LOOKUP_ACTION_KEY: 'sdc_lookup_action'
   });
 
-  // Fetches SCRIPT_URL from Clinic_Config (key: SCRIPT_URL) via Apps Script doGet.
-  // Safe to call before login; never blocks UI if offline.
-  window.SDC_LOAD_SHEET_SCRIPT_URL = async function loadSheetScriptUrl() {
+  // Shared fetch helper with timeout (prevents hanging requests)
+  window.SDC_FETCH_JSON = async function sdcFetchJson(url, options = {}, timeoutMs = 15000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const url = `${BOOTSTRAP_URL}?action=getConfigValue&key=SCRIPT_URL`;
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) return null;
-      const data = await res.json();
+      const res = await fetch(url, { ...options, signal: ctrl.signal });
+      const text = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 120)}`);
+      return JSON.parse(text);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  // Cached SCRIPT_URL lookup (only hits server once per browser session unless forced)
+  window.SDC_LOAD_SHEET_SCRIPT_URL = async function loadSheetScriptUrl(forceRefresh = false) {
+    if (!forceRefresh) {
+      try {
+        const cached = (sessionStorage.getItem(window.SDC_CONFIG.SCRIPT_URL_KEY) || '').trim();
+        if (/^https:\/\//i.test(cached)) return cached;
+      } catch (_) {}
+    }
+    try {
+      const data = await window.SDC_FETCH_JSON(
+        `${BOOTSTRAP_URL}?action=getConfigValue&key=SCRIPT_URL`,
+        { cache: 'no-store' },
+        8000
+      );
       const sheetUrl = String((data && (data.value || data.scriptUrl)) || '').trim();
       if (/^https:\/\//i.test(sheetUrl)) {
-		  try {
-			sessionStorage.setItem(window.SDC_CONFIG.SCRIPT_URL_KEY, sheetUrl);
-		  } catch (_) {}
-		  return sheetUrl;
-		}
+        try { sessionStorage.setItem(window.SDC_CONFIG.SCRIPT_URL_KEY, sheetUrl); } catch (_) {}
+        return sheetUrl;
+      }
     } catch (_) {}
     return null;
   };
+  
+  window.SDC_LOAD_SESSION_TIMEOUT_MIN = async function loadSessionTimeoutMin(forceRefresh = false) {
+	  const fallback = Number(window.SDC_CONFIG.DEFAULT_SESSION_TIMEOUT_MIN) || 30;
+	  const key = window.SDC_CONFIG.SESSION_TIMEOUT_KEY || 'SESSION_TIMEOUT_MINUTES';
+	  const cacheKey = 'sdc_session_timeout_min';
+
+	  if (!forceRefresh) {
+		try {
+		  const cached = Number(sessionStorage.getItem(cacheKey));
+		  if (Number.isFinite(cached) && cached > 0) return cached;
+		} catch (_) {}
+	  }
+
+	  try {
+		const data = await window.SDC_FETCH_JSON(
+		  `${BOOTSTRAP_URL}?action=getConfigValue&key=${encodeURIComponent(key)}`,
+		  { cache: 'no-store' },
+		  8000
+		);
+		const mins = Number(data && (data.value ?? data.sessionTimeoutMinutes));
+		if (Number.isFinite(mins) && mins > 0) {
+		  try { sessionStorage.setItem(cacheKey, String(mins)); } catch (_) {}
+		  return mins;
+		}
+	  } catch (_) {}
+
+	  return fallback;
+	};
 
   // Modular deduplication / idempotency guard for all clinic tables.
   // Prevents double-submits, retry duplicates, and identical accidental writes.

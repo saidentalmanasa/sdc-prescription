@@ -1842,30 +1842,23 @@
           );
         };
 
-        let data = await tryFetch('getTodayPatients');
-        let raw = extractRows(data);
+	   let data = await tryFetch('getTodayPatients');
+		let raw = extractRows(data);
 
-        if (!raw.length) {
-          const fallbackActions = [
-            window.SDC_CONFIG?.LOOKUP_ACTION,
-            'getPrescriptions',
-            'getPatients',
-            'searchPatients'
-          ].filter(Boolean);
-
-          for (const act of [...new Set(fallbackActions)]) {
-            const fb = await tryFetch(act);
-            const fbRows = extractRows(fb);
-            if (fbRows.length) {
-              const filtered = fbRows.filter(matchesToday);
-              raw = filtered.length ? filtered : (act === 'searchPatients' ? fbRows : []);
-              if (raw.length) {
-                data = { result: 'success', _via: act };
-                break;
-              }
-            }
-          }
-        }
+		// Only fall back once if getTodayPatients is unavailable/errored (avoid staff admin-gate loops)
+		if (!data || data.result === 'error') {
+		  const isAdmin = Boolean(window.SDC_HEADER?.isAdminSession?.(session));
+		  const fallbackAct = window.SDC_CONFIG?.LOOKUP_ACTION || (isAdmin ? 'getPrescriptions' : 'searchPatients');
+		  if (fallbackAct && fallbackAct !== 'getTodayPatients') {
+			const fb = await tryFetch(fallbackAct);
+			const fbRows = extractRows(fb);
+			if (fbRows.length) {
+			  const filtered = fbRows.filter(matchesToday);
+			  raw = filtered.length ? filtered : (fallbackAct === 'searchPatients' ? fbRows : []);
+			  data = Object.assign({}, fb, { _via: fallbackAct });
+			}
+		  }
+		}
 
         records = raw.map(normalize).filter(r => r.rxId || r.patientName);
         updateStats();

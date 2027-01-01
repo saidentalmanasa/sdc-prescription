@@ -410,6 +410,12 @@
     wrap.classList.add('open');
   }
 
+ 
+  function clearMemoryProfiles() {
+    memoryProfiles.clear();
+    draftPhotoDataUrl = '';
+  }
+  
   function renderChip() {
     injectStyles();
     document.getElementById('sdcProfileChip')?.remove();
@@ -438,8 +444,10 @@
     open: openModal,
     refresh: renderChip,
     get: () => loadProfile(getSessionSafe()),
-    getWelcomeName
+    getWelcomeName,
+    clearMemory: clearMemoryProfiles
   };
+ 
  function initProfileModule() {
   injectStyles();
   renderChip();
@@ -467,5 +475,8 @@
   } else {
     initProfileModule();
   }
-  window.addEventListener('sdc:auth-changed', renderChip);
+  window.addEventListener('sdc:auth-changed', () => {
+    if (!getSessionSafe()) clearMemoryProfiles();
+    renderChip();
+  });
 })();

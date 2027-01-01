@@ -539,19 +539,35 @@
 		}
 
 		sessionStorage.removeItem(LOCK_KEY);
-		const rawTimeoutMin = Number(
-		  data.sessionTimeoutMinutes ??
-		  (window.SDC_CONFIG && window.SDC_CONFIG.DEFAULT_SESSION_TIMEOUT_MIN) ??
-		  30
-		);
+		const serverTimeoutMin = Number(data.sessionTimeoutMinutes ?? data.sessionTimeoutMin);
+		let hasServerTimeout = Number.isFinite(serverTimeoutMin) && serverTimeoutMin > 0;
+		let rawTimeoutMin = hasServerTimeout
+		  ? serverTimeoutMin
+		  : Number(
+			  sessionStorage.getItem('sdc_session_timeout_min') ??
+			  (window.SDC_CONFIG && window.SDC_CONFIG.DEFAULT_SESSION_TIMEOUT_MIN) ??
+			  30
+			);
+
+		if (!hasServerTimeout && typeof window.SDC_LOAD_SESSION_TIMEOUT_MIN === 'function') {
+		  const sheetMin = await window.SDC_LOAD_SESSION_TIMEOUT_MIN(true);
+		  if (Number.isFinite(sheetMin) && sheetMin > 0) {
+		    rawTimeoutMin = sheetMin;
+		    hasServerTimeout = true;
+		  }
+		}
+
 		const timeoutMin = (Number.isFinite(rawTimeoutMin) && rawTimeoutMin > 0)
-		  ? rawTimeoutMin
+		  ? Math.min(480, Math.max(0.5, rawTimeoutMin))
 		  : 30;
 		const timeoutMs = Math.round(timeoutMin * 60 * 1000);
 		const serverExpiresAt = Number(data.expiresAt);
-		const expiresAt = (Number.isFinite(serverExpiresAt) && serverExpiresAt > now)
-		  ? Math.min(serverExpiresAt, now + timeoutMs)
-		  : (now + timeoutMs);
+		const expiresAt = hasServerTimeout
+		  ? (now + timeoutMs)
+		  : ((Number.isFinite(serverExpiresAt) && serverExpiresAt > now)
+			  ? Math.min(serverExpiresAt, now + timeoutMs)
+			  : (now + timeoutMs));
+		
 
 		const resolvedUser = data.user || username;
 		const profileName = String(
@@ -582,6 +598,14 @@
         setLoading(false);
       }
     });
+	window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      pwdEl.value = '';
+      setLoading(false);
+      clearErr();
+      syncWelcomeTitle();
+    }
+  });
   </script>
 </body>
 </html>

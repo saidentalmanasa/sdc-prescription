@@ -55,32 +55,34 @@
   };
   
   window.SDC_LOAD_SESSION_TIMEOUT_MIN = async function loadSessionTimeoutMin(forceRefresh = false) {
-	  const fallback = Number(window.SDC_CONFIG.DEFAULT_SESSION_TIMEOUT_MIN) || 30;
-	  const key = window.SDC_CONFIG.SESSION_TIMEOUT_KEY || 'SESSION_TIMEOUT_MINUTES';
-	  const cacheKey = 'sdc_session_timeout_min';
+    const fallback = Number(window.SDC_CONFIG.DEFAULT_SESSION_TIMEOUT_MIN) || 30;
+    const key = window.SDC_CONFIG.SESSION_TIMEOUT_KEY || 'SESSION_TIMEOUT_MINUTES';
+    const cacheKey = 'sdc_session_timeout_min';
 
-	  if (!forceRefresh) {
-		try {
-		  const cached = Number(sessionStorage.getItem(cacheKey));
-		  if (Number.isFinite(cached) && cached > 0) return cached;
-		} catch (_) {}
-	  }
+    if (!forceRefresh) {
+      try {
+        const cached = Number(sessionStorage.getItem(cacheKey));
+        if (Number.isFinite(cached) && cached > 0) return cached;
+      } catch (_) {}
+    }
 
-	  try {
-		const data = await window.SDC_FETCH_JSON(
-		  `${BOOTSTRAP_URL}?action=getConfigValue&key=${encodeURIComponent(key)}`,
-		  { cache: 'no-store' },
-		  8000
-		);
-		const mins = Number(data && (data.value ?? data.sessionTimeoutMinutes));
-		if (Number.isFinite(mins) && mins > 0) {
-		  try { sessionStorage.setItem(cacheKey, String(mins)); } catch (_) {}
-		  return mins;
-		}
-	  } catch (_) {}
+    try {
+      const bust = forceRefresh ? `&_ts=${Date.now()}` : '';
+      const data = await window.SDC_FETCH_JSON(
+        `${BOOTSTRAP_URL}?action=getConfigValue&key=${encodeURIComponent(key)}${bust}`,
+        { cache: 'no-store' },
+        8000
+      );
+      const mins = Number(data && (data.value ?? data.sessionTimeoutMinutes));
+      if (Number.isFinite(mins) && mins > 0) {
+        const clamped = Math.min(480, Math.max(0.5, mins));
+        try { sessionStorage.setItem(cacheKey, String(clamped)); } catch (_) {}
+        return clamped;
+      }
+    } catch (_) {}
 
-	  return fallback;
-	};
+    return fallback;
+  };
 
   // Modular deduplication / idempotency guard for all clinic tables.
   // Prevents double-submits, retry duplicates, and identical accidental writes.

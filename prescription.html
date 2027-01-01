@@ -6,99 +6,319 @@
 <title>Shree Sai Dental Clinic — Prescription Pad</title>
 <style>
   :root {
-    --teal: #0b5d61; --teal-dark: #074245; --teal-soft: #eef6f6;
-    --bg: #f3f7f7; --surface: #ffffff; --border: #d8e4e5;
-    --text: #152527; --muted: #5b6e72; --danger: #c93b3b; --success: #157a46; --warn: #a65708;
-    --shadow: 0 6px 24px rgba(11, 93, 97, 0.07); --radius: 12px;
+    --teal: #0b5d61;
+    --teal-dark: #074245;
+    --teal-soft: #eef6f6;
+    --bg: #f3f7f7;
+    --surface: #ffffff;
+    --border: #d8e4e5;
+    --text: #152527;
+    --muted: #5b6e72;
+    --danger: #c93b3b;
+    --success: #157a46;
+    --warn: #a65708;
+    --shadow: 0 6px 24px rgba(11, 93, 97, 0.07);
+    --radius: 12px;
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: var(--text); min-height: 100vh; }
-  .app { max-width: 1320px; margin: 16px auto 28px; padding: 0 22px; display: grid; grid-template-columns: 440px 1fr; gap: 20px; align-items: start; }
-  .panel, .preview-card { background: var(--surface); padding: 18px 20px; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); position: relative; }
-  .panel-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+
+  html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* Layout containment */
+  .ux-shell,
+  .app,
+  .panel,
+  .preview-card,
+  .today-updates-wrap,
+  .today-updates-card,
+  .step1-box,
+  .search-row,
+  .form-grid-2,
+  .field-group,
+  .tu-meta-grid,
+  .tu-form-grid,
+  .tu-stats,
+  .actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ux-shell {
+    max-width: 1360px;
+    margin: 14px auto 36px;
+    padding: 0 20px;
+  }
+
+  /* Topbar & segmented tabs */
+  .ux-topbar {
+    position: sticky;
+    top: 8px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 24px rgba(7, 66, 69, 0.08);
+  }
+  .ux-topbar-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .ux-topbar-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--teal-dark);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .ux-topbar-sub {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.25;
+  }
+  .ux-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
+    background: var(--teal-soft);
+    border: 1px solid #c9dfe0;
+    border-radius: 12px;
+    padding: 4px;
+    flex-shrink: 0;
+  }
+  .ux-tab {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--teal-dark);
+    border-radius: 9px;
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.1s ease;
+  }
+  .ux-tab:hover:not(.is-active) {
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--teal);
+  }
+  .ux-tab.is-active {
+    background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(7, 66, 69, 0.22);
+  }
+  .ux-tab-ico {
+    font-size: 13.5px;
+    line-height: 1;
+  }
+
+  .is-hidden { display: none !important; }
+
+  /* Main workspace grid */
+  .app {
+    width: 100%;
+    margin: 0 0 22px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(340px, 430px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .panel, .preview-card {
+    width: 100%;
+    background: var(--surface);
+    padding: 18px 20px;
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    position: relative;
+  }
+  .preview-card {
+    position: sticky;
+    top: 76px;
+  }
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
   h1 { font-size: 18px; color: var(--teal-dark); }
   .hint { font-size: 12px; color: var(--muted); }
+
   .step-pills { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .step-pill { display: inline-flex; align-items: center; white-space: nowrap; line-height: 1.2; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--teal-soft); color: var(--teal); border: 1px solid #c5dbdc; }
-  .step1-box { background: var(--teal-soft); border: 1px solid #c6dde0; border-radius: 10px; padding: 11px 12px; margin-bottom: 12px; }
-  .search-row { display: flex; gap: 7px; }
-  .search-row input { flex: 1; background: #fff; }
-  .btn-search { border: 0; border-radius: 8px; background: var(--teal); color: #fff; font-weight: 700; padding: 0 14px; cursor: pointer; min-height: 38px; }
+  .step-pill {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    line-height: 1.2;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--teal-soft);
+    color: var(--teal);
+    border: 1px solid #c5dbdc;
+  }
+
+  .step1-box {
+    width: 100%;
+    background: var(--teal-soft);
+    border: 1px solid #c6dde0;
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .step1-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .step1-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--teal-dark);
+  }
+  .search-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .search-row > *,
+  .form-grid-2 > *,
+  .tu-meta-grid > *,
+  .tu-form-grid > *,
+  .tu-stats > *,
+  .actions > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .search-row input { background: #fff; }
   .step1-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
   .search-status { font-size: 11.5px; font-weight: 600; color: var(--teal); flex: 1; }
-  .new-patient-link { border: 1px solid var(--teal); background: #fff; color: var(--teal); font-weight: 700; font-size: 11.5px; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
-  .match-list { margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; background: #fff; max-height: 180px; overflow-y: auto; display: none; }
-  .match-item { padding: 8px 10px; border-bottom: 1px solid #eef4f4; display: flex; justify-content: space-between; cursor: pointer; }
+
+  .new-patient-link {
+    border: 1px solid var(--teal);
+    background: #fff;
+    color: var(--teal);
+    font-weight: 700;
+    font-size: 11.5px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+
+  .match-list {
+    margin-top: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    max-height: 180px;
+    overflow-y: auto;
+    display: none;
+  }
+  .match-item {
+    padding: 8px 10px;
+    border-bottom: 1px solid #eef4f4;
+    display: flex;
+    justify-content: space-between;
+    cursor: pointer;
+  }
   .match-item:hover { background: var(--teal-soft); }
-  .rx-pill { background: var(--teal-soft); color: var(--teal-dark); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; font-family: monospace; }
-  .mode-banner { display: none; justify-content: space-between; gap: 8px; padding: 7px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; margin-bottom: 12px; background: #e9f6ef; color: var(--success); border: 1px solid #bce3ce; }
-  .mode-banner.is-new { background: #fff6e8; color: var(--warn); border-color: #f3d29b; }
+  .rx-pill {
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-family: monospace;
+  }
+
+  .mode-banner {
+    display: none;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    background: #e9f6ef;
+    color: var(--success);
+    border: 1px solid #bce3ce;
+  }
+  .mode-banner.is-new {
+    background: #fff6e8;
+    color: var(--warn);
+    border-color: #f3d29b;
+  }
   #patientFormFields.is-locked { opacity: 0.52; pointer-events: none; }
+
   .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
   .field-group { margin-bottom: 10px; }
   label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 12px; }
-  input, select { width: 100%; padding: 8px 10px; border: 1.25px solid var(--border); border-radius: 8px; font: inherit; font-size: 13.5px; background: #fcfdfd; min-height: 38px; }
-  input[readonly] { background: #eef4f4; color: var(--teal-dark); font-weight: 700; font-family: monospace; }
+
+  input, select, textarea, .tu-textarea, .tu-filter {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1.25px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13.5px;
+    background: #fcfdfd;
+    min-height: 38px;
+  }
+  input[readonly] {
+    background: #eef4f4;
+    color: var(--teal-dark);
+    font-weight: 700;
+    font-family: monospace;
+  }
   input[type="text"]:not(#searchQuery) { text-transform: uppercase; }
-  .actions { margin-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-  .actions .btn-save, .actions .status-text { grid-column: 1 / -1; }
-  .btn { border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; font-weight: 700; font-size: 13.5px; min-height: 42px; }
-  .btn-primary { background: var(--teal); color: #fff; }
-  .btn-save { background: var(--success); color: #fff; display: none; }
-  .btn-secondary { background: #e9f0f0; color: #243b3e; }
-  .status-text { font-size: 12px; font-weight: 600; color: var(--teal); text-align: center; min-height: 16px; }
-  .preview-wrapper { width: 100%; display: flex; justify-content: center; overflow: hidden; }
-  .a4-page { position: relative; width: 210mm; height: 297mm; background: #fff; border: 1px solid #e3ecec; transform-origin: top center; }
-  .field-item { position: absolute; font-size: 14px; color: #000; font-family: monospace, Arial, sans-serif; }
-  .rx-id-item { top: 12mm; left: 15mm; font-weight: 700; }
-  .date-item { top: 54mm; right: 5.8mm; font-size: 18px; }
-  .name-item { top: 68mm; left: 114mm; width: 155px; font-family: 'Segoe UI', sans-serif; }
-  .age-gender-item { top: 68mm; right: 20mm; font-family: 'Segoe UI', sans-serif; }
-  .enroll-msg-bar { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #eef7f7; border: 1px solid #b8d8da; font-size: 12px; }
-  .enroll-msg-bar.active { display: block; }
-  .enroll-wa-btn { display: inline-flex; background: #15803d; color: #fff; text-decoration: none; padding: 7px 12px; border-radius: 8px; font-weight: 700; }
-  @media (max-width: 1040px) { .app { grid-template-columns: 1fr; } }
-  .step1-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  .step1-label { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--teal-dark); }
-  .search-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
-  .btn-search { border: 0; border-radius: 8px; background: var(--teal); color: #fff; font-weight: 700; padding: 0 16px; cursor: pointer; min-height: 38px; white-space: nowrap; }
-  .btn-spinner {
-    width: 15px;
-    height: 15px;
-    display: inline-block;
-    flex-shrink: 0;
-    border: 0;
-    animation: rxSpin 0.9s linear infinite;
-  }
-  @keyframes rxSpin { to { transform: rotate(360deg); } }
-  .btn, .btn-search, .print-btn-inline {
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
-  }
-  .btn-search {
-    border: 0; border-radius: 8px; background: var(--teal); color: #fff;
-    font-weight: 700; font-size: 13px; letter-spacing: 0.01em;
-    padding: 0 18px; cursor: pointer; min-height: 38px; white-space: nowrap;
-  }
-  .btn-primary {
-    background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%);
-    color: #fff; letter-spacing: 0.01em;
-    box-shadow: 0 3px 10px rgba(11, 93, 97, 0.2);
-  }
-  .print-btn-inline {
-    border: 1px solid #c5dbdc; background: var(--teal-soft); color: var(--teal-dark);
-    font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 8px; cursor: pointer;
-    min-height: 32px;
-  }
-  .print-btn-inline .btn-spinner {
-    border-color: rgba(11, 93, 97, 0.25); border-top-color: var(--teal-dark);
-  }
-  .print-btn-inline.is-loading {
-    background: var(--teal); color: #fff; border-color: var(--teal);
-  }
-  .print-btn-inline.is-loading .btn-spinner {
-    border-color: rgba(255,255,255,0.38); border-top-color: #fff;
-  }
   input[type="date"].picker-full {
     position: relative;
     cursor: pointer;
@@ -112,23 +332,6 @@
     cursor: pointer;
   }
 
-  .btn-search:hover:not(:disabled) { background: var(--teal-dark); }
-  .btn-search:disabled { opacity: 0.65; cursor: not-allowed; }
-  .btn-primary:hover:not(:disabled) { background: var(--teal-dark); }
-  .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
-  .preview-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-  .preview-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .preview-pill { background: var(--teal-soft); color: var(--teal-dark); border: 1px solid #c5dbdc; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
-  .print-btn-inline { border: 1px solid var(--teal); background: var(--teal-soft); color: var(--teal-dark); font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
-  .print-btn-inline:hover { background: var(--teal); color: #fff; }
-  @media (max-width: 1040px) { .app { grid-template-columns: 1fr; padding: 0 14px; } }
-  @media (max-width: 560px) {
-    .panel, .preview-card { padding: 14px; }
-    .form-grid-2 { grid-template-columns: 1fr; gap: 0; }
-    .search-row { grid-template-columns: 1fr; }
-    .btn-search { width: 100%; }
-    .actions { grid-template-columns: 1fr; }
-  }
   input.is-invalid, select.is-invalid {
     border-color: var(--danger);
     background-color: #fff6f6;
@@ -140,9 +343,235 @@
     color: var(--danger);
     margin-top: 3px;
   }
-  .field-error.visible {
-    display: block;
+  .field-error.visible { display: block; }
+
+  /* Buttons & spinners */
+  .actions {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
   }
+  .actions .btn-save, .actions .status-text { grid-column: 1 / -1; }
+
+  .btn, .btn-search, .print-btn-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    box-sizing: border-box;
+    max-width: 100%;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+  }
+  .btn {
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-weight: 700;
+    font-size: 13.5px;
+    min-height: 42px;
+  }
+  .btn-search {
+    border: 0;
+    border-radius: 8px;
+    background: var(--teal);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.01em;
+    padding: 0 18px;
+    min-height: 38px;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%);
+    color: #fff;
+    letter-spacing: 0.01em;
+    box-shadow: 0 3px 10px rgba(11, 93, 97, 0.2);
+  }
+  .btn-save { background: var(--success); color: #fff; display: none; }
+  .btn-secondary { background: #e9f0f0; color: #243b3e; }
+
+  .btn-search:hover:not(:disabled),
+  .btn-primary:hover:not(:disabled) { background: var(--teal-dark); }
+  .btn-search:disabled,
+  .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+  .print-btn-inline {
+    border: 1px solid #c5dbdc;
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 8px;
+    min-height: 32px;
+  }
+  .print-btn-inline:hover {
+    background: var(--teal);
+    color: #fff;
+    border-color: var(--teal);
+  }
+  .print-btn-inline.is-loading {
+    background: var(--teal);
+    color: #fff;
+    border-color: var(--teal);
+  }
+
+  .btn-spinner {
+    width: 15px;
+    height: 15px;
+    display: inline-block;
+    flex-shrink: 0;
+    border: 0;
+    animation: rxSpin 0.9s linear infinite;
+  }
+  .ring-spinner {
+    width: 13px;
+    height: 13px;
+    display: inline-block;
+    border-radius: 50%;
+    border: 2px solid rgba(11, 93, 97, 0.25);
+    border-top-color: var(--teal);
+    vertical-align: -2px;
+    margin-right: 6px;
+    animation: rxSpin 0.75s linear infinite;
+  }
+  @keyframes rxSpin { to { transform: rotate(360deg); } }
+
+  .status-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--teal);
+    text-align: center;
+    min-height: 16px;
+  }
+
+  /* A4 Preview */
+  .preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .preview-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .preview-pill {
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+    border: 1px solid #c5dbdc;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .preview-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .a4-page {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    background: #fff;
+    border: 1px solid #e3ecec;
+    transform-origin: top center;
+  }
+  .field-item { position: absolute; font-size: 14px; color: #000; font-family: monospace, Arial, sans-serif; }
+  .rx-id-item { top: 12mm; left: 15mm; font-weight: 700; }
+  .date-item { top: 54mm; right: 5.8mm; font-size: 18px; }
+  .name-item { top: 68mm; left: 114mm; width: 155px; font-family: 'Segoe UI', sans-serif; }
+  .age-gender-item { top: 68mm; right: 20mm; font-family: 'Segoe UI', sans-serif; }
+
+  /* WhatsApp enrollment opt-in & bar */
+  .enroll-msg-bar {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #eef7f7;
+    border: 1px solid #b8d8da;
+    font-size: 12px;
+  }
+  .enroll-msg-bar.active { display: block; }
+  .enroll-wa-btn {
+    display: inline-flex;
+    background: #15803d;
+    color: #fff;
+    text-decoration: none;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+  }
+  .wa-opt-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    margin-top: 12px;
+    padding: 11px 13px;
+    border: 1.25px solid #cfe3e1;
+    border-radius: 10px;
+    background: #f8fcfb;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    user-select: none;
+  }
+  .wa-opt-card:hover { background: #f0f9f7; border-color: #9ecfc9; }
+  .wa-opt-card:has(#sendWelcomeWa:checked) {
+    background: #f0fbf5;
+    border-color: #86d5aa;
+    box-shadow: 0 2px 8px rgba(21, 128, 61, 0.08);
+  }
+  .wa-opt-card #sendWelcomeWa {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    min-height: 18px;
+    margin: 2px 0 0;
+    padding: 0;
+    flex-shrink: 0;
+    accent-color: #16a34a;
+    cursor: pointer;
+  }
+  .wa-opt-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #dcfce7;
+    color: #15803d;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: -1px;
+  }
+  .wa-opt-ico svg { width: 17px; height: 17px; display: block; }
+  .wa-opt-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .wa-opt-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .wa-opt-title { font-size: 12.5px; font-weight: 700; color: var(--text); line-height: 1.3; }
+  .wa-opt-badge {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+    white-space: nowrap;
+  }
+  .wa-opt-sub { font-size: 11.5px; font-weight: 500; color: var(--muted); line-height: 1.35; }
 
   /* Full-screen loading overlay */
   .full-loader-backdrop {
@@ -155,9 +584,7 @@
     background: rgba(7, 66, 69, 0.42);
     backdrop-filter: blur(3px);
   }
-  .full-loader-backdrop.is-active {
-    display: flex;
-  }
+  .full-loader-backdrop.is-active { display: flex; }
   .full-loader-card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -179,33 +606,174 @@
     border-top-color: var(--teal);
     animation: rxSpin 0.75s linear infinite;
   }
-  .full-loader-text {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--teal-dark);
+  .full-loader-text { font-size: 14px; font-weight: 700; color: var(--teal-dark); }
+  .full-loader-sub { font-size: 12px; color: var(--muted); }
+
+  /* Duplicate confirmation modal */
+  .dup-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(7, 66, 69, 0.52);
+    backdrop-filter: blur(2px);
+    padding: 16px;
   }
-  .full-loader-sub {
+  .dup-modal-backdrop.is-active { display: flex; }
+  .dup-modal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    max-width: 440px;
+    width: 100%;
+    padding: 20px 22px;
+    box-shadow: 0 18px 44px rgba(7, 66, 69, 0.25);
+  }
+  .dup-modal-title { font-size: 16px; font-weight: 800; color: var(--teal-dark); margin-bottom: 8px; }
+  .dup-modal-body { font-size: 13px; color: var(--text); line-height: 1.5; margin-bottom: 16px; }
+  .dup-modal-meta {
+    background: var(--teal-soft);
+    border: 1px solid #c5dbdc;
+    border-radius: 8px;
+    padding: 9px 12px;
     font-size: 12px;
-    color: var(--muted);
+    color: var(--teal-dark);
+    margin-bottom: 16px;
+  }
+  .dup-modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+  .btn-cancel-dup {
+    border: 1px solid var(--border);
+    background: #eef4f4;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .btn-new-entry-dup {
+    border: 1px solid var(--teal);
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .btn-override-dup {
+    border: 0;
+    background: var(--warn);
+    color: #fff;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
   }
 
-  /* Today's Patient Updates section inside prescription.html */
-  .today-updates-wrap { max-width: 1320px; margin: 0 auto 36px; padding: 0 22px; }
-  .today-updates-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 22px; border-top: 4px solid var(--teal); }
-  .tu-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid #e7eff0; margin-bottom: 14px; }
+  /* Today's Patient Updates section */
+  .today-updates-wrap {
+    width: 100%;
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    padding: 0;
+    clear: both;
+  }
+  .today-updates-card {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+    border-top: 4px solid var(--teal);
+  }
+  .tu-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e7eff0;
+    margin-bottom: 14px;
+  }
   .tu-title { font-size: 17px; font-weight: 800; color: var(--teal-dark); margin-bottom: 3px; }
   .tu-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .tu-badge { display: inline-flex; align-items: center; background: var(--teal-soft); color: var(--teal-dark); border: 1px solid #c5dbdc; border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
-  .tu-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
-  .tu-stat { background: #f6fbfb; border: 1px solid #dce9ea; border-radius: 10px; padding: 10px 13px; }
-  .tu-stat-lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); display: block; }
-  .tu-stat-val { font-size: 18px; font-weight: 800; color: var(--teal-dark); font-variant-numeric: tabular-nums; }
-  .tu-filter-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-  .tu-filter { max-width: 340px; width: 100%; min-height: 36px; padding: 7px 11px; font-size: 13px; }
-  .tu-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  .tu-badge {
+    display: inline-flex;
+    align-items: center;
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+    border: 1px solid #c5dbdc;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .tu-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .tu-stat {
+    background: #f6fbfb;
+    border: 1px solid #dce9ea;
+    border-radius: 10px;
+    padding: 10px 13px;
+  }
+  .tu-stat-lbl {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    display: block;
+  }
+  .tu-stat-val {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--teal-dark);
+    font-variant-numeric: tabular-nums;
+  }
+  .tu-filter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .tu-filter { max-width: 340px; min-height: 36px; padding: 7px 11px; font-size: 13px; }
+  .tu-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
   .tu-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .tu-table th, .tu-table td { padding: 10px 12px; border-bottom: 1px solid #ecf2f2; text-align: left; vertical-align: middle; }
-  .tu-table th { background: var(--teal-soft); color: var(--teal-dark); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+  .tu-table th, .tu-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #ecf2f2;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .tu-table th {
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
   .tu-table tbody tr:hover { background: #f8fcfc; }
   .tu-table tbody tr.is-selected { background: #e7f4f4; }
   .tu-table tbody tr:last-child td { border-bottom: 0; }
@@ -213,534 +781,279 @@
   .tu-tx { max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
   .tu-tx.has-text { color: var(--text); }
   .tu-empty { text-align: center; color: var(--muted); padding: 24px 12px; }
-  .tu-btn-upd { border: 1px solid #b8d5d7; background: var(--teal-soft); color: var(--teal-dark); border-radius: 7px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .tu-btn-upd {
+    border: 1px solid #b8d5d7;
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
   .tu-btn-upd:hover { background: var(--teal); color: #fff; border-color: var(--teal); }
-  .tu-editor { margin-top: 16px; padding-top: 16px; border-top: 2px solid var(--teal-soft); }
   .tu-meta-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
   .tu-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .tu-textarea { width: 100%; min-height: 88px; resize: vertical; padding: 9px 11px; border: 1.25px solid var(--border); border-radius: 8px; font: inherit; font-size: 13.5px; background: #fcfdfd; }
+  .tu-textarea { min-height: 88px; resize: vertical; padding: 9px 11px; }
   .tu-status { margin-top: 10px; font-size: 12.5px; font-weight: 700; min-height: 18px; }
-  @media (max-width: 900px) { .tu-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 640px) {
-    .today-updates-wrap { padding: 0 14px; }
-    .tu-stats, .tu-meta-grid, .tu-form-grid { grid-template-columns: 1fr; }
-    .tu-filter { max-width: none; }
+
+  /* Responsive popup modal for Today's Patient Updates editor */
+  .tu-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 15000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(7, 66, 69, 0.56);
+    backdrop-filter: blur(3px);
+    padding: 12px;
+    overscroll-behavior: contain;
+  }
+  .tu-modal-backdrop.is-active { display: flex; }
+  .tu-modal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    max-width: 680px;
+    width: 100%;
+    max-height: 92dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+    box-shadow: 0 20px 50px rgba(7, 66, 69, 0.28);
+  }
+  #tuEditor {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 16px 18px;
+  }
+  .tu-modal-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px 12px;
+    margin: -16px -18px 14px;
+    border-bottom: 1px solid #e7eff0;
+  }
+  .tu-modal-close {
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: #eef4f4;
+    color: var(--teal-dark);
+    border-radius: 8px;
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+  .tu-modal-close:hover {
+    background: var(--teal);
+    color: #fff;
+    border-color: var(--teal);
   }
 
-  /* Responsive safety across desktop, tablet, mobile, and A4 print */
-  html, body { max-width: 100%; overflow-x: hidden; }
-  .app, .today-updates-wrap { width: 100%; max-width: 1320px; }
-  .preview-wrapper { width: 100%; max-width: 100%; overflow-x: auto; }
-  .tu-table-wrap { -webkit-overflow-scrolling: touch; }
+  /* Responsive breakpoints */
+  @media (max-width: 1040px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .preview-card { position: static; }
+  }
+  @media (max-width: 900px) {
+    .tu-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   @media (max-width: 768px) {
     .tu-btn-upd { width: 100%; text-align: center; }
     .tu-controls { width: 100%; justify-content: space-between; }
   }
-
-  #todayUpdatesSection.today-updates-wrap {
-    display: block !important;
-    position: relative !important;
-    z-index: 1 !important;
-    width: 100% !important;
-    max-width: 1320px !important;
-    margin: 20px auto 40px !important;
-    padding: 0 22px !important;
-    clear: both !important;
-  }
-
-  @media print {
-  @page {
-    size: A4 portrait;
-    margin: 0;
-  }
-
-  html, body {
-    background: #fff !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 210mm !important;
-    height: 297mm !important;
-    overflow: hidden !important;
-  }
-
-  body * {
-    visibility: hidden !important;
-  }
-
-  #clinicHeaderMount,
-  .topbar,
-  .sdc-nav-backdrop,
-  .ux-topbar,
-  .ux-grid-note,
-  .panel,
-  .preview-header,
-  #todayUpdatesSection,
-  .today-updates-wrap,
-  .app-footer,
-  .sdc-modal-backdrop,
-  .sdc-profile-backdrop,
-  .dup-modal-backdrop,
-  .tu-modal-backdrop,
-  .full-loader-backdrop,
-  #lookupLoader {
-    display: none !important;
-  }
-
-  .ux-shell,
-  .app,
-  .preview-card,
-  .preview-wrapper {
-    display: block !important;
-    position: static !important;
-    width: 210mm !important;
-    max-width: 210mm !important;
-    height: 297mm !important;
-    max-height: 297mm !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    background: #fff !important;
-    overflow: hidden !important;
-  }
-
-  #a4Page,
-  #a4Page * {
-    visibility: visible !important;
-  }
-
-  #a4Page {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    transform: none !important;
-    width: 210mm !important;
-    height: 297mm !important;
-    max-height: 297mm !important;
-    margin: 0 !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    background: #fff !important;
-    overflow: hidden !important;
-    page-break-after: avoid !important;
-    break-after: avoid !important;
-  }
-
-  .name-item {
-    left: 114mm !important;
-    right: auto !important;
-    width: 58mm !important;
-    max-width: 58mm !important;
-    font-size: 11.5px !important;
-    line-height: 1.25 !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .age-gender-item {
-    right: 12mm !important;
-    left: auto !important;
-    width: auto !important;
-    white-space: nowrap;
-  }
-}
-
-  .dup-modal-backdrop {
-    position: fixed; inset: 0; z-index: 10000;
-    display: none; align-items: center; justify-content: center;
-    background: rgba(7, 66, 69, 0.52); backdrop-filter: blur(2px); padding: 16px;
-  }
-  .dup-modal-backdrop.is-active { display: flex; }
-  .dup-modal-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-    max-width: 440px; width: 100%; padding: 20px 22px;
-    box-shadow: 0 18px 44px rgba(7, 66, 69, 0.25);
-  }
-  .dup-modal-title { font-size: 16px; font-weight: 800; color: var(--teal-dark); margin-bottom: 8px; }
-  .dup-modal-body { font-size: 13px; color: var(--text); line-height: 1.5; margin-bottom: 16px; }
-  .dup-modal-meta {
-    background: var(--teal-soft); border: 1px solid #c5dbdc; border-radius: 8px;
-    padding: 9px 12px; font-size: 12px; color: var(--teal-dark); margin-bottom: 16px;
-  }
-  .dup-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
-  .btn-cancel-dup {
-    border: 1px solid var(--border); background: #eef4f4; color: var(--text);
-    border-radius: 8px; padding: 9px 16px; font-weight: 700; font-size: 13px; cursor: pointer;
-  }
-  .btn-new-entry-dup {
-    border: 1px solid var(--teal); background: var(--teal-soft); color: var(--teal-dark);
-    border-radius: 8px; padding: 9px 16px; font-weight: 700; font-size: 13px; cursor: pointer;
-  }
-  .btn-override-dup {
-    border: 0; background: var(--warn); color: #fff;
-    border-radius: 8px; padding: 9px 16px; font-weight: 700; font-size: 13px; cursor: pointer;
-  }
-
-  /* Popup modal for Today's Patient Updates editor */
-  .tu-modal-backdrop {
-    position: fixed; inset: 0; z-index: 15000;
-    display: none; align-items: center; justify-content: center;
-    background: rgba(7, 66, 69, 0.52); backdrop-filter: blur(3px); padding: 16px;
-  }
-  .tu-modal-backdrop.is-active { display: flex; }
-  .tu-modal-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-    max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto;
-    padding: 20px 22px; box-shadow: 0 20px 50px rgba(7, 66, 69, 0.28);
-  }
-  .tu-modal-head {
-    display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid #e7eff0;
-  }
-  .tu-modal-close {
-    border: 1px solid var(--border); background: #eef4f4; color: var(--teal-dark);
-    border-radius: 8px; width: 34px; height: 34px; font-size: 18px; font-weight: 700;
-    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-  }
-  .tu-modal-close:hover { background: var(--teal); color: #fff; border-color: var(--teal); }
-
-  /* User-centered redesign: sticky workspace bar, clean view switcher, sticky A4 preview */
-  .ux-shell { max-width: 1360px; margin: 14px auto 36px; padding: 0 20px; }
-  .ux-topbar {
-    position: sticky; top: 8px; z-index: 40;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    background: rgba(255,255,255,0.95); backdrop-filter: blur(8px);
-    border: 1px solid var(--border); border-radius: 14px;
-    padding: 12px 18px; margin-bottom: 14px;
-    box-shadow: 0 8px 24px rgba(7,66,69,0.08);
-  }
-  .ux-brand-title { font-size: 16px; font-weight: 800; color: var(--teal-dark); }
-  .ux-brand-sub { font-size: 12px; color: var(--muted); }
-  .ux-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
-  .ux-tab {
-    flex: 1 1 180px; border: 1px solid var(--border); background: var(--teal-soft); color: var(--teal-dark);
-    border-radius: 999px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
-  }
-  .ux-tab.is-active, .ux-tab:hover { background: var(--teal); color: #fff; border-color: var(--teal); }
-  .ux-jump {
-    text-decoration: none; border: 1px solid #c5dbdc; background: #fff; color: var(--teal-dark);
-    border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 700;
-  }
-  .ux-grid-note {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    background: #e9f5f5; border: 1px solid #c6dde0; color: var(--teal-dark);
-    border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; font-weight: 600;
-  }
-  .app { margin: 0 0 22px !important; padding: 0 !important; max-width: 100% !important; grid-template-columns: minmax(340px, 430px) minmax(0, 1fr) !important; }
-  .panel, .preview-card { border-radius: 14px !important; }
-  .preview-card { position: sticky; top: 76px; }
-  .today-updates-wrap, #todayUpdatesSection.today-updates-wrap { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
-  @media (max-width: 1040px) { .app { grid-template-columns: 1fr !important; } .preview-card { position: static; } }
-  @media (max-width: 640px) {
-    .ux-shell { padding: 0 12px; }
-    .ux-nav { width: 100%; }
-    .ux-tab, .ux-jump { flex: 1 1 auto; text-align: center; }
-  }
-  @media print { .ux-topbar, .ux-grid-note { display: none !important; } .ux-shell { margin: 0 !important; padding: 0 !important; max-width: none !important; } }
-
-  /* === Responsive Viewport & Field Width Fixes (v2) === */
-  html, body {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  .ux-shell,
-  .app,
-  .panel,
-  .preview-card,
-  .today-updates-wrap,
-  .today-updates-card,
-  .step1-box,
-  .search-row,
-  .form-grid-2,
-  .field-group,
-  .tu-meta-grid,
-  .tu-form-grid,
-  .tu-stats,
-  .actions {
-    min-width: 0 !important;
-    max-width: 100% !important;
-  }
-  .panel,
-  .preview-card,
-  .today-updates-card,
-  .step1-box {
-    width: 100% !important;
-  }
-  .panel-header {
-    flex-wrap: wrap;
-  }
-  .step1-header {
-    flex-wrap: wrap;
-  }
-  .search-row > *,
-  .form-grid-2 > *,
-  .tu-meta-grid > *,
-  .tu-form-grid > *,
-  .tu-stats > *,
-  .actions > * {
-    min-width: 0 !important;
-    max-width: 100% !important;
-  }
-  input,
-  select,
-  textarea,
-  .tu-textarea,
-  .tu-filter {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    box-sizing: border-box !important;
-  }
-  .btn,
-  .btn-search,
-  .new-patient-link,
-  .print-btn-inline,
-  .ux-tab {
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-  }
-  .tu-table-wrap,
-  .preview-wrapper {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-  }
-  @media (max-width: 1040px) {
-    .app {
-      grid-template-columns: minmax(0, 1fr) !important;
-    }
-    .preview-card {
-      position: static !important;
-    }
-  }
-  @media (max-width: 640px) {
-    .ux-shell {
-      padding: 0 10px !important;
-    }
-    .ux-topbar {
-      padding: 10px 12px !important;
-    }
-    .ux-tab {
-      flex: 1 1 calc(50% - 8px) !important;
-      padding: 8px 10px !important;
-      font-size: 12.5px !important;
-      white-space: nowrap;
-    }
-    .panel,
-    .preview-card,
-    .today-updates-card {
-      padding: 14px !important;
-    }
-    .form-grid-2 {
-      grid-template-columns: minmax(0, 1fr) !important;
-      gap: 0 !important;
-    }
-    .search-row {
-      grid-template-columns: minmax(0, 1fr) !important;
-    }
-    .btn-search {
-      width: 100% !important;
-    }
-    .actions {
-      grid-template-columns: minmax(0, 1fr) !important;
-    }
-  }
-  @media (max-width: 400px) {
-    .ux-tab {
-      flex: 1 1 100% !important;
-    }
-    .step-pills {
-      flex-wrap: wrap;
-    }
-  }
-
-  /* === Beautified Desktop Segmented Tabs (v3) === */
-  .ux-topbar {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 16px !important;
-    padding: 10px 18px !important;
-    border-radius: 14px !important;
-  }
-  .ux-topbar-info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-  .ux-topbar-title {
-    font-size: 14.5px;
-    font-weight: 800;
-    color: var(--teal-dark);
-    letter-spacing: -0.01em;
-    line-height: 1.2;
-  }
-  .ux-topbar-sub {
-    font-size: 12px;
-    color: var(--muted);
-    line-height: 1.25;
-  }
-  .ux-nav {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 4px !important;
-    width: auto !important;
-    flex-wrap: nowrap !important;
-    background: var(--teal-soft);
-    border: 1px solid #c9dfe0;
-    border-radius: 12px;
-    padding: 4px;
-    flex-shrink: 0;
-  }
-  .ux-tab {
-    flex: 0 0 auto !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 7px !important;
-    border: 1px solid transparent !important;
-    background: transparent !important;
-    color: var(--teal-dark) !important;
-    border-radius: 9px !important;
-    padding: 8px 20px !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    line-height: 1.2 !important;
-    white-space: nowrap !important;
-    cursor: pointer;
-    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.1s ease;
-  }
-  .ux-tab:hover:not(.is-active) {
-    background: rgba(255, 255, 255, 0.72) !important;
-    color: var(--teal) !important;
-  }
-  .ux-tab.is-active {
-    background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%) !important;
-    color: #fff !important;
-    box-shadow: 0 3px 10px rgba(7, 66, 69, 0.22);
-  }
-  .ux-tab-ico {
-    font-size: 13.5px;
-    line-height: 1;
-  }
   @media (max-width: 720px) {
     .ux-topbar {
-      flex-direction: column !important;
-      align-items: stretch !important;
-      gap: 10px !important;
-      padding: 12px !important;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      padding: 12px;
     }
-    .ux-topbar-info {
-      text-align: center;
-    }
+    .ux-topbar-info { text-align: center; }
     .ux-nav {
-      width: 100% !important;
-      display: grid !important;
-      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .ux-tab {
-      width: 100% !important;
-      padding: 9px 10px !important;
+    .ux-tab { width: 100%; padding: 9px 10px; }
+  }
+  @media (max-width: 640px) {
+    .tu-modal-backdrop {
+      align-items: flex-end;
+      padding: 0;
+    }
+    .tu-modal-card {
+      max-width: 100%;
+      max-height: 92dvh;
+      border-radius: 16px 16px 0 0;
+      border-bottom: 0;
+    }
+    #tuEditor {
+      padding: 14px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+    .tu-modal-head {
+      margin: -14px -14px 12px;
+      padding: 12px 14px;
+    }
+    .tu-meta-grid,
+    .tu-form-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    #tuEditor .tu-textarea {
+      min-height: 96px;
+      font-size: 16px;
+    }
+    #tuEditor input { font-size: 16px; }
+    #tuCancelBtn,
+    #tuSaveBtn {
+      width: 100%;
+      min-height: 44px;
+      justify-content: center;
     }
   }
+  @media (max-width: 560px) {
+    .ux-shell { padding: 0 12px; }
+    .panel, .preview-card { padding: 14px; }
+    .form-grid-2 { grid-template-columns: 1fr; gap: 0; }
+    .search-row { grid-template-columns: 1fr; }
+    .btn-search { width: 100%; }
+    .actions { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 400px) {
+    .ux-tab { flex: 1 1 100%; }
+    .step-pills { flex-wrap: wrap; }
+  }
   @media (max-width: 380px) {
-    .ux-nav {
-      grid-template-columns: minmax(0, 1fr) !important;
+    .ux-nav { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* A4 print layout */
+  @media print {
+    @page { size: A4 portrait; margin: 0; }
+
+    html, body {
+      background: #fff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 210mm !important;
+      height: 297mm !important;
+      overflow: hidden !important;
+    }
+
+    body * { visibility: hidden !important; }
+
+    #clinicHeaderMount,
+    .topbar,
+    .sdc-nav-backdrop,
+    .ux-topbar,
+    .panel,
+    .preview-header,
+    #todayUpdatesSection,
+    .today-updates-wrap,
+    .app-footer,
+    .sdc-modal-backdrop,
+    .sdc-profile-backdrop,
+    .dup-modal-backdrop,
+    .tu-modal-backdrop,
+    .full-loader-backdrop,
+    #lookupLoader {
+      display: none !important;
+    }
+
+    .ux-shell,
+    .app,
+    .preview-card,
+    .preview-wrapper {
+      display: block !important;
+      position: static !important;
+      width: 210mm !important;
+      max-width: 210mm !important;
+      height: 297mm !important;
+      max-height: 297mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      background: #fff !important;
+      overflow: hidden !important;
+    }
+
+    #a4Page,
+    #a4Page * { visibility: visible !important; }
+
+    #a4Page {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      transform: none !important;
+      width: 210mm !important;
+      height: 297mm !important;
+      max-height: 297mm !important;
+      margin: 0 !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      background: #fff !important;
+      overflow: hidden !important;
+      page-break-after: avoid !important;
+      break-after: avoid !important;
+    }
+
+    .name-item {
+      left: 114mm !important;
+      right: auto !important;
+      width: 58mm !important;
+      max-width: 58mm !important;
+      font-size: 11.5px !important;
+      line-height: 1.25 !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .age-gender-item {
+      right: 12mm !important;
+      left: auto !important;
+      width: auto !important;
+      white-space: nowrap;
     }
   }
 
-  /* === Styled WhatsApp Welcome Checkbox Card (v6) === */
-  .wa-opt-card {
-    display: flex;
-    align-items: flex-start;
-    gap: 11px;
-    margin-top: 12px;
-    padding: 11px 13px;
-    border: 1.25px solid #cfe3e1;
-    border-radius: 10px;
-    background: #f8fcfb;
-    cursor: pointer;
-    transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-    user-select: none;
-  }
-  .wa-opt-card:hover {
-    background: #f0f9f7;
-    border-color: #9ecfc9;
-  }
-  .wa-opt-card:has(#sendWelcomeWa:checked) {
-    background: #f0fbf5;
-    border-color: #86d5aa;
-    box-shadow: 0 2px 8px rgba(21, 128, 61, 0.08);
-  }
-  .wa-opt-card #sendWelcomeWa {
-    width: 18px !important;
-    height: 18px !important;
-    min-width: 18px !important;
-    min-height: 18px !important;
-    margin: 2px 0 0 !important;
-    padding: 0 !important;
-    flex-shrink: 0 !important;
-    accent-color: #16a34a;
-    cursor: pointer;
-  }
-  .wa-opt-ico {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: #dcfce7;
-    color: #15803d;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    margin-top: -1px;
-  }
-  .wa-opt-ico svg {
-    width: 17px;
-    height: 17px;
-    display: block;
-  }
-  .wa-opt-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-    flex: 1;
-  }
-  .wa-opt-title-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .wa-opt-title {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--text);
-    line-height: 1.3;
-  }
-  .wa-opt-badge {
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: #dcfce7;
-    color: #15803d;
-    border: 1px solid #bbf7d0;
-    white-space: nowrap;
-  }
-  .wa-opt-sub {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--muted);
-    line-height: 1.35;
+  /* Mobile polish for duplicate modal, WhatsApp bar, and A4 wrapper */
+  @media (max-width: 560px) {
+    .dup-modal-actions {
+      flex-direction: column-reverse;
+    }
+    .dup-modal-actions button {
+      width: 100%;
+      min-height: 42px;
+    }
+    #enrollMsgBar > div {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .enroll-wa-btn {
+      justify-content: center;
+    }
   }
 </style>
 </head>
@@ -779,7 +1092,7 @@
 
 <div id="tuEditorModal" class="tu-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tuModalTitle" aria-hidden="true">
   <div class="tu-modal-card">
-    <div id="tuEditor" class="tu-editor" style="margin-top:0;padding-top:0;border-top:0;">
+    <div id="tuEditor">
       <div class="tu-modal-head">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <strong id="tuModalTitle" style="font-size:15.5px;color:var(--teal-dark);">Update Patient Record</strong>
@@ -825,139 +1138,177 @@
       </button>
     </nav>
   </header>
-<main class="app">
-  <section class="panel">
-    <div class="panel-header">
-      <div><h1>Patient Entry</h1><p class="hint">Search first to preserve RX ID for follow-ups.</p></div>
-      <div class="step-pills"><span class="step-pill">1. Find</span><span class="step-pill">2. Print</span></div>
-    </div>
-    <div class="step1-box">
-      <div class="step1-header">
-        <span class="step1-label">Find Existing Patient</span>
-        <button type="button" id="continueNewBtn" class="new-patient-link">+ New Patient</button>
+
+  <main class="app">
+    <section class="panel">
+      <div class="panel-header">
+        <div><h1>Patient Entry</h1><p class="hint">Search first to preserve RX ID for follow-ups.</p></div>
+        <div class="step-pills"><span class="step-pill">1. Find</span><span class="step-pill">2. Print</span></div>
       </div>
-      <div class="search-row">
-        <input type="text" id="searchQuery" placeholder="Name, 10-digit mobile, or RX ID" autocomplete="off" />
-        <button type="button" id="searchBtn" class="btn-search"><span aria-hidden="true">&#128269;</span><span>Find</span></button>
+      <div class="step1-box">
+        <div class="step1-header">
+          <span class="step1-label">Find Existing Patient</span>
+          <button type="button" id="continueNewBtn" class="new-patient-link">+ New Patient</button>
+        </div>
+        <div class="search-row">
+          <input type="text" id="searchQuery" placeholder="Name, 10-digit mobile, or RX ID" autocomplete="off" />
+          <button type="button" id="searchBtn" class="btn-search"><span aria-hidden="true">&#128269;</span><span>Find</span></button>
+        </div>
+        <div class="step1-actions">
+          <div id="searchStatus" class="search-status"></div>
+        </div>
+        <div id="matchList" class="match-list"></div>
       </div>
-      <div class="step1-actions">
-        <div id="searchStatus" class="search-status"></div>
-      </div>
-      <div id="matchList" class="match-list"></div>
-    </div>
-    <div id="modeBanner" class="mode-banner"><span id="modeBannerText"></span><span id="modeBannerRx" style="font-family:monospace;"></span></div>
-    <div id="patientFormFields" class="is-locked">
-      <div class="form-grid-2">
-        <div class="field-group"><label for="rxIdInput">RX ID</label><input type="text" id="rxIdInput" readonly></div>
-        <div class="field-group"><label for="inputDate">Date</label><input type="date" id="inputDate" class="picker-full"></div>
-      </div>
-      <div class="field-group"><label for="inputName">Patient Name</label><input type="text" id="inputName" placeholder="ENTER PATIENT NAME"></div>
-      <div class="form-grid-2">
-        <div class="field-group"><label for="inputAge">Age (Yrs)</label><input type="number" id="inputAge" min="1" max="99" placeholder="e.g. 28"></div>
-        <div class="field-group"><label for="inputGender">Gender</label><select id="inputGender"><option value="">Select</option><option value="M">M</option><option value="F">F</option><option value="OTH">OTHER</option></select></div>
-      </div>
-      <div class="form-grid-2">
-        <div class="field-group"><label for="inputMobile">Mobile</label><input type="tel" id="inputMobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile"></div>
-        <div class="field-group"><label for="doctorName">Doctor</label><select id="doctorName"><option value="Dr. Dipansh" selected>Dr. Dipansh</option><option value="Dr. Riya">Dr. Riya</option><option value="Dr. Mili">Dr. Mili</option></select></div>
-      </div>
-      <div class="actions">
-        <button type="button" id="printBtn" class="btn btn-primary"><span aria-hidden="true">&#128424;</span><span>Print A4</span></button>
-        <button type="button" id="clearBtn" class="btn btn-secondary">Reset</button>
-        <button type="button" id="saveBtn" class="btn btn-save">Save Entry</button>
-        <div id="statusText" class="status-text"></div>
-      </div>
-      <label class="wa-opt-card" for="sendWelcomeWa">
-        <input type="checkbox" id="sendWelcomeWa" checked>
-        <span class="wa-opt-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36h.55c.18 0 .42-.07.65.49.24.58.82 2 .89 2.14.07.15.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.28 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z"/>
-          </svg>
-        </span>
-        <span class="wa-opt-text">
-          <span class="wa-opt-title-row">
-            <span class="wa-opt-title">Trigger WhatsApp welcome message</span>
-            <span class="wa-opt-badge">New Enrollment</span>
+      <div id="modeBanner" class="mode-banner"><span id="modeBannerText"></span><span id="modeBannerRx" style="font-family:monospace;"></span></div>
+      <div id="patientFormFields" class="is-locked">
+        <div class="form-grid-2">
+          <div class="field-group"><label for="rxIdInput">RX ID</label><input type="text" id="rxIdInput" readonly></div>
+          <div class="field-group"><label for="inputDate">Date</label><input type="date" id="inputDate" class="picker-full"></div>
+        </div>
+        <div class="field-group"><label for="inputName">Patient Name</label><input type="text" id="inputName" placeholder="ENTER PATIENT NAME"></div>
+        <div class="form-grid-2">
+          <div class="field-group"><label for="inputAge">Age (Yrs)</label><input type="number" id="inputAge" min="1" max="99" placeholder="e.g. 28"></div>
+          <div class="field-group"><label for="inputGender">Gender</label><select id="inputGender"><option value="">Select</option><option value="M">M</option><option value="F">F</option><option value="OTH">OTHER</option></select></div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group"><label for="inputMobile">Mobile</label><input type="tel" id="inputMobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile"></div>
+          <div class="field-group"><label for="doctorName">Doctor</label><select id="doctorName"><option value="Dr. Dipansh" selected>Dr. Dipansh</option><option value="Dr. Riya">Dr. Riya</option><option value="Dr. Mili">Dr. Mili</option></select></div>
+        </div>
+        <div class="actions">
+          <button type="button" id="printBtn" class="btn btn-primary"><span aria-hidden="true">&#128424;</span><span>Print A4</span></button>
+          <button type="button" id="clearBtn" class="btn btn-secondary">Reset</button>
+          <button type="button" id="saveBtn" class="btn btn-save">Save Entry</button>
+          <div id="statusText" class="status-text"></div>
+        </div>
+        <label class="wa-opt-card" for="sendWelcomeWa">
+          <input type="checkbox" id="sendWelcomeWa" checked>
+          <span class="wa-opt-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36h.55c.18 0 .42-.07.65.49.24.58.82 2 .89 2.14.07.15.12.31.02.5-.1.19-.15.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.28 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z"/>
+            </svg>
           </span>
-          <span class="wa-opt-sub">Automatically prepares a greeting message for newly registered patients.</span>
-        </span>
-      </label>
-      <div id="enrollMsgBar" class="enroll-msg-bar">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <span id="enrollMsgText"></span>
-          <a id="enrollWaLink" class="enroll-wa-btn" href="#" target="_blank" rel="noopener">Send WhatsApp</a>
+          <span class="wa-opt-text">
+            <span class="wa-opt-title-row">
+              <span class="wa-opt-title">Trigger WhatsApp welcome message</span>
+              <span class="wa-opt-badge">New Enrollment</span>
+            </span>
+            <span class="wa-opt-sub">Automatically prepares a greeting message for newly registered patients.</span>
+          </span>
+        </label>
+        <div id="enrollMsgBar" class="enroll-msg-bar">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span id="enrollMsgText"></span>
+            <a id="enrollWaLink" class="enroll-wa-btn" href="#" target="_blank" rel="noopener">Send WhatsApp</a>
+          </div>
         </div>
       </div>
+    </section>
+
+    <div class="preview-card">
+      <div class="preview-header">
+        <span class="preview-label">A4 Prescription Preview</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="preview-pill">A4 Printable</span>
+          <button type="button" id="quickPrintBtn" class="print-btn-inline"><span aria-hidden="true">&#128424;</span><span>Print</span></button>
+        </div>
+      </div>
+      <div class="preview-wrapper" id="previewWrapper">
+        <section class="a4-page" id="a4Page">
+          <div id="previewRxId" class="field-item rx-id-item"></div>
+          <div id="previewDate" class="field-item date-item"></div>
+          <div id="previewName" class="field-item name-item"></div>
+          <div id="previewAgeGender" class="field-item age-gender-item"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <section class="today-updates-wrap is-hidden" id="todayUpdatesSection" aria-label="Today's Patient Updates">
+    <div class="today-updates-card">
+      <div class="tu-head">
+        <div>
+          <h2 class="tu-title">Today's Patient Updates</h2>
+          <p class="hint">Staff &amp; admin quick list for today's <strong>Patient Database</strong> entries — click <strong>Update</strong> to edit <strong>Mobile Number</strong> and <strong>Treatment Done</strong> by RX ID.</p>
+        </div>
+        <div class="tu-controls">
+          <span id="tuDateBadge" class="tu-badge">Today</span>
+          <button type="button" id="tuRefreshBtn" class="btn btn-primary" style="min-height:36px;padding:7px 14px;font-size:12.5px;">Refresh List</button>
+        </div>
+      </div>
+
+      <div class="tu-stats">
+        <div class="tu-stat"><span class="tu-stat-lbl">Total Today</span><span id="tuStatTotal" class="tu-stat-val">0</span></div>
+        <div class="tu-stat"><span class="tu-stat-lbl">Treatment Logged</span><span id="tuStatLogged" class="tu-stat-val">0</span></div>
+        <div class="tu-stat"><span class="tu-stat-lbl">Pending Update</span><span id="tuStatPending" class="tu-stat-val">0</span></div>
+      </div>
+
+      <div class="tu-filter-row">
+        <input type="text" id="tuFilterInput" class="tu-filter" placeholder="Filter today's list by RX ID, name, or mobile..." autocomplete="off" />
+        <span id="tuCountHint" class="hint"></span>
+      </div>
+
+      <div class="tu-table-wrap">
+        <table class="tu-table">
+          <thead>
+            <tr>
+              <th>RX ID</th>
+              <th>Patient Name</th>
+              <th>Mobile</th>
+              <th>Doctor</th>
+              <th>Treatment Done</th>
+              <th style="width:105px;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="tuTableBody">
+            <tr><td colspan="6" class="tu-empty">Loading today's records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="tuListStatus" class="tu-status" style="color:var(--teal);"></div>
     </div>
   </section>
-  <div class="preview-card">
-    <div class="preview-header">
-      <span class="preview-label">A4 Prescription Preview</span>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span class="preview-pill">A4 Printable</span>
-        <button type="button" id="quickPrintBtn" class="print-btn-inline"><span aria-hidden="true">&#128424;</span><span>Print</span></button>
-      </div>
-    </div>
-    <div class="preview-wrapper" id="previewWrapper">
-      <section class="a4-page" id="a4Page">
-        <div id="previewRxId" class="field-item rx-id-item"></div>
-        <div id="previewDate" class="field-item date-item"></div>
-        <div id="previewName" class="field-item name-item"></div>
-        <div id="previewAgeGender" class="field-item age-gender-item"></div>
-      </section>
-    </div>
-  </div>
-</main>
-
-<section class="today-updates-wrap" id="todayUpdatesSection" aria-label="Today's Patient Updates">
-  <div class="today-updates-card">
-    <div class="tu-head">
-      <div>
-        <h2 class="tu-title">Today's Patient Updates</h2>
-        <p class="hint">Staff &amp; admin quick list for today's <strong>Patient Database</strong> entries — click <strong>Update</strong> to edit <strong>Mobile Number</strong> and <strong>Treatment Done</strong> by RX ID.</p>
-      </div>
-      <div class="tu-controls">
-        <span id="tuDateBadge" class="tu-badge">Today</span>
-        <button type="button" id="tuRefreshBtn" class="btn btn-primary" style="min-height:36px;padding:7px 14px;font-size:12.5px;">Refresh List</button>
-      </div>
-    </div>
-
-    <div class="tu-stats">
-      <div class="tu-stat"><span class="tu-stat-lbl">Total Today</span><span id="tuStatTotal" class="tu-stat-val">0</span></div>
-      <div class="tu-stat"><span class="tu-stat-lbl">Treatment Logged</span><span id="tuStatLogged" class="tu-stat-val">0</span></div>
-      <div class="tu-stat"><span class="tu-stat-lbl">Pending Update</span><span id="tuStatPending" class="tu-stat-val">0</span></div>
-    </div>
-
-    <div class="tu-filter-row">
-      <input type="text" id="tuFilterInput" class="tu-filter" placeholder="Filter today's list by RX ID, name, or mobile..." autocomplete="off" />
-      <span id="tuCountHint" class="hint"></span>
-    </div>
-
-    <div class="tu-table-wrap">
-      <table class="tu-table">
-        <thead>
-          <tr>
-            <th>RX ID</th>
-            <th>Patient Name</th>
-            <th>Mobile</th>
-            <th>Doctor</th>
-            <th>Treatment Done</th>
-            <th style="width:105px;">Action</th>
-          </tr>
-        </thead>
-        <tbody id="tuTableBody">
-          <tr><td colspan="6" class="tu-empty">Loading today's records...</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div id="tuListStatus" class="tu-status" style="color:var(--teal);"></div>
-  </div>
-</section>
 </div>
 
 <script>
-  const searchQuery = document.getElementById('searchQuery'), searchBtn = document.getElementById('searchBtn'), searchStatus = document.getElementById('searchStatus'), matchList = document.getElementById('matchList'), continueNewBtn = document.getElementById('continueNewBtn'), modeBanner = document.getElementById('modeBanner'), modeBannerText = document.getElementById('modeBannerText'), modeBannerRx = document.getElementById('modeBannerRx'), patientFormFields = document.getElementById('patientFormFields'), rxIdInput = document.getElementById('rxIdInput'), inputDate = document.getElementById('inputDate'), inputName = document.getElementById('inputName'), inputAge = document.getElementById('inputAge'), inputGender = document.getElementById('inputGender'), inputMobile = document.getElementById('inputMobile'), inputDoctor = document.getElementById('doctorName'), previewRxId = document.getElementById('previewRxId'), previewDate = document.getElementById('previewDate'), previewName = document.getElementById('previewName'), previewAgeGender = document.getElementById('previewAgeGender'), previewWrapper = document.getElementById('previewWrapper'), a4Page = document.getElementById('a4Page'), statusText = document.getElementById('statusText'), printBtn = document.getElementById('printBtn'), clearBtn = document.getElementById('clearBtn'), saveBtn = document.getElementById('saveBtn');
-  const fullScreenLoader = document.getElementById('fullScreenLoader'), fullLoaderText = document.getElementById('fullLoaderText'), fullLoaderSub = document.getElementById('fullLoaderSub');
-  let currentMode = 'NEW', currentVisitType = 'NEW', patientSelected = false, isSubmitting = false, statusClearTimer = null;
+  const searchQuery = document.getElementById('searchQuery'),
+        searchBtn = document.getElementById('searchBtn'),
+        searchStatus = document.getElementById('searchStatus'),
+        matchList = document.getElementById('matchList'),
+        continueNewBtn = document.getElementById('continueNewBtn'),
+        modeBanner = document.getElementById('modeBanner'),
+        modeBannerText = document.getElementById('modeBannerText'),
+        modeBannerRx = document.getElementById('modeBannerRx'),
+        patientFormFields = document.getElementById('patientFormFields'),
+        rxIdInput = document.getElementById('rxIdInput'),
+        inputDate = document.getElementById('inputDate'),
+        inputName = document.getElementById('inputName'),
+        inputAge = document.getElementById('inputAge'),
+        inputGender = document.getElementById('inputGender'),
+        inputMobile = document.getElementById('inputMobile'),
+        inputDoctor = document.getElementById('doctorName'),
+        previewRxId = document.getElementById('previewRxId'),
+        previewDate = document.getElementById('previewDate'),
+        previewName = document.getElementById('previewName'),
+        previewAgeGender = document.getElementById('previewAgeGender'),
+        previewWrapper = document.getElementById('previewWrapper'),
+        a4Page = document.getElementById('a4Page'),
+        statusText = document.getElementById('statusText'),
+        printBtn = document.getElementById('printBtn'),
+        quickPrintBtn = document.getElementById('quickPrintBtn'),
+        clearBtn = document.getElementById('clearBtn'),
+        saveBtn = document.getElementById('saveBtn'),
+        fullScreenLoader = document.getElementById('fullScreenLoader'),
+        fullLoaderText = document.getElementById('fullLoaderText'),
+        fullLoaderSub = document.getElementById('fullLoaderSub');
+
+  let currentMode = 'NEW',
+      currentVisitType = 'NEW',
+      patientSelected = false,
+      isSubmitting = false,
+      statusClearTimer = null,
+      isPrinting = false,
+      printLockTimer = null,
+      loaderRefCount = 0;
 
   function setStatusMessage(text, color = 'var(--teal)', autoClearMs = 4500) {
     if (statusClearTimer) {
@@ -974,28 +1325,53 @@
     }
   }
 
-	let isPrinting = false;
-	let printLockTimer = null;
+  function getLocalIsoDate_(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
 
-	function triggerSinglePrint_() {
-	  if (isPrinting) return;
-	  isPrinting = true;
-	  clearTimeout(printLockTimer);
+  function formatA4Date_(iso) {
+    const p = String(iso || '').split('-');
+    return p.length === 3 ? `${p[2]} ${p[1]}   ${p[0].slice(-2)}` : '';
+  }
 
-	  const release = () => {
-		clearTimeout(printLockTimer);
-		isPrinting = false;
-	  };
+  let lastPrintInvokeAt = 0;
 
-	  window.addEventListener('afterprint', release, { once: true });
-	  printLockTimer = setTimeout(release, 4000);
+  function triggerSinglePrint_(onDone) {
+    const nowTs = Date.now();
+    if (isPrinting || (nowTs - lastPrintInvokeAt) < 1200) return;
+    isPrinting = true;
+    lastPrintInvokeAt = nowTs;
+    clearTimeout(printLockTimer);
 
-	  syncPreviewFromInputs();
-	  window.print();
-	}
+    let doneCalled = false;
+    const release = () => {
+      clearTimeout(printLockTimer);
+      window.removeEventListener('afterprint', release);
+      document.removeEventListener('visibilitychange', onVisChange);
+      if (!isPrinting) return;
+      isPrinting = false;
+      if (!doneCalled && typeof onDone === 'function') {
+        doneCalled = true;
+        onDone();
+      }
+    };
 
-  let loaderRefCount = 0;
-   function setFullScreenLoading(show, title = 'Saving prescription...', sub = 'Please wait, do not close this window.') {
+    const onVisChange = () => {
+      if (document.visibilityState === 'visible' && (Date.now() - lastPrintInvokeAt) > 1200) {
+        setTimeout(release, 350);
+      }
+    };
+
+    window.addEventListener('afterprint', release, { once: true });
+    document.addEventListener('visibilitychange', onVisChange);
+    // Safety fallback for browsers that do not fire afterprint reliably
+    printLockTimer = setTimeout(release, 15000);
+
+    syncPreviewFromInputs();
+    window.print();
+  }
+
+  function setFullScreenLoading(show, title = 'Saving prescription...', sub = 'Please wait, do not close this window.') {
     if (window.SDC_BLOCKER && typeof window.SDC_BLOCKER.block === 'function') {
       if (show) {
         loaderRefCount += 1;
@@ -1021,6 +1397,7 @@
       }
     }
   }
+
   function forceHideFullScreenLoading() {
     loaderRefCount = 0;
     if (window.SDC_BLOCKER) {
@@ -1046,6 +1423,7 @@
     fullScreenLoader.classList.remove('is-active');
     fullScreenLoader.setAttribute('aria-hidden', 'true');
   }
+
   window.SDC_FULL_LOADER = {
     show: (title, sub) => setFullScreenLoading(true, title, sub),
     hide: () => setFullScreenLoading(false),
@@ -1053,15 +1431,31 @@
   };
 
   function scaleA4Preview() {
+    if (!previewWrapper || !a4Page) return;
     const w = previewWrapper.clientWidth;
-    if (w < a4Page.offsetWidth) { const s = w / a4Page.offsetWidth; a4Page.style.transform = `scale(${s})`; previewWrapper.style.height = `${Math.ceil(a4Page.offsetHeight * s) + 12}px`; }
-    else { a4Page.style.transform = 'none'; previewWrapper.style.height = 'auto'; }
+    if (!w) return;
+    const baseW = a4Page.offsetWidth || 794;
+    if (w < baseW) {
+      const s = w / baseW;
+      a4Page.style.transform = `scale(${s})`;
+      previewWrapper.style.height = `${Math.ceil((a4Page.offsetHeight || 1123) * s) + 12}px`;
+    } else {
+      a4Page.style.transform = 'none';
+      previewWrapper.style.height = 'auto';
+    }
   }
   window.addEventListener('resize', scaleA4Preview);
+  window.addEventListener('load', scaleA4Preview);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(scaleA4Preview).catch(() => {});
+  }
+
   function generateRxId() { return `RX-${Date.now().toString().slice(-6)}`; }
   function setRxIdDisplay(rx = '') { rxIdInput.value = rx; previewRxId.textContent = rx; }
+
   function unlockForMode(mode, rxId = '') {
-    currentMode = mode; patientSelected = true;
+    currentMode = mode;
+    patientSelected = true;
     patientFormFields.classList.remove('is-locked');
     saveBtn.style.display = 'block';
     modeBanner.style.display = 'flex';
@@ -1070,14 +1464,13 @@
     modeBannerRx.textContent = rxId;
   }
 
-  const quickPrintBtn = document.getElementById('quickPrintBtn');
   function setButtonLoading(btn, isLoading, labelText = '') {
     if (!btn) return;
     if (isLoading) {
       if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
       btn.disabled = true;
       btn.classList.add('is-loading');
-     btn.innerHTML =
+      btn.innerHTML =
         `<svg class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
         `<path d="M12 5.5c-1.8-1.5-4.5-1.5-5.5 1-1 2.4.2 5.2 1.2 7.5.5 1.2.6 3.2 1.3 4.5.5 1 1.7.8 2-.3l.8-2.7c.1-.4.4-.5.7-.5s.6.1.7.5l.8 2.7c.3 1.1 1.5 1.3 2 .3.7-1.3.8-3.3 1.3-4.5 1-2.3 2.2-5.1 1.2-7.5-1-2.5-3.7-2.5-5.5-1z"/>` +
         `</svg><span>${labelText}</span>`;
@@ -1102,10 +1495,6 @@
     return {};
   }
 
-  function getLocalIsoDate_(d = new Date()) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
-
   function clampInputDateToToday_(showWarning = false) {
     const todayIso = getLocalIsoDate_();
     inputDate.setAttribute('max', todayIso);
@@ -1121,26 +1510,21 @@
     return false;
   }
 
-  inputDate.addEventListener('click', () => {
-    clampInputDateToToday_(false);
-    if (typeof inputDate.showPicker === 'function') {
-      try { inputDate.showPicker(); } catch (_) {}
-    }
-  });
-  ['input', 'change', 'blur'].forEach((evt) => {
-    inputDate.addEventListener(evt, () => {
-      const clamped = clampInputDateToToday_(evt !== 'input');
-      if (!clamped) syncPreviewFromInputs();
-    });
-  });
   function syncPreviewFromInputs() {
     previewRxId.textContent = rxIdInput.value.trim();
-    const p = (inputDate.value || '').split('-');
-    previewDate.textContent = p.length === 3 ? `${p[2]} ${p[1]}   ${p[0].slice(-2)}` : '';
+    previewDate.textContent = formatA4Date_(inputDate.value);
     previewName.textContent = inputName.value.trim().toUpperCase();
     previewAgeGender.textContent = (inputAge.value && inputGender.value)
       ? `${inputAge.value} /   ${inputGender.value}`
       : (inputAge.value || '');
+  }
+
+  function initTodayDate_() {
+    const isoToday = getLocalIsoDate_();
+    inputDate.value = isoToday;
+    inputDate.setAttribute('max', isoToday);
+    inputDate.max = isoToday;
+    previewDate.textContent = formatA4Date_(isoToday);
   }
 
   function applyDraftToFieldsAndPreview(draft = {}) {
@@ -1158,6 +1542,30 @@
       gender: inputGender.value,
       mobile: inputMobile.value.replace(/\D/g, '').slice(0, 10),
     };
+  }
+
+  function clearSingleFieldError_(el) {
+    if (!el) return;
+    el.classList.remove('is-invalid');
+    const err = el.parentElement?.querySelector('.field-error');
+    if (err) err.remove();
+  }
+
+  function clearFieldErrors() {
+    [rxIdInput, inputDate, inputName, inputAge, inputGender, inputDoctor].forEach(clearSingleFieldError_);
+  }
+
+  function showFieldError(el, msg) {
+    if (!el) return;
+    el.classList.add('is-invalid');
+    let err = el.parentElement?.querySelector('.field-error');
+    if (!err) {
+      err = document.createElement('div');
+      err.className = 'field-error';
+      el.parentElement?.appendChild(err);
+    }
+    err.textContent = msg;
+    err.classList.add('visible');
   }
 
   function resetFormAfterPrint(showMessage = true, messageText = 'Printed & reset for next patient.') {
@@ -1181,26 +1589,30 @@
     saveBtn.style.display = 'none';
     document.getElementById('enrollMsgBar')?.classList.remove('active');
 
-    const d = new Date();
-    const isoToday = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    inputDate.value = isoToday;
-    inputDate.setAttribute('max', isoToday);
-    inputDate.max = isoToday;
+    initTodayDate_();
     syncPreviewFromInputs();
-    previewDate.textContent = `${String(d.getDate()).padStart(2, '0')} ${String(d.getMonth() + 1).padStart(2, '0')}   ${String(d.getFullYear()).slice(-2)}`;
-
-    if (showMessage) {
-      setStatusMessage(messageText, 'var(--teal)', 4500);
-    } else {
-      setStatusMessage('', 'var(--teal)', 0);
-    }
+    setStatusMessage(showMessage ? messageText : '', 'var(--teal)', showMessage ? 4500 : 0);
     scaleA4Preview();
     clearFieldErrors();
   }
-  window.addEventListener('load', scaleA4Preview);
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(scaleA4Preview).catch(() => {});
-  }
+
+  inputDate.addEventListener('click', () => {
+    clampInputDateToToday_(false);
+    if (typeof inputDate.showPicker === 'function') {
+      try { inputDate.showPicker(); } catch (_) {}
+    }
+  });
+  ['input', 'change', 'blur'].forEach((evt) => {
+    inputDate.addEventListener(evt, () => {
+      const clamped = clampInputDateToToday_(evt !== 'input');
+      if (!clamped) syncPreviewFromInputs();
+    });
+  });
+
+  [inputDate, inputName, inputAge, inputGender, inputDoctor].forEach((el) => {
+    el.addEventListener('input', () => clearSingleFieldError_(el));
+    el.addEventListener('change', () => clearSingleFieldError_(el));
+  });
 
   async function searchExistingPatients() {
     const q = searchQuery.value.trim();
@@ -1219,7 +1631,7 @@
     setButtonLoading(searchBtn, true, 'Finding...');
     setFullScreenLoading(true, 'Searching patients...', `Query: ${q}`);
     searchStatus.style.color = 'var(--teal)';
-    searchStatus.innerHTML = `<span class="btn-spinner" style="border-color:rgba(11,93,97,0.25);border-top-color:var(--teal);vertical-align:-2px;margin-right:6px;"></span>Finding matching patient records...`;
+    searchStatus.innerHTML = '<span class="ring-spinner" aria-hidden="true"></span>Finding matching patient records...';
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 16)));
     const inferred = inferQueryPrefill(q);
     try {
@@ -1240,14 +1652,27 @@
         const mobile = (p.phoneNorm || p.mobileNumber || '').replace(/\D/g, '').slice(0, 10);
         const item = document.createElement('div');
         item.className = 'match-item';
-        item.innerHTML = `<div><strong>${name}</strong><div style="font-size:11px;color:var(--muted);">${mobile}</div></div><span class="rx-pill">${rx || 'OLD'}</span>`;
+        const info = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = name;
+        const mobDiv = document.createElement('div');
+        mobDiv.style.fontSize = '11px';
+        mobDiv.style.color = 'var(--muted)';
+        mobDiv.textContent = mobile;
+        info.append(strong, mobDiv);
+        const pill = document.createElement('span');
+        pill.className = 'rx-pill';
+        pill.textContent = rx || 'OLD';
+        item.append(info, pill);
         item.addEventListener('click', () => {
           matchList.style.display = 'none';
-          setRxIdDisplay(rx); inputName.value = name; inputMobile.value = mobile;
-          if (p.age) inputAge.value = p.age; if (p.gender) inputGender.value = p.gender;
+          setRxIdDisplay(rx);
+          inputName.value = name;
+          inputMobile.value = mobile;
+          if (p.age) inputAge.value = p.age;
+          if (p.gender) inputGender.value = p.gender;
           currentVisitType = 'FOLLOW_UP';
-          previewName.textContent = name;
-          previewAgeGender.textContent = inputAge.value && inputGender.value ? `${inputAge.value} /   ${inputGender.value}` : '';
+          syncPreviewFromInputs();
           unlockForMode('OLD', rx);
         });
         matchList.appendChild(item);
@@ -1256,7 +1681,10 @@
       searchStatus.textContent = '';
     } catch (e) {
       searchStatus.textContent = 'Search failed: ' + (e.message || 'error');
-    } finally { setFullScreenLoading(false); setButtonLoading(searchBtn, false); }
+    } finally {
+      setFullScreenLoading(false);
+      setButtonLoading(searchBtn, false);
+    }
   }
 
   searchBtn.addEventListener('click', searchExistingPatients);
@@ -1281,28 +1709,6 @@
   inputAge.addEventListener('input', syncPreviewFromInputs);
   inputGender.addEventListener('change', syncPreviewFromInputs);
   inputMobile.addEventListener('input', () => { inputMobile.value = inputMobile.value.replace(/\D/g, '').slice(0, 10); });
-
-  function clearFieldErrors() {
-    [rxIdInput, inputDate, inputName, inputAge, inputGender, inputDoctor].forEach(el => {
-      if (!el) return;
-      el.classList.remove('is-invalid');
-      const err = el.parentElement?.querySelector('.field-error');
-      if (err) err.remove();
-    });
-  }
-
-  function showFieldError(el, msg) {
-    if (!el) return;
-    el.classList.add('is-invalid');
-    let err = el.parentElement?.querySelector('.field-error');
-    if (!err) {
-      err = document.createElement('div');
-      err.className = 'field-error';
-      el.parentElement?.appendChild(err);
-    }
-    err.textContent = msg;
-    err.classList.add('visible');
-  }
 
   function validatePatientForm() {
     clearFieldErrors();
@@ -1353,19 +1759,6 @@
     }
     return true;
   }
-
-  [inputDate, inputName, inputAge, inputGender, inputDoctor].forEach(el => {
-    el.addEventListener('input', () => {
-      el.classList.remove('is-invalid');
-      const err = el.parentElement?.querySelector('.field-error');
-      if (err) err.remove();
-    });
-    el.addEventListener('change', () => {
-      el.classList.remove('is-invalid');
-      const err = el.parentElement?.querySelector('.field-error');
-      if (err) err.remove();
-    });
-  });
 
   const dupConfirmModal = document.getElementById('dupConfirmModal');
   const dupModalMeta = document.getElementById('dupModalMeta');
@@ -1463,8 +1856,12 @@
     }) || null;
   }
 
+  let lastSaveStartAt = 0;
+
   async function saveEntry(shouldPrint) {
-    if (isSubmitting) return;
+    const nowTs = Date.now();
+    if (isSubmitting || (nowTs - lastSaveStartAt) < 900) return;
+    lastSaveStartAt = nowTs;
     if (!patientSelected) {
       setStatusMessage('Find a patient or click + New Patient first.', 'var(--warn)', 4500);
       return;
@@ -1478,7 +1875,12 @@
     if (clampInputDateToToday_(true)) return;
     if (!validatePatientForm()) return;
 
-    const rx = rxIdInput.value.trim() || generateRxId();
+    const existingRxVal = rxIdInput.value.trim();
+    if (currentMode === 'OLD' && !existingRxVal) {
+      setStatusMessage('Existing RX ID missing — please re-select the patient.', 'var(--danger)', 5000);
+      return;
+    }
+    const rx = existingRxVal || generateRxId();
     setRxIdDisplay(rx);
     isSubmitting = true;
 
@@ -1506,9 +1908,7 @@
       const visitDate = inputDate.value.trim();
       const todayIso = getLocalIsoDate_();
       const patientNameClean = inputName.value.trim().toUpperCase();
-      const dedupKey = dedup
-        ? dedup.buildKey('Patient Database', [patientNameClean, visitDate])
-        : '';
+      const dedupKey = dedup ? dedup.buildKey('Patient Database', [patientNameClean, visitDate]) : '';
       let saveMode = 'INSERT';
       let existingDbRow = null;
       let effectiveRx = rx;
@@ -1553,38 +1953,40 @@
             }
             if (dedup && dedupKey) dedup.release(dedupKey);
           }
-        } catch (_) {}
+        } catch (chkErr) {
+          setStatusMessage('Warning: Could not verify duplicate entry — proceeding carefully.', 'var(--warn)', 3500);
+        }
       }
 
-      if (dedup && dedupKey && saveMode === 'INSERT') {
-        const existing = dedup.check(dedupKey);
-        if (existing.status === 'DUPLICATE') {
-          forceHideFullScreenLoading();
-          const choice = await promptOverrideOrNewEntry_(
-            'Duplicate Patient Entry Today',
-            `<strong>Patient:</strong> ${patientNameClean}<br><strong>Date:</strong> ${visitDate}<br><strong>RX ID:</strong> ${rx}`
-          );
-          if (choice === 'CANCEL') {
+      if (dedup && dedupKey) {
+        if (saveMode === 'INSERT') {
+          const existing = dedup.check(dedupKey);
+          if (existing.status === 'DUPLICATE') {
+            forceHideFullScreenLoading();
+            const choice = await promptOverrideOrNewEntry_(
+              'Duplicate Patient Entry Today',
+              `<strong>Patient:</strong> ${patientNameClean}<br><strong>Date:</strong> ${visitDate}<br><strong>RX ID:</strong> ${rx}`
+            );
+            if (choice === 'CANCEL') {
+              dedup.release(dedupKey);
+              resetFormAfterPrint(true, 'Duplicate entry cancelled & form reset.');
+              return;
+            }
+            if (choice === 'OVERRIDE') {
+              saveMode = 'OVERRIDE';
+            } else {
+              saveMode = 'NEW_ENTRY';
+              effectiveRx = generateRxId();
+              setRxIdDisplay(effectiveRx);
+            }
             dedup.release(dedupKey);
-            resetFormAfterPrint(true, 'Duplicate entry cancelled & form reset.');
-            return;
           }
-          if (choice === 'OVERRIDE') {
-            saveMode = 'OVERRIDE';
-          } else {
-            saveMode = 'NEW_ENTRY';
-            effectiveRx = generateRxId();
-            setRxIdDisplay(effectiveRx);
-          }
-          dedup.release(dedupKey);
         }
         const claimed = dedup.claim(dedupKey, 300000, { rx: effectiveRx, patientName: patientNameClean, visitDate, saveMode });
-        if (!claimed.ok) {
+        if (saveMode === 'INSERT' && !claimed.ok) {
           setStatusMessage('Duplicate submission blocked.', 'var(--warn)', 4000);
           return;
         }
-      } else if (dedup && dedupKey) {
-        dedup.claim(dedupKey, 300000, { rx: effectiveRx, patientName: patientNameClean, visitDate, saveMode });
       }
 
       const payload = {
@@ -1610,21 +2012,23 @@
         idempotencyKey: `${dedupKey || effectiveRx}_${saveMode}_${Date.now()}`,
         preventDuplicate: saveMode === 'INSERT',
       };
-      let res, rawText, data;
+
       try {
-        res = await fetch(window.SDC_HEADER.getEndpoint(), {
-          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload),
+        const res = await fetch(window.SDC_HEADER.getEndpoint(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
         });
-        rawText = await res.text();
+        const rawText = await res.text();
         if (!res.ok) {
           throw new Error(`Save failed (${res.status}): ${rawText.slice(0, 120)}`);
         }
-        data = JSON.parse(rawText);
+        const data = JSON.parse(rawText);
         if (dedup && dedup.isDuplicateResponse(data) && saveMode !== 'OVERRIDE') {
           throw new Error(data?.message || 'Duplicate prescription entry blocked by server.');
         }
         if (!data || data.result !== 'success') throw new Error(data?.message || 'Save failed');
-        if (dedup && dedupKey) dedup.commit(dedupKey, 300000, { rx, committed: true });
+        if (dedup && dedupKey) dedup.commit(dedupKey, 300000, { rx: effectiveRx, committed: true });
       } catch (reqErr) {
         if (dedup && dedupKey) dedup.release(dedupKey);
         throw reqErr;
@@ -1634,8 +2038,8 @@
       const showWa = currentMode === 'NEW' && document.getElementById('sendWelcomeWa')?.checked && digits.length === 10;
       if (showWa) {
         const msgBar = document.getElementById('enrollMsgBar');
-        document.getElementById('enrollMsgText').textContent = `Enrollment saved (${rx}).`;
-        document.getElementById('enrollWaLink').href = `https://wa.me/91${digits}?text=${encodeURIComponent(`Namaste ${inputName.value.trim()}, welcome to Shree Sai Dental Clinic (Manasa). ID: ${rx}`)}`;
+        document.getElementById('enrollMsgText').textContent = `Enrollment saved (${effectiveRx}).`;
+        document.getElementById('enrollWaLink').href = `https://wa.me/91${digits}?text=${encodeURIComponent(`Namaste ${inputName.value.trim()}, welcome to Shree Sai Dental Clinic (Manasa). ID: ${effectiveRx}`)}`;
         msgBar.classList.add('active');
       }
 
@@ -1643,20 +2047,10 @@
         setFullScreenLoading(false);
         setStatusMessage('Saved. Opening A4 print dialog...', 'var(--success)', 0);
         await new Promise(r => requestAnimationFrame(() => setTimeout(r, 60)));
-
-        let resetDone = false;
-        const finishPrintReset = () => {
-          if (resetDone) return;
-          resetDone = true;
-          window.removeEventListener('afterprint', finishPrintReset);
-          resetFormAfterPrint(true, 'Printed & reset for next patient.');
-        };
-
-        window.addEventListener('afterprint', finishPrintReset, { once: true });
-        triggerSinglePrint_();
+        triggerSinglePrint_(() => resetFormAfterPrint(true, 'Printed & reset for next patient.'));
       } else {
         setFullScreenLoading(false);
-        resetFormAfterPrint(true, `Saved (${rx}) & cleared for next patient.`);
+        resetFormAfterPrint(true, `Saved (${effectiveRx}) & cleared for next patient.`);
       }
     } catch (e) {
       setFullScreenLoading(false);
@@ -1671,13 +2065,11 @@
   }
 
   printBtn.addEventListener('click', () => saveEntry(true));
-  document.getElementById('quickPrintBtn')?.addEventListener('click', () => saveEntry(true));
+  quickPrintBtn?.addEventListener('click', () => saveEntry(true));
   saveBtn.addEventListener('click', () => saveEntry(false));
   clearBtn.addEventListener('click', () => resetFormAfterPrint(false));
 
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-  inputDate.value = today; previewDate.textContent = `${String(now.getDate()).padStart(2,'0')} ${String(now.getMonth()+1).padStart(2,'0')}   ${String(now.getFullYear()).slice(-2)}`;
+  initTodayDate_();
   scaleA4Preview();
 
   // Modular Today's Patient Updates controller (popup editor + RX ID lookup)
@@ -1708,6 +2100,9 @@
 
     let records = [];
     let activeRx = '';
+    let isLoadingToday = false;
+    let saveStatusTimer = null;
+    let listStatusTimer = null;
 
     function esc(v) {
       return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -1735,11 +2130,10 @@
     function closeEditor() {
       activeRx = '';
       saveStatus.textContent = '';
+      document.body.style.overflow = '';
       if (editorModal) {
         editorModal.classList.remove('is-active');
         editorModal.setAttribute('aria-hidden', 'true');
-      } else if (editor) {
-        editor.style.display = 'none';
       }
       renderRows();
     }
@@ -1754,7 +2148,8 @@
       mobileEl.value = rec.mobileNumber;
       txEl.value = rec.treatmentDone;
       saveStatus.textContent = '';
-      if (editor) editor.style.display = 'block';
+      if (editor) editor.style.display = '';
+      document.body.style.overflow = 'hidden';
       if (editorModal) {
         editorModal.classList.add('is-active');
         editorModal.setAttribute('aria-hidden', 'false');
@@ -1789,11 +2184,9 @@
       });
     }
 
-    let isLoadingToday = false;
-
     async function loadToday(options = {}) {
       const silent = Boolean(options.silent);
-      if (isLoadingToday) return; // Prevent overlapping fetches
+      if (isLoadingToday) return;
       const todayIso = getLocalIsoDate_();
       badge.textContent = `Today: ${todayIso}`;
       const session = window.SDC_HEADER?.getSession?.();
@@ -1842,23 +2235,22 @@
           );
         };
 
-	   let data = await tryFetch('getTodayPatients');
-		let raw = extractRows(data);
+        let data = await tryFetch('getTodayPatients');
+        let raw = extractRows(data);
 
-		// Only fall back once if getTodayPatients is unavailable/errored (avoid staff admin-gate loops)
-		if (!data || data.result === 'error') {
-		  const isAdmin = Boolean(window.SDC_HEADER?.isAdminSession?.(session));
-		  const fallbackAct = window.SDC_CONFIG?.LOOKUP_ACTION || (isAdmin ? 'getPrescriptions' : 'searchPatients');
-		  if (fallbackAct && fallbackAct !== 'getTodayPatients') {
-			const fb = await tryFetch(fallbackAct);
-			const fbRows = extractRows(fb);
-			if (fbRows.length) {
-			  const filtered = fbRows.filter(matchesToday);
-			  raw = filtered.length ? filtered : (fallbackAct === 'searchPatients' ? fbRows : []);
-			  data = Object.assign({}, fb, { _via: fallbackAct });
-			}
-		  }
-		}
+        if (!data || data.result === 'error') {
+          const isAdmin = Boolean(window.SDC_HEADER?.isAdminSession?.(session));
+          const fallbackAct = window.SDC_CONFIG?.LOOKUP_ACTION || (isAdmin ? 'getPrescriptions' : 'searchPatients');
+          if (fallbackAct && fallbackAct !== 'getTodayPatients') {
+            const fb = await tryFetch(fallbackAct);
+            const fbRows = extractRows(fb);
+            if (fbRows.length) {
+              const filtered = fbRows.filter(matchesToday);
+              raw = filtered.length ? filtered : (fallbackAct === 'searchPatients' ? fbRows : []);
+              data = Object.assign({}, fb, { _via: fallbackAct });
+            }
+          }
+        }
 
         records = raw.map(normalize).filter(r => r.rxId || r.patientName);
         updateStats();
@@ -1878,14 +2270,9 @@
       } finally {
         isLoadingToday = false;
         refreshBtn.disabled = false;
-        if (!silent) {
-          forceHideFullScreenLoading();
-        }
+        if (!silent) forceHideFullScreenLoading();
       }
     }
-
-    let saveStatusTimer = null;
-    let listStatusTimer = null;
 
     function setTransientText(el, timerRefSetter, timerRefGetter, text, color, ms = 2600) {
       const prev = timerRefGetter();
@@ -1925,13 +2312,10 @@
         const data = await res.json();
         if (!res.ok || data?.result !== 'success') throw new Error(data?.message || 'Update failed.');
 
-        // Update UI immediately
         records = records.map(r => r.rxId === rx ? Object.assign({}, r, { mobileNumber: mobile, treatmentDone }) : r);
         updateStats();
         renderRows();
         closeEditor();
-
-        // Force-clear blocker BEFORE background sync
         forceHideFullScreenLoading();
 
         setTransientText(
@@ -1943,7 +2327,6 @@
           2600
         );
 
-        // Silent background refresh (no blocking spinner)
         loadToday({ silent: true });
       } catch (e) {
         setTransientText(saveStatus, v => saveStatusTimer = v, () => saveStatusTimer, e.message || 'Update failed.', 'var(--danger)', 5000);
@@ -1964,9 +2347,7 @@
       if (e.key === 'Escape' && editorModal?.classList.contains('is-active')) closeEditor();
     });
 
-    const sec = document.getElementById('todayUpdatesSection'); if (sec) sec.style.display = 'block';
     window.SDC_REFRESH_TODAY_UPDATES = loadToday;
-    // Removed: setTimeout(loadToday, 120);  <-- was loading on startup
     window.addEventListener('storage', (ev) => {
       if (ev.key && ev.key.toLowerCase().includes('session')) loadToday();
     });
@@ -1985,12 +2366,12 @@
         t.setAttribute('aria-selected', active ? 'true' : 'false');
       });
       if (target === 'updates') {
-        mainEl.style.display = 'none';
-        updatesEl.style.setProperty('display', 'block', 'important');
+        mainEl.classList.add('is-hidden');
+        updatesEl.classList.remove('is-hidden');
         if (typeof window.SDC_REFRESH_TODAY_UPDATES === 'function') window.SDC_REFRESH_TODAY_UPDATES();
       } else {
-        mainEl.style.display = '';
-        updatesEl.style.setProperty('display', 'none', 'important');
+        mainEl.classList.remove('is-hidden');
+        updatesEl.classList.add('is-hidden');
       }
       if (typeof scaleA4Preview === 'function') scaleA4Preview();
     }

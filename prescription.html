@@ -194,9 +194,13 @@
     overflow-y: auto;
     display: none;
   }
-  .match-item { padding: 8px 10px; border-bottom: 1px solid #eef4f4; display: flex; justify-content: space-between; cursor: pointer; }
+  .match-item { padding: 8px 10px; border-bottom: 1px solid #eef4f4; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
+  .match-item:last-child { border-bottom: 0; }
   .match-item:hover { background: var(--teal-soft); }
-  .rx-pill { background: var(--teal-soft); color: var(--teal-dark); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; font-family: monospace; }
+  .match-main { min-width: 0; }
+  .match-name { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .match-sub { font-size: 11px; color: var(--muted); }
+  .rx-pill { background: var(--teal-soft); color: var(--teal-dark); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; font-family: monospace; flex-shrink: 0; }
 
   .mode-banner {
     display: none;
@@ -231,7 +235,7 @@
     min-height: 38px;
   }
   input[readonly] { background: #eef4f4; color: var(--teal-dark); font-weight: 700; font-family: monospace; }
-  input[type="text"]:not(#searchQuery) { text-transform: uppercase; }
+  input[type="text"]:not(#searchQuery):not(#tuFilterInput) { text-transform: uppercase; }
   input[type="date"].picker-full { position: relative; cursor: pointer; }
   input[type="date"].picker-full::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; opacity: 0; cursor: pointer; }
 
@@ -282,7 +286,7 @@
 
   .enroll-msg-bar { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #eef7f7; border: 1px solid #b8d8da; font-size: 12px; }
   .enroll-msg-bar.active { display: block; }
-  .enroll-wa-btn { display: inline-flex; background: #15803d; color: #fff; text-decoration: none; padding: 7px 12px; border-radius: 8px; font-weight: 700; }
+  .enroll-wa-btn { display: inline-flex; background: #15803d; color: #fff; text-decoration: none; padding: 7px 12px; border-radius: 8px; font-weight: 700; white-space: nowrap; }
   .wa-opt-card { display: flex; align-items: flex-start; gap: 11px; margin-top: 12px; padding: 11px 13px; border: 1.25px solid #cfe3e1; border-radius: 10px; background: #f8fcfb; cursor: pointer; user-select: none; }
   .wa-opt-card #sendWelcomeWa { width: 18px; height: 18px; min-width: 18px; min-height: 18px; margin: 2px 0 0; accent-color: #16a34a; cursor: pointer; }
   .wa-opt-ico { width: 28px; height: 28px; border-radius: 8px; background: #dcfce7; color: #15803d; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -344,12 +348,38 @@
   #tuEditor { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 18px; }
   .tu-modal-head { position: sticky; top: 0; z-index: 2; background: var(--surface); display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px 12px; margin: -16px -18px 14px; border-bottom: 1px solid #e7eff0; }
   .tu-modal-close { flex-shrink: 0; border: 1px solid var(--border); background: #eef4f4; color: var(--teal-dark); border-radius: 8px; width: 36px; height: 36px; font-size: 20px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .tu-flags-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
+  .tu-flags-row:empty { display: none; }
+  .tu-flag-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid #c5dbdc; background: var(--teal-soft); color: var(--teal-dark); white-space: nowrap; }
+  .tu-flag-badge.is-new { background: #fff6e8; color: var(--warn); border-color: #f3d29b; }
+  .tu-flag-badge.is-old { background: #e9f6ef; color: var(--success); border-color: #bce3ce; }
+  .tu-flag-badge.is-warn { background: #fff6f6; color: var(--danger); border-color: #f0c2c2; }
+  .tu-flag-badge.is-issue { background: #fff1f2; color: #b91c1c; border-color: #fecdd3; }
+  .tu-flags-editor { margin-top: 12px; padding: 10px 12px; background: #f8fbfb; border: 1px solid var(--border); border-radius: 10px; }
+  .tu-flags-editor-lbl { font-size: 11.5px; font-weight: 700; color: var(--teal-dark); margin-bottom: 8px; display: block; }
+  .tu-flags-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tu-flag-opt { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1.25px solid #cbdcdc; background: #fff; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; user-select: none; margin: 0; transition: all 0.15s ease; }
+  .tu-flag-opt input[type="checkbox"] { width: 14px; height: 14px; min-width: 14px; min-height: 14px; margin: 0; accent-color: #b91c1c; cursor: pointer; }
+  .tu-flag-opt.is-checked { background: #fff1f2; border-color: #f87171; color: #991b1b; }
+  .tu-flag-notes-wrap { margin-top: 10px; }
+  .tu-flag-notes-wrap label { font-size: 11.5px; font-weight: 700; color: var(--teal-dark); margin-bottom: 5px; display: block; }
+  .tu-flag-notes-input { min-height: 60px; resize: vertical; padding: 8px 10px; font-size: 12.5px; }
+  .tu-flag-note-preview { font-size: 11px; color: #991b1b; background: #fff5f5; border-left: 2.5px solid #f87171; padding: 3px 7px; border-radius: 0 5px 5px 0; margin-top: 4px; max-width: 260px; word-break: break-word; }
+  .tu-modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 
   @media (max-width: 1040px) { .app { grid-template-columns: minmax(0, 1fr); } .preview-card { position: static; } }
   @media (max-width: 900px) { .tu-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 768px) { .tu-btn-upd { width: 100%; text-align: center; } .tu-controls { width: 100%; justify-content: space-between; } }
   @media (max-width: 720px) { .ux-topbar { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; } .ux-nav { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .ux-tab { width: 100%; padding: 9px 10px; } }
-  @media (max-width: 560px) { .ux-shell { padding: 0 12px; } .panel, .preview-card { padding: 14px; } .form-grid-2 { grid-template-columns: 1fr; gap: 0; } .search-row { grid-template-columns: 1fr; } .btn-search { width: 100%; } .actions { grid-template-columns: 1fr; } .dup-modal-actions { flex-direction: column-reverse; } .dup-modal-actions button { width: 100%; min-height: 42px; } }
+  @media (max-width: 560px) { .ux-shell { padding: 0 12px; } .panel, .preview-card { padding: 14px; } .form-grid-2 { grid-template-columns: 1fr; gap: 0; } .search-row { grid-template-columns: 1fr; } .btn-search { width: 100%; } .actions { grid-template-columns: 1fr; } .dup-modal-actions { flex-direction: column-reverse; } .dup-modal-actions button { width: 100%; min-height: 42px; } .tu-form-grid { grid-template-columns: 1fr; }
+    .tu-meta-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tu-modal-backdrop { padding: 8px; align-items: flex-end; }
+    .tu-modal-card { max-height: 94dvh; border-radius: 16px 16px 12px 12px; }
+    #tuEditor { padding: 14px; }
+    .tu-modal-head { padding: 12px 14px 10px; margin: -14px -14px 12px; }
+    .tu-modal-actions { flex-direction: column-reverse; width: 100%; }
+    .tu-modal-actions button { width: 100%; min-height: 42px; }
+  }
 
   /* Fixed single-page A4 print layout */
   @media print {
@@ -448,6 +478,7 @@
         </div>
         <button type="button" id="tuCloseBtn" class="tu-modal-close" aria-label="Close update popup">&times;</button>
       </div>
+      <div id="tuFlagsRow" class="tu-flags-row" aria-label="Patient record flags"></div>
       <div class="tu-meta-grid">
         <div><label for="tuRxId">RX ID</label><input type="text" id="tuRxId" readonly /></div>
         <div><label for="tuName">Patient Name</label><input type="text" id="tuName" readonly /></div>
@@ -456,9 +487,21 @@
       </div>
       <div class="tu-form-grid">
         <div><label for="tuMobile">Mobile Number (10 digits)</label><input type="tel" id="tuMobile" maxlength="10" inputmode="numeric" placeholder="9876543210" /></div>
-        <div><label for="tuTreatment">Treatment Done</label><textarea id="tuTreatment" class="tu-textarea" placeholder="e.g. RCT 36, Composite 11, Scaling..."></textarea></div>
+        <div><label for="tuTotalCost">Total Amount (&#8377;)</label><input type="number" id="tuTotalCost" min="0" step="1" placeholder="e.g. 500" /></div>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px;">
+      <div style="margin-top:12px;">
+        <label for="tuTreatment">Treatment Done</label>
+        <textarea id="tuTreatment" class="tu-textarea" placeholder="e.g. RCT 36, Composite 11, Scaling..."></textarea>
+      </div>
+      <div class="tu-flags-editor" id="tuFlagsEditor">
+        <span class="tu-flags-editor-lbl">Patient Flags / Issues</span>
+        <div class="tu-flags-grid" id="tuFlagsGrid"></div>
+        <div class="tu-flag-notes-wrap" id="tuFlagNotesWrap">
+          <label for="tuFlagNotes">Flag Notes / Reason</label>
+          <textarea id="tuFlagNotes" class="tu-flag-notes-input" placeholder="Add notes or details for the selected flag(s)..."></textarea>
+        </div>
+      </div>
+      <div class="tu-modal-actions">
         <button type="button" id="tuCancelBtn" class="btn btn-secondary" style="min-height:38px;">Cancel</button>
         <button type="button" id="tuSaveBtn" class="btn btn-save" style="display:inline-flex;min-height:38px;">Save Changes</button>
       </div>
@@ -591,14 +634,109 @@
 </div>
 
 <script>
-  const searchQuery = document.getElementById('searchQuery'), searchBtn = document.getElementById('searchBtn'), searchStatus = document.getElementById('searchStatus'), matchList = document.getElementById('matchList'), continueNewBtn = document.getElementById('continueNewBtn'), modeBanner = document.getElementById('modeBanner'), modeBannerText = document.getElementById('modeBannerText'), modeBannerRx = document.getElementById('modeBannerRx'), patientFormFields = document.getElementById('patientFormFields'), rxIdInput = document.getElementById('rxIdInput'), inputDate = document.getElementById('inputDate'), inputName = document.getElementById('inputName'), inputAge = document.getElementById('inputAge'), inputGender = document.getElementById('inputGender'), inputMobile = document.getElementById('inputMobile'), inputDoctor = document.getElementById('doctorName'), previewRxId = document.getElementById('previewRxId'), previewDate = document.getElementById('previewDate'), previewName = document.getElementById('previewName'), previewAgeGender = document.getElementById('previewAgeGender'), previewWrapper = document.getElementById('previewWrapper'), a4Page = document.getElementById('a4Page'), statusText = document.getElementById('statusText'), printBtn = document.getElementById('printBtn'), quickPrintBtn = document.getElementById('quickPrintBtn'), clearBtn = document.getElementById('clearBtn'), saveBtn = document.getElementById('saveBtn'), fullScreenLoader = document.getElementById('fullScreenLoader'), fullLoaderText = document.getElementById('fullLoaderText'), fullLoaderSub = document.getElementById('fullLoaderSub');
-  let currentMode = 'NEW', currentVisitType = 'NEW', patientSelected = false, isSubmitting = false, statusClearTimer = null, isPrinting = false, printLockTimer = null, loaderRefCount = 0, lastPrintInvokeAt = 0, lastSaveStartAt = 0;
+  const searchQuery = document.getElementById('searchQuery'),
+        searchBtn = document.getElementById('searchBtn'),
+        searchStatus = document.getElementById('searchStatus'),
+        matchList = document.getElementById('matchList'),
+        continueNewBtn = document.getElementById('continueNewBtn'),
+        modeBanner = document.getElementById('modeBanner'),
+        modeBannerText = document.getElementById('modeBannerText'),
+        modeBannerRx = document.getElementById('modeBannerRx'),
+        patientFormFields = document.getElementById('patientFormFields'),
+        rxIdInput = document.getElementById('rxIdInput'),
+        inputDate = document.getElementById('inputDate'),
+        inputName = document.getElementById('inputName'),
+        inputAge = document.getElementById('inputAge'),
+        inputGender = document.getElementById('inputGender'),
+        inputMobile = document.getElementById('inputMobile'),
+        inputDoctor = document.getElementById('doctorName'),
+        previewRxId = document.getElementById('previewRxId'),
+        previewDate = document.getElementById('previewDate'),
+        previewName = document.getElementById('previewName'),
+        previewAgeGender = document.getElementById('previewAgeGender'),
+        previewWrapper = document.getElementById('previewWrapper'),
+        a4Page = document.getElementById('a4Page'),
+        statusText = document.getElementById('statusText'),
+        printBtn = document.getElementById('printBtn'),
+        quickPrintBtn = document.getElementById('quickPrintBtn'),
+        clearBtn = document.getElementById('clearBtn'),
+        saveBtn = document.getElementById('saveBtn'),
+        sendWelcomeWa = document.getElementById('sendWelcomeWa'),
+        enrollMsgBar = document.getElementById('enrollMsgBar'),
+        enrollMsgText = document.getElementById('enrollMsgText'),
+        enrollWaLink = document.getElementById('enrollWaLink'),
+        fullScreenLoader = document.getElementById('fullScreenLoader'),
+        fullLoaderText = document.getElementById('fullLoaderText'),
+        fullLoaderSub = document.getElementById('fullLoaderSub');
 
-  function setStatusMessage(text, color = 'var(--teal)', autoClearMs = 4500) { if (statusClearTimer) clearTimeout(statusClearTimer); statusText.style.color = color; statusText.textContent = text; if (autoClearMs > 0 && text) statusClearTimer = setTimeout(() => { statusText.textContent = ''; }, autoClearMs); }
-  function getLocalIsoDate_(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
-  function formatA4Date_(iso) { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]} ${p[1]}   ${p[0].slice(-2)}` : ''; }
-  function scaleA4Preview() { if (!previewWrapper || !a4Page) return; const w = previewWrapper.clientWidth; if (!w) return; const baseW = a4Page.offsetWidth || 794; if (w < baseW) { const s = w / baseW; a4Page.style.transform = `scale(${s})`; previewWrapper.style.height = `${Math.ceil((a4Page.offsetHeight || 1123) * s) + 12}px`; } else { a4Page.style.transform = 'none'; previewWrapper.style.height = 'auto'; } }
-  function syncPreviewFromInputs() { previewRxId.textContent = rxIdInput.value.trim(); previewDate.textContent = formatA4Date_(inputDate.value); previewName.textContent = inputName.value.trim().toUpperCase(); previewAgeGender.textContent = (inputAge.value && inputGender.value) ? `${inputAge.value} /   ${inputGender.value}` : (inputAge.value || ''); }
+  const dupConfirmModal = document.getElementById('dupConfirmModal'),
+        dupModalMeta = document.getElementById('dupModalMeta'),
+        dupCancelBtn = document.getElementById('dupCancelBtn'),
+        dupNewEntryBtn = document.getElementById('dupNewEntryBtn'),
+        dupOverrideBtn = document.getElementById('dupOverrideBtn');
+
+  let currentMode = 'NEW',
+      currentVisitType = 'NEW',
+      patientSelected = false,
+      isSubmitting = false,
+      statusClearTimer = null,
+      isPrinting = false,
+      printLockTimer = null,
+      loaderRefCount = 0,
+      lastPrintInvokeAt = 0,
+      lastSaveStartAt = 0,
+      isSearching = false;
+
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function setStatusMessage(text, color = 'var(--teal)', autoClearMs = 4500) {
+    if (statusClearTimer) clearTimeout(statusClearTimer);
+    statusText.style.color = color;
+    statusText.textContent = text;
+    if (autoClearMs > 0 && text) {
+      statusClearTimer = setTimeout(() => { statusText.textContent = ''; }, autoClearMs);
+    }
+  }
+
+  function getLocalIsoDate_(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatA4Date_(iso) {
+    const p = String(iso || '').split('-');
+    return p.length === 3 ? `${p[2]} ${p[1]}   ${p[0].slice(-2)}` : '';
+  }
+
+  function scaleA4Preview() {
+    if (!previewWrapper || !a4Page) return;
+    const w = previewWrapper.clientWidth;
+    if (!w) return;
+    const baseW = a4Page.offsetWidth || 794;
+    if (w < baseW) {
+      const s = w / baseW;
+      a4Page.style.transform = `scale(${s})`;
+      previewWrapper.style.height = `${Math.ceil((a4Page.offsetHeight || 1123) * s) + 12}px`;
+    } else {
+      a4Page.style.transform = 'none';
+      previewWrapper.style.height = 'auto';
+    }
+  }
+
+  function syncPreviewFromInputs() {
+    previewRxId.textContent = rxIdInput.value.trim();
+    previewDate.textContent = formatA4Date_(inputDate.value);
+    previewName.textContent = inputName.value.trim().toUpperCase();
+    previewAgeGender.textContent = (inputAge.value && inputGender.value)
+      ? `${inputAge.value} /   ${inputGender.value}`
+      : (inputAge.value || '');
+  }
 
   function triggerSinglePrint_(onDone) {
     const nowTs = Date.now();
@@ -607,8 +745,19 @@
     lastPrintInvokeAt = nowTs;
     clearTimeout(printLockTimer);
     let doneCalled = false;
-    const release = () => { clearTimeout(printLockTimer); window.removeEventListener('afterprint', release); document.removeEventListener('visibilitychange', onVisChange); if (!isPrinting) return; isPrinting = false; if (!doneCalled && typeof onDone === 'function') { doneCalled = true; onDone(); } };
-    const onVisChange = () => { if (document.visibilityState === 'visible' && (Date.now() - lastPrintInvokeAt) > 1200) setTimeout(release, 350); };
+    const release = () => {
+      clearTimeout(printLockTimer);
+      window.removeEventListener('afterprint', release);
+      document.removeEventListener('visibilitychange', onVisChange);
+      if (!isPrinting) return;
+      isPrinting = false;
+      if (!doneCalled && typeof onDone === 'function') { doneCalled = true; onDone(); }
+    };
+    const onVisChange = () => {
+      if (document.visibilityState === 'visible' && (Date.now() - lastPrintInvokeAt) > 1200) {
+        setTimeout(release, 350);
+      }
+    };
     window.addEventListener('afterprint', release, { once: true });
     document.addEventListener('visibilitychange', onVisChange);
     printLockTimer = setTimeout(release, 15000);
@@ -625,8 +774,19 @@
       return;
     }
     if (!fullScreenLoader) return;
-    if (show) { loaderRefCount += 1; fullLoaderText.textContent = title; fullLoaderSub.textContent = sub; fullScreenLoader.classList.add('is-active'); fullScreenLoader.setAttribute('aria-hidden', 'false'); }
-    else { loaderRefCount = Math.max(0, loaderRefCount - 1); if (loaderRefCount === 0) { fullScreenLoader.classList.remove('is-active'); fullScreenLoader.setAttribute('aria-hidden', 'true'); } }
+    if (show) {
+      loaderRefCount += 1;
+      fullLoaderText.textContent = title;
+      fullLoaderSub.textContent = sub;
+      fullScreenLoader.classList.add('is-active');
+      fullScreenLoader.setAttribute('aria-hidden', 'false');
+    } else {
+      loaderRefCount = Math.max(0, loaderRefCount - 1);
+      if (loaderRefCount === 0) {
+        fullScreenLoader.classList.remove('is-active');
+        fullScreenLoader.setAttribute('aria-hidden', 'true');
+      }
+    }
   }
 
   function forceHideFullScreenLoading() {
@@ -639,27 +799,216 @@
     fullScreenLoader?.setAttribute('aria-hidden', 'true');
   }
 
-  window.SDC_FULL_LOADER = { show: (t, s) => setFullScreenLoading(true, t, s), hide: () => setFullScreenLoading(false), forceHide: forceHideFullScreenLoading };
+  window.SDC_FULL_LOADER = {
+    show: (t, s) => setFullScreenLoading(true, t, s),
+    hide: () => setFullScreenLoading(false),
+    forceHide: forceHideFullScreenLoading
+  };
+
   window.addEventListener('resize', scaleA4Preview);
   window.addEventListener('load', scaleA4Preview);
 
   function generateRxId() { return `RX-${Date.now().toString().slice(-6)}`; }
   function setRxIdDisplay(rx = '') { rxIdInput.value = rx; previewRxId.textContent = rx; }
-  function unlockForMode(mode, rxId = '') { currentMode = mode; patientSelected = true; patientFormFields.classList.remove('is-locked'); saveBtn.style.display = 'block'; modeBanner.style.display = 'flex'; modeBanner.classList.toggle('is-new', mode === 'NEW'); modeBannerText.textContent = mode === 'NEW' ? 'NEW Patient — New RX ID Assigned' : 'OLD Patient — Existing RX ID Preserved'; modeBannerRx.textContent = rxId; }
-  function setButtonLoading(btn, isLoading, labelText = '') { if (!btn) return; if (isLoading) { if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML; btn.disabled = true; btn.classList.add('is-loading'); btn.innerHTML = `<span class="ring-spinner" aria-hidden="true"></span><span>${labelText}</span>`; } else { btn.disabled = false; btn.classList.remove('is-loading'); if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml; } }
-  window.SDC_HEADER_ON_PRINT = () => saveEntry(true);
 
-  function initTodayDate_() { const isoToday = getLocalIsoDate_(); inputDate.value = isoToday; inputDate.max = isoToday; previewDate.textContent = formatA4Date_(isoToday); }
-  function resetFormAfterPrint(showMessage = true, messageText = 'Printed & reset for next patient.') {
-    inputName.value = ''; inputAge.value = ''; inputGender.value = ''; inputMobile.value = ''; searchQuery.value = '';
-    matchList.innerHTML = ''; matchList.style.display = 'none'; searchStatus.textContent = '';
-    setRxIdDisplay(''); currentMode = 'NEW'; currentVisitType = 'NEW'; patientSelected = false;
-    modeBanner.style.display = 'none'; modeBanner.classList.remove('is-new'); patientFormFields.classList.add('is-locked');
-    saveBtn.style.display = 'none'; document.getElementById('enrollMsgBar')?.classList.remove('active');
-    initTodayDate_(); syncPreviewFromInputs(); setStatusMessage(showMessage ? messageText : '', 'var(--teal)', showMessage ? 4500 : 0); scaleA4Preview();
+  function unlockForMode(mode, rxId = '') {
+    currentMode = mode;
+    patientSelected = true;
+    patientFormFields.classList.remove('is-locked');
+    saveBtn.style.display = 'block';
+    modeBanner.style.display = 'flex';
+    modeBanner.classList.toggle('is-new', mode === 'NEW');
+    modeBannerText.textContent = mode === 'NEW'
+      ? 'NEW Patient — New RX ID Assigned'
+      : 'OLD Patient — Existing RX ID Preserved';
+    modeBannerRx.textContent = rxId;
   }
 
-  async function saveEntry(shouldPrint) {
+  function setButtonLoading(btn, isLoading, labelText = '') {
+    if (!btn) return;
+    if (isLoading) {
+      if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.classList.add('is-loading');
+      btn.innerHTML = `<span class="ring-spinner" aria-hidden="true"></span><span>${escapeHtml(labelText)}</span>`;
+    } else {
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+      if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+    }
+  }
+
+  window.SDC_HEADER_ON_PRINT = () => saveEntry(true);
+
+  function initTodayDate_() {
+    const isoToday = getLocalIsoDate_();
+    inputDate.value = isoToday;
+    inputDate.max = isoToday;
+    previewDate.textContent = formatA4Date_(isoToday);
+  }
+
+  function resetFormAfterPrint(showMessage = true, messageText = 'Printed & reset for next patient.') {
+    inputName.value = '';
+    inputAge.value = '';
+    inputGender.value = '';
+    inputMobile.value = '';
+    searchQuery.value = '';
+    matchList.innerHTML = '';
+    matchList.style.display = 'none';
+    searchStatus.textContent = '';
+    setRxIdDisplay('');
+    currentMode = 'NEW';
+    currentVisitType = 'NEW';
+    patientSelected = false;
+    modeBanner.style.display = 'none';
+    modeBanner.classList.remove('is-new');
+    patientFormFields.classList.add('is-locked');
+    saveBtn.style.display = 'none';
+    enrollMsgBar?.classList.remove('active');
+    initTodayDate_();
+    syncPreviewFromInputs();
+    setStatusMessage(showMessage ? messageText : '', 'var(--teal)', showMessage ? 4500 : 0);
+    scaleA4Preview();
+  }
+
+  // --- Find Existing Patient Search ---
+  function parseAgeGender_(ageGenderStr) {
+    const raw = String(ageGenderStr || '').trim();
+    if (!raw) return { age: '', gender: '' };
+    const m = raw.match(/(\d{1,3})\s*(?:\/|\s|-)?\s*(M|F|OTH|OTHER|MALE|FEMALE)?/i);
+    if (!m) return { age: '', gender: '' };
+    const age = m[1] || '';
+    let g = String(m[2] || '').toUpperCase();
+    if (g.startsWith('M')) g = 'M';
+    else if (g.startsWith('F')) g = 'F';
+    else if (g.startsWith('O')) g = 'OTH';
+    else g = '';
+    return { age, gender: g };
+  }
+
+  async function findExistingPatients() {
+    if (isSearching) return;
+    const q = String(searchQuery.value || '').trim();
+    if (!q) {
+      searchStatus.style.color = 'var(--warn)';
+      searchStatus.textContent = 'Enter a name, 10-digit mobile, or RX ID to search.';
+      matchList.innerHTML = '';
+      matchList.style.display = 'none';
+      return;
+    }
+    const session = window.SDC_HEADER?.getSession?.();
+    const endpoint = window.SDC_HEADER?.getEndpoint?.();
+    if (!session?.token) { window.SDC_HEADER?.requireAuth?.(); return; }
+    if (!endpoint) {
+      searchStatus.style.color = 'var(--danger)';
+      searchStatus.textContent = 'Endpoint not configured.';
+      return;
+    }
+
+    isSearching = true;
+    setButtonLoading(searchBtn, true, 'Finding...');
+    searchStatus.style.color = 'var(--teal)';
+    searchStatus.textContent = 'Searching patient records...';
+    matchList.innerHTML = '';
+    matchList.style.display = 'none';
+
+    try {
+      const sep = endpoint.includes('?') ? '&' : '?';
+      const url = `${endpoint}${sep}action=searchPatients&authToken=${encodeURIComponent(session.token)}&query=${encodeURIComponent(q)}&_ts=${Date.now()}`;
+      const res = await fetch(url, { cache: 'no-store' });
+      const data = JSON.parse(await res.text());
+      if (!res.ok || data?.result !== 'success') {
+        throw new Error(data?.message || 'Search failed.');
+      }
+      const matches = Array.isArray(data.matches || data.patients || data.records || data.results)
+        ? (data.matches || data.patients || data.records || data.results)
+        : [];
+      if (!matches.length) {
+        searchStatus.style.color = 'var(--warn)';
+        searchStatus.textContent = 'No existing patient found. Click "+ New Patient".';
+        return;
+      }
+      searchStatus.style.color = 'var(--success)';
+      searchStatus.textContent = `Found ${matches.length} matching record(s). Select one below:`;
+      matchList.innerHTML = matches.map((rec, idx) => {
+        const rx = String(rec.prescriptionId || rec.rxId || rec.id || '').trim();
+        const name = String(rec.patientName || rec.name || '').trim();
+        const mob = String(rec.mobileNumber || rec.mobile || '').trim();
+        const ag = String(rec.ageGender || '').trim();
+        return `<div class="match-item" data-match-idx="${idx}">
+          <div class="match-main">
+            <div class="match-name">${escapeHtml(name || 'Unnamed')}</div>
+            <div class="match-sub">${escapeHtml([mob, ag].filter(Boolean).join(' · ') || 'No extra details')}</div>
+          </div>
+          <span class="rx-pill">${escapeHtml(rx || '—')}</span>
+        </div>`;
+      }).join('');
+      matchList.style.display = 'block';
+      matchList.querySelectorAll('.match-item').forEach((el) => {
+        el.addEventListener('click', () => {
+          const rec = matches[Number(el.dataset.matchIdx)];
+          if (!rec) return;
+          const rx = String(rec.prescriptionId || rec.rxId || rec.id || '').trim() || generateRxId();
+          setRxIdDisplay(rx);
+          inputName.value = String(rec.patientName || rec.name || '').trim().toUpperCase();
+          inputMobile.value = String(rec.mobileNumber || rec.mobile || '').replace(/\D/g, '').slice(0, 10);
+          const ag = parseAgeGender_(rec.ageGender);
+          if (ag.age) inputAge.value = ag.age;
+          if (ag.gender) inputGender.value = ag.gender;
+          if (rec.doctorName || rec.doctor) {
+            const docVal = String(rec.doctorName || rec.doctor).trim();
+            if (Array.from(inputDoctor.options).some(o => o.value === docVal)) inputDoctor.value = docVal;
+          }
+          currentVisitType = 'FOLLOW_UP';
+          unlockForMode('OLD', rx);
+          syncPreviewFromInputs();
+          matchList.style.display = 'none';
+          searchStatus.textContent = `Loaded ${inputName.value} (${rx}).`;
+        });
+      });
+    } catch (err) {
+      searchStatus.style.color = 'var(--danger)';
+      searchStatus.textContent = err.message || 'Search failed.';
+    } finally {
+      isSearching = false;
+      setButtonLoading(searchBtn, false);
+    }
+  }
+
+  function showDupModal_(metaText) {
+    return new Promise((resolve) => {
+      if (!dupConfirmModal) { resolve('new'); return; }
+      if (dupModalMeta) dupModalMeta.textContent = metaText || '';
+      dupConfirmModal.classList.add('is-active');
+      dupConfirmModal.setAttribute('aria-hidden', 'false');
+      const cleanup = (choice) => {
+        dupConfirmModal.classList.remove('is-active');
+        dupConfirmModal.setAttribute('aria-hidden', 'true');
+        dupCancelBtn?.removeEventListener('click', onCancel);
+        dupNewEntryBtn?.removeEventListener('click', onNew);
+        dupOverrideBtn?.removeEventListener('click', onOverride);
+        resolve(choice);
+      };
+      const onCancel = () => cleanup('cancel');
+      const onNew = () => cleanup('new');
+      const onOverride = () => cleanup('override');
+      dupCancelBtn?.addEventListener('click', onCancel);
+      dupNewEntryBtn?.addEventListener('click', onNew);
+      dupOverrideBtn?.addEventListener('click', onOverride);
+    });
+  }
+
+  function prepareWelcomeWhatsApp_(name, mobile, rx) {
+    if (!sendWelcomeWa?.checked || !enrollMsgBar || !enrollWaLink || !enrollMsgText) return;
+    const cleanMob = String(mobile || '').replace(/\D/g, '').slice(-10);
+    if (cleanMob.length !== 10) return;
+    const msg = `Namaste ${name}, welcome to Shree Sai Dental Clinic (Manasa). Your Patient RX ID is ${rx}. For appointments or queries, please reply to this message.`;
+    enrollMsgText.textContent = `WhatsApp greeting ready for ${name} (+91 ${cleanMob}).`;
+    enrollWaLink.href = `https://wa.me/91${cleanMob}?text=${encodeURIComponent(msg)}`;
+    enrollMsgBar.classList.add('active');
+  }
+
+  async function saveEntry(shouldPrint, overrideMode = '') {
     const nowTs = Date.now();
     if (isSubmitting || (nowTs - lastSaveStartAt) < 900) return;
     lastSaveStartAt = nowTs;
@@ -672,18 +1021,46 @@
       return;
     }
     const rx = rxIdInput.value.trim() || generateRxId();
+    const pName = inputName.value.trim();
+    const pMob = inputMobile.value.trim();
     setRxIdDisplay(rx);
     isSubmitting = true;
     setFullScreenLoading(true, shouldPrint ? 'Saving & preparing A4 print...' : 'Saving patient record...', `RX ID: ${rx}`);
     try {
       const payload = {
-        action: 'savePrescription', authToken: session.token, target: 'Patient Database',
-        prescriptionId: rx, patientName: inputName.value.trim(), ageGender: `${inputAge.value.trim()} / ${inputGender.value.trim()}`,
-        mobileNumber: inputMobile.value.trim(), doctorName: inputDoctor.value, patientType: currentMode, visitType: currentVisitType, visitDate: inputDate.value.trim()
+        action: 'savePrescription',
+        authToken: session.token,
+        target: 'Patient Database',
+        prescriptionId: rx,
+        patientName: pName,
+        ageGender: `${inputAge.value.trim()} / ${inputGender.value.trim()}`,
+        mobileNumber: pMob,
+        doctorName: inputDoctor.value,
+        patientType: currentMode,
+        visitType: currentVisitType,
+        visitDate: inputDate.value.trim()
       };
-      const res = await fetch(window.SDC_HEADER.getEndpoint(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+      if (overrideMode) payload.duplicateResolution = overrideMode;
+
+      const res = await fetch(window.SDC_HEADER.getEndpoint(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
       const data = JSON.parse(await res.text());
+      if (data?.duplicate || data?.result === 'duplicate') {
+        forceHideFullScreenLoading();
+        isSubmitting = false;
+        const choice = await showDupModal_(`Patient: ${pName} | Date: ${inputDate.value} | RX ID: ${data.existingRxId || rx}`);
+        if (choice === 'override') return saveEntry(shouldPrint, 'override');
+        if (choice === 'new') return saveEntry(shouldPrint, 'new_entry');
+        setStatusMessage('Save cancelled.', 'var(--muted)', 3000);
+        return;
+      }
       if (!res.ok || data?.result !== 'success') throw new Error(data?.message || 'Save failed');
+
+      if (currentMode === 'NEW') prepareWelcomeWhatsApp_(pName, pMob, rx);
+
       if (shouldPrint) {
         setFullScreenLoading(false);
         triggerSinglePrint_(() => resetFormAfterPrint(true, 'Printed & reset for next patient.'));
@@ -699,7 +1076,15 @@
     }
   }
 
-  continueNewBtn.addEventListener('click', () => { const id = generateRxId(); setRxIdDisplay(id); currentVisitType = 'NEW'; unlockForMode('NEW', id); });
+  continueNewBtn.addEventListener('click', () => {
+    const id = generateRxId();
+    setRxIdDisplay(id);
+    currentVisitType = 'NEW';
+    unlockForMode('NEW', id);
+    inputName.focus();
+  });
+  searchBtn.addEventListener('click', findExistingPatients);
+  searchQuery.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); findExistingPatients(); } });
   inputName.addEventListener('input', () => { inputName.value = inputName.value.toUpperCase(); syncPreviewFromInputs(); });
   inputAge.addEventListener('input', syncPreviewFromInputs);
   inputGender.addEventListener('change', syncPreviewFromInputs);
@@ -712,6 +1097,372 @@
   initTodayDate_();
   scaleA4Preview();
 
+  // --- Today's Patient List (Patient Updates) ---
+  const tuDateBadge = document.getElementById('tuDateBadge'),
+        tuRefreshBtn = document.getElementById('tuRefreshBtn'),
+        tuStatTotal = document.getElementById('tuStatTotal'),
+        tuStatLogged = document.getElementById('tuStatLogged'),
+        tuStatPending = document.getElementById('tuStatPending'),
+        tuFilterInput = document.getElementById('tuFilterInput'),
+        tuCountHint = document.getElementById('tuCountHint'),
+        tuTableBody = document.getElementById('tuTableBody'),
+        tuListStatus = document.getElementById('tuListStatus'),
+        tuEditorModal = document.getElementById('tuEditorModal'),
+        tuCloseBtn = document.getElementById('tuCloseBtn'),
+        tuCancelBtn = document.getElementById('tuCancelBtn'),
+        tuSaveBtn = document.getElementById('tuSaveBtn'),
+        tuRxId = document.getElementById('tuRxId'),
+        tuName = document.getElementById('tuName'),
+        tuDoctor = document.getElementById('tuDoctor'),
+        tuTime = document.getElementById('tuTime'),
+        tuMobile = document.getElementById('tuMobile'),
+        tuTotalCost = document.getElementById('tuTotalCost'),
+        tuTreatment = document.getElementById('tuTreatment'),
+        tuFlagsRow = document.getElementById('tuFlagsRow'),
+        tuFlagsGrid = document.getElementById('tuFlagsGrid'),
+        tuFlagNotes = document.getElementById('tuFlagNotes'),
+        tuSaveStatus = document.getElementById('tuSaveStatus');
+
+  const SDC_FLAGS_STORAGE_KEY = 'sdc_patient_flags_v1';
+  const PATIENT_FLAG_OPTIONS = [
+    { key: 'BEHAVIOUR_ISSUE', label: 'Behaviour Issue' },
+    { key: 'PAYMENT_DUE', label: 'Payment Due' },
+    { key: 'FOLLOW_UP_REQ', label: 'Follow-up Required' },
+    { key: 'LATE_NO_SHOW', label: 'Late / No-Show' },
+    { key: 'ALLERGY_ALERT', label: 'Allergy / Alert' },
+    { key: 'OTHER_ISSUE', label: 'Other Issue' }
+  ];
+
+  function readLocalFlagsMap_() {
+    try {
+      const raw = sessionStorage.getItem(SDC_FLAGS_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) { return {}; }
+  }
+
+  const SDC_FLAG_NOTES_STORAGE_KEY = 'sdc_patient_flag_notes_v1';
+
+  function readLocalFlagNotesMap_() {
+    try {
+      const raw = sessionStorage.getItem(SDC_FLAG_NOTES_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) { return {}; }
+  }
+
+  function writeLocalFlagsForRx_(rxId, flagKeys, flagNote = '') {
+    if (!rxId) return;
+    const key = String(rxId).trim().toUpperCase();
+    try {
+      const map = readLocalFlagsMap_();
+      map[key] = Array.isArray(flagKeys) ? flagKeys : [];
+      sessionStorage.setItem(SDC_FLAGS_STORAGE_KEY, JSON.stringify(map));
+      const notesMap = readLocalFlagNotesMap_();
+      notesMap[key] = String(flagNote || '').trim();
+      sessionStorage.setItem(SDC_FLAG_NOTES_STORAGE_KEY, JSON.stringify(notesMap));
+    } catch (_) {}
+  }
+
+  function extractRecFlagNotes_(rec) {
+    const backendNote = String(rec?.flagNotes ?? rec?.flagNote ?? rec?.issueNotes ?? rec?.notes ?? '').trim();
+    if (backendNote) return backendNote;
+    const rxKey = String(rec?.prescriptionId || rec?.rxId || '').trim().toUpperCase();
+    if (!rxKey) return '';
+    const notesMap = readLocalFlagNotesMap_();
+    return String(notesMap[rxKey] || '').trim();
+  }
+
+  function extractRecFlagKeys_(rec) {
+    const out = new Set();
+    const rxKey = String(rec?.prescriptionId || rec?.rxId || '').trim().toUpperCase();
+    const localMap = readLocalFlagsMap_();
+    if (rxKey && Array.isArray(localMap[rxKey])) {
+      localMap[rxKey].forEach(k => {
+        const val = typeof k === 'string' ? k : (k?.code || k?.key || k?.label || k?.name || '');
+        if (val) out.add(String(val).trim().toUpperCase().replace(/\s+/g, '_'));
+      });
+    }
+    const raw = rec?.flags ?? rec?.patientFlags ?? rec?.flag ?? rec?.matchFlag;
+    if (Array.isArray(raw)) {
+      raw.forEach(item => {
+        const val = typeof item === 'string' ? item : (item?.key || item?.label || item?.name || '');
+        if (val) out.add(String(val).trim().toUpperCase().replace(/\s+/g, '_'));
+      });
+    } else if (raw && typeof raw === 'object') {
+      Object.entries(raw).forEach(([k, v]) => {
+        if (v) out.add(String(k).trim().toUpperCase().replace(/\s+/g, '_'));
+      });
+    } else if (typeof raw === 'string' && raw.trim()) {
+      raw.split(',').forEach(s => {
+        if (s.trim()) out.add(s.trim().toUpperCase().replace(/\s+/g, '_'));
+      });
+    }
+    return Array.from(out);
+  }
+
+  function formatFlagLabel_(key) {
+    const found = PATIENT_FLAG_OPTIONS.find(o => o.key === key);
+    if (found) return found.label;
+    return String(key || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  function renderTuFlagsPicker_(selectedKeys = []) {
+    if (!tuFlagsGrid) return;
+    const sel = new Set(selectedKeys.map(k => String(k).toUpperCase()));
+    tuFlagsGrid.innerHTML = PATIENT_FLAG_OPTIONS.map(opt => {
+      const checked = sel.has(opt.key);
+      return `<label class="tu-flag-opt ${checked ? 'is-checked' : ''}">
+        <input type="checkbox" value="${escapeHtml(opt.key)}" ${checked ? 'checked' : ''} />
+        <span>${escapeHtml(opt.label)}</span>
+      </label>`;
+    }).join('');
+    tuFlagsGrid.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        cb.closest('.tu-flag-opt')?.classList.toggle('is-checked', cb.checked);
+      });
+    });
+  }
+
+  function getSelectedTuFlags_() {
+    if (!tuFlagsGrid) return [];
+    return Array.from(tuFlagsGrid.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+  }
+
+  let todayPatientsCache = [];
+  let tuLoading = false;
+
+  function renderTodayPatients() {
+    if (!tuTableBody) return;
+    const q = String(tuFilterInput?.value || '').trim().toLowerCase();
+    const filtered = todayPatientsCache.filter((r) => {
+      if (!q) return true;
+      return (
+        String(r.prescriptionId || r.rxId || '').toLowerCase().includes(q) ||
+        String(r.patientName || r.name || '').toLowerCase().includes(q) ||
+        String(r.mobileNumber || r.mobile || '').toLowerCase().includes(q) ||
+        String(r.doctorName || r.doctor || '').toLowerCase().includes(q) ||
+        String(r.treatmentDone || r.treatment || '').toLowerCase().includes(q)
+      );
+    });
+
+    const total = todayPatientsCache.length;
+    const logged = todayPatientsCache.filter((r) => String(r.treatmentDone || r.treatment || '').trim()).length;
+    if (tuStatTotal) tuStatTotal.textContent = String(total);
+    if (tuStatLogged) tuStatLogged.textContent = String(logged);
+    if (tuStatPending) tuStatPending.textContent = String(Math.max(0, total - logged));
+    if (tuCountHint) tuCountHint.textContent = q ? `Showing ${filtered.length} of ${total}` : `${total} record(s)`;
+
+    if (!filtered.length) {
+      tuTableBody.innerHTML = `<tr><td colspan="6" class="tu-empty">${total ? 'No matching records found.' : 'No patient records found for today.'}</td></tr>`;
+      return;
+    }
+
+    tuTableBody.innerHTML = filtered.map((r) => {
+      const rx = String(r.prescriptionId || r.rxId || '').trim();
+      const name = String(r.patientName || r.name || '').trim();
+      const mobile = String(r.mobileNumber || r.mobile || '').trim();
+      const doctor = String(r.doctorName || r.doctor || '').trim();
+      const treatment = String(r.treatmentDone || r.treatment || '').trim();
+      return `
+        <tr>
+          <td class="tu-mono">${escapeHtml(rx)}</td>
+          <td>
+            <div>${escapeHtml(name)}</div>
+            ${(() => {
+              const fkeys = extractRecFlagKeys_(r);
+              if (!fkeys.length) return '';
+              const fnote = extractRecFlagNotes_(r);
+              return '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">' +
+                fkeys.map(k => `<span class="tu-flag-badge is-issue" style="font-size:10px;padding:2px 7px;">&#9873; ${escapeHtml(formatFlagLabel_(k))}</span>`).join('') +
+                '</div>' +
+                (fnote ? `<div class="tu-flag-note-preview">${escapeHtml(fnote)}</div>` : '');
+            })()}
+          </td>
+          <td>${escapeHtml(mobile || '—')}</td>
+          <td>${escapeHtml(doctor || '—')}</td>
+          <td class="tu-tx ${treatment ? 'has-text' : ''}" title="${escapeHtml(treatment)}">${escapeHtml(treatment || 'Pending')}</td>
+          <td><button type="button" class="tu-btn-upd" data-tu-rx="${escapeHtml(rx)}">Update</button></td>
+        </tr>`;
+    }).join('');
+  }
+
+  function buildTuFlags_(rec) {
+    const badges = [];
+    const pType = String(rec.patientType || rec.type || '').trim().toUpperCase();
+    const vType = String(rec.visitType || '').trim().toUpperCase();
+    if (pType === 'NEW') badges.push('<span class="tu-flag-badge is-new">NEW Patient</span>');
+    else if (pType === 'OLD') badges.push('<span class="tu-flag-badge is-old">OLD Patient</span>');
+    if (vType && vType !== pType) badges.push(`<span class="tu-flag-badge">${escapeHtml(vType.replace(/_/g, ' '))}</span>`);
+
+    const tx = String(rec.treatmentDone || rec.treatment || '').trim();
+    if (tx) badges.push('<span class="tu-flag-badge is-old">&#10003; Treatment Logged</span>');
+    else badges.push('<span class="tu-flag-badge is-new">&#9203; Pending Update</span>');
+
+    const mob = String(rec.mobileNumber || rec.mobile || '').replace(/\D/g, '');
+    if (mob.length !== 10) badges.push('<span class="tu-flag-badge is-warn">&#9888; Mobile Missing</span>');
+
+    if (Array.isArray(rec.flags)) {
+      rec.flags.forEach((fl) => {
+        const label = typeof fl === 'string' ? fl : (fl?.label || fl?.name || '');
+        if (label) badges.push(`<span class="tu-flag-badge">${escapeHtml(label)}</span>`);
+      });
+    } else if (rec.flags && typeof rec.flags === 'object') {
+      Object.entries(rec.flags).forEach(([k, v]) => {
+        if (v) badges.push(`<span class="tu-flag-badge">${escapeHtml(String(k).replace(/_/g, ' '))}</span>`);
+      });
+    } else if (rec.flag || rec.matchFlag) {
+      badges.push(`<span class="tu-flag-badge">${escapeHtml(rec.flag || rec.matchFlag)}</span>`);
+    }
+    return badges.join('');
+  }
+
+  function openTuEditor(rxId) {
+    const rec = todayPatientsCache.find((r) => String(r.prescriptionId || r.rxId || '').trim() === rxId);
+    if (!rec || !tuEditorModal) return;
+    tuRxId.value = String(rec.prescriptionId || rec.rxId || '');
+    tuName.value = String(rec.patientName || rec.name || '');
+    tuDoctor.value = String(rec.doctorName || rec.doctor || '');
+    tuTime.value = String(rec.recordedAt || rec.timestamp || rec.visitDate || '');
+    tuMobile.value = String(rec.mobileNumber || rec.mobile || '').replace(/\D/g, '').slice(0, 10);
+    if (tuTotalCost) tuTotalCost.value = String(rec.totalCost ?? rec.Total_Cost ?? '').trim();
+    tuTreatment.value = String(rec.treatmentDone || rec.treatment || '');
+    const activeFlags = extractRecFlagKeys_(rec);
+    if (tuFlagsRow) tuFlagsRow.innerHTML = buildTuFlags_(rec);
+    renderTuFlagsPicker_(activeFlags);
+    if (tuFlagNotes) tuFlagNotes.value = extractRecFlagNotes_(rec);
+    if (tuSaveStatus) tuSaveStatus.textContent = '';
+    tuEditorModal.classList.add('is-active');
+    tuEditorModal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeTuEditor() {
+    if (!tuEditorModal) return;
+    tuEditorModal.classList.remove('is-active');
+    tuEditorModal.setAttribute('aria-hidden', 'true');
+  }
+
+  async function loadTodayPatients() {
+    if (tuLoading) return;
+    const session = window.SDC_HEADER?.getSession?.();
+    const endpoint = window.SDC_HEADER?.getEndpoint?.();
+    if (!session?.token) {
+      window.SDC_HEADER?.requireAuth?.();
+      return;
+    }
+    if (!endpoint) {
+      if (tuListStatus) tuListStatus.textContent = 'Apps Script endpoint is not configured.';
+      return;
+    }
+
+    tuLoading = true;
+    setButtonLoading(tuRefreshBtn, true, 'Refreshing...');
+    setFullScreenLoading(true, "Loading patient list...", "Fetching today's records...");
+    if (tuDateBadge) tuDateBadge.textContent = getLocalIsoDate_();
+    if (tuListStatus) {
+      tuListStatus.style.color = 'var(--teal)';
+      tuListStatus.textContent = "Loading today's records...";
+    }
+    if (tuTableBody && !todayPatientsCache.length) {
+      tuTableBody.innerHTML = '<tr><td colspan="6" class="tu-empty">Loading today\'s records...</td></tr>';
+    }
+
+    try {
+      const sep = endpoint.includes('?') ? '&' : '?';
+      const url = `${endpoint}${sep}action=getTodayPatients&authToken=${encodeURIComponent(session.token)}&_ts=${Date.now()}`;
+      const res = await fetch(url, { cache: 'no-store' });
+      const data = JSON.parse(await res.text());
+      if (!res.ok || data?.result !== 'success') {
+        throw new Error(data?.message || "Could not load today's patient list.");
+      }
+      todayPatientsCache = Array.isArray(data.records || data.patients || data.rows)
+        ? (data.records || data.patients || data.rows)
+        : [];
+      renderTodayPatients();
+      if (tuListStatus) tuListStatus.textContent = '';
+    } catch (err) {
+      if (tuListStatus) {
+        tuListStatus.style.color = 'var(--danger)';
+        tuListStatus.textContent = err.message || 'Failed to load patient list.';
+      }
+      if (tuTableBody) {
+        tuTableBody.innerHTML = `<tr><td colspan="6" class="tu-empty">${escapeHtml(err.message || 'Failed to load records.')}</td></tr>`;
+      }
+    } finally {
+      forceHideFullScreenLoading();
+      tuLoading = false;
+      setButtonLoading(tuRefreshBtn, false);
+    }
+  }
+
+  async function saveTuUpdate() {
+    const rxId = String(tuRxId?.value || '').trim();
+    const mobile = String(tuMobile?.value || '').replace(/\D/g, '').slice(0, 10);
+    const totalCost = String(tuTotalCost?.value || '').trim();
+    const treatment = String(tuTreatment?.value || '').trim();
+    const flagCodes = getSelectedTuFlags_();
+    const flagNotes = String(tuFlagNotes?.value || '').trim();
+    const nowIso = new Date().toISOString();
+    const flags = flagCodes.map(code => ({ code: code, note: flagNotes, updatedAt: nowIso }));
+    if (mobile && mobile.length !== 10) {
+      tuSaveStatus.style.color = 'var(--danger)';
+      tuSaveStatus.textContent = 'Enter a valid 10-digit mobile number or leave blank.';
+      return;
+    }
+
+    const session = window.SDC_HEADER?.getSession?.();
+    const endpoint = window.SDC_HEADER?.getEndpoint?.();
+    if (!session?.token || !endpoint) return;
+
+    setButtonLoading(tuSaveBtn, true, 'Saving...');
+    tuSaveStatus.style.color = 'var(--teal)';
+    tuSaveStatus.textContent = 'Saving changes...';
+    setFullScreenLoading(true, 'Updating patient record...', `RX ID: ${rxId}`);
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'updatePatientByRxId',
+          authToken: session.token,
+          prescriptionId: rxId,
+          mobileNumber: mobile,
+          totalCost: totalCost,
+          treatmentDone: treatment,
+          flags: flags,
+          flagNotes: flagNotes
+        })
+      });
+      const data = JSON.parse(await res.text());
+      if (!res.ok || data?.result !== 'success') {
+        throw new Error(data?.message || 'Update failed.');
+      }
+      writeLocalFlagsForRx_(rxId, flagCodes, flagNotes);
+      closeTuEditor();
+      await loadTodayPatients();
+    } catch (err) {
+      tuSaveStatus.style.color = 'var(--danger)';
+      tuSaveStatus.textContent = err.message || 'Could not save update.';
+    } finally {
+      forceHideFullScreenLoading();
+      setButtonLoading(tuSaveBtn, false);
+    }
+  }
+
+  tuRefreshBtn?.addEventListener('click', loadTodayPatients);
+  tuFilterInput?.addEventListener('input', renderTodayPatients);
+  tuTableBody?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tu-rx]');
+    if (btn) openTuEditor(btn.dataset.tuRx);
+  });
+  tuCloseBtn?.addEventListener('click', closeTuEditor);
+  tuCancelBtn?.addEventListener('click', closeTuEditor);
+  tuSaveBtn?.addEventListener('click', saveTuUpdate);
+  tuMobile?.addEventListener('input', () => {
+    tuMobile.value = tuMobile.value.replace(/\D/g, '').slice(0, 10);
+  });
+  tuEditorModal?.addEventListener('click', (e) => {
+    if (e.target === tuEditorModal) closeTuEditor();
+  });
+
   (function initUxWorkspaceTabs() {
     const tabs = Array.from(document.querySelectorAll('[data-ux-view]'));
     const mainEl = document.querySelector('main.app');
@@ -719,9 +1470,14 @@
     if (!tabs.length || !mainEl || !updatesEl) return;
     function setView(view) {
       const target = view === 'updates' ? 'updates' : 'entry';
-      tabs.forEach(t => { const active = t.dataset.uxView === target; t.classList.toggle('is-active', active); t.setAttribute('aria-selected', active ? 'true' : 'false'); });
+      tabs.forEach(t => {
+        const active = t.dataset.uxView === target;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
       mainEl.classList.toggle('is-hidden', target === 'updates');
       updatesEl.classList.toggle('is-hidden', target !== 'updates');
+      if (target === 'updates') loadTodayPatients();
       scaleA4Preview();
     }
     tabs.forEach(t => t.addEventListener('click', () => setView(t.dataset.uxView)));
